@@ -47,10 +47,10 @@ class JobRunServiceTest {
   void recorded_keepsTheTimeAndCountWithoutExpiry() {
     var before = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MILLIS);
 
-    service.recorded(Job.LOCATION_SAVE, 3);
+    service.recorded(Job.LOCATION_RETENTION, 3);
 
     var value = ArgumentCaptor.forClass(String.class);
-    verify(redisService).setValue(eq("job-run:location-save"), value.capture());
+    verify(redisService).setValue(eq("job-run:location-retention"), value.capture());
     var parts = value.getValue().split("\\|");
     assertThat(LocalDateTime.parse(parts[0])).isAfterOrEqualTo(before);
     assertThat(parts[1]).isEqualTo("3");
@@ -69,10 +69,10 @@ class JobRunServiceTest {
 
   @Test
   void last_readsTheRecordedRun() {
-    when(redisService.getValue("job-run:location-save"))
+    when(redisService.getValue("job-run:location-retention"))
         .thenReturn(Optional.of("2026-11-21T10:00|7"));
 
-    assertThat(service.last(Job.LOCATION_SAVE))
+    assertThat(service.last(Job.LOCATION_RETENTION))
         .contains(new JobRun(LocalDateTime.of(2026, 11, 21, 10, 0), 7));
   }
 

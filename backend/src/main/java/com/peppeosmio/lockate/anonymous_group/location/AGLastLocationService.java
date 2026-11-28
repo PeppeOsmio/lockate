@@ -3,50 +3,101 @@ package com.peppeosmio.lockate.anonymous_group.location;
 import com.peppeosmio.lockate.anonymous_group.classes.AGMemberRef;
 import com.peppeosmio.lockate.anonymous_group.configuration_properties.AGLocationConfigurationProperties;
 import com.peppeosmio.lockate.anonymous_group.dto.LocationRecordDto;
+import com.peppeosmio.lockate.anonymous_group.entity.AGMemberLocationEntity;
+import com.peppeosmio.lockate.anonymous_group.repository.AGLocationRepository;
+import com.peppeosmio.lockate.anonymous_group.repository.AGMemberRepository;
 import com.peppeosmio.lockate.redis.RedisService;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Every member's last position, kept in Redis so a snapshot gives it at once. {@code
- * LocationSaveJob} saves the last one of each member that sent since its previous run to the
- * database, every save interval, so the last position of a burst is always saved.
+ * Every member's last position, kept in Redis so a snapshot gives it at once, and saved to the
+ * database at most once every save interval per member, by the post that comes first in it.
  */
+@Slf4j
 @Service
 public class AGLastLocationService {
-  static final String UNSAVED_KEY = "ag-unsaved-locations";
-
-  public record Unsaved(UUID memberId, LocationRecordDto record) {}
 
   private final RedisService redisService;
   private final ObjectMapper objectMapper;
   private final AGLocationConfigurationProperties agLocationConfigurationProperties;
+  private final AGMemberRepository agMemberRepository;
+  private final AGLocationRepository agLocationRepository;
+  private final TransactionTemplate transactionTemplate;
 
   public AGLastLocationService(
       RedisService redisService,
       ObjectMapper objectMapper,
-      AGLocationConfigurationProperties agLocationConfigurationProperties) {
+      AGLocationConfigurationProperties agLocationConfigurationProperties,
+      AGMemberRepository agMemberRepository,
+      AGLocationRepository agLocationRepository,
+      TransactionTemplate transactionTemplate) {
     this.redisService = redisService;
     this.objectMapper = objectMapper;
     this.agLocationConfigurationProperties = agLocationConfigurationProperties;
+    this.agMemberRepository = agMemberRepository;
+    this.agLocationRepository = agLocationRepository;
+    this.transactionTemplate = transactionTemplate;
   }
 
   private static String key(UUID anonymousGroupId, UUID memberId) {
     return "ag-location:" + anonymousGroupId + ":" + memberId;
   }
 
+  private static String savedKey(UUID anonymousGroupId, UUID memberId) {
+    return "ag-location-saved:" + anonymousGroupId + ":" + memberId;
+  }
+
+  /**
+   * Keeps the record as the member's last position and, if it is the first in the save interval,
+   * saves it to the database too. The save happens inside the request: Cloud Run and other
+   * serverless hosts stop the CPU once the response is sent.
+   */
   public void put(UUID anonymousGroupId, UUID memberId, LocationRecordDto record) {
     redisService.saveValue(
         key(anonymousGroupId, memberId),
         objectMapper.writeValueAsString(record),
         agLocationConfigurationProperties.getDuration());
-    redisService.addToSet(UNSAVED_KEY, anonymousGroupId + ":" + memberId);
+    var savedKey = savedKey(anonymousGroupId, memberId);
+    // NX makes one post per interval win, across backend instances too
+    if (!redisService.setIfAbsent(
+        savedKey, "1", agLocationConfigurationProperties.getSaveInterval())) {
+      return;
+    }
+    try {
+      transactionTemplate.executeWithoutResult(status -> save(memberId, record));
+    } catch (DataAccessException e) {
+      // The position is relayed and kept in Redis anyway; the next post saves it
+      redisService.deleteValue(savedKey);
+      log.warn("[Location] Can't save a position: {}", e.getMessage());
+    }
+  }
+
+  private void save(UUID memberId, LocationRecordDto record) {
+    // a member who left is gone; a record older than the saved one changes nothing
+    agMemberRepository
+        .findById(memberId)
+        .filter(
+            m ->
+                m.getLastLocation() == null
+                    || record.timestamp().isAfter(m.getLastLocation().getTimestamp()))
+        .ifPresent(
+            member ->
+                member.setLastLocation(
+                    agLocationRepository.save(
+                        new AGMemberLocationEntity(
+                            record.encryptedCoordinates().toEncryptedString(),
+                            record.encryptedActivity().toEncryptedString(),
+                            member,
+                            record.timestamp()))));
   }
 
   /** The last position of each of the members that has one */
@@ -79,23 +130,6 @@ public class AGLastLocationService {
       }
     }
     return times;
-  }
-
-  /** The members that sent since the last call, on any instance, with their last position */
-  public List<Unsaved> takeUnsaved() {
-    var unsaved = new ArrayList<Unsaved>();
-    for (var entry : redisService.popAllFromSet(UNSAVED_KEY)) {
-      var ids = entry.split(":");
-      var memberId = UUID.fromString(ids[1]);
-      redisService
-          .getValue(key(UUID.fromString(ids[0]), memberId))
-          .ifPresent(
-              value ->
-                  unsaved.add(
-                      new Unsaved(
-                          memberId, objectMapper.readValue(value, LocationRecordDto.class))));
-    }
-    return unsaved;
   }
 
   /** The member left the group */

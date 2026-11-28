@@ -34,8 +34,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class AdminOverviewService {
   static final int INACTIVE_DAYS = 30;
-  // A save run is late after missing two; a retention run an hour after its cron time
-  private static final int MISSED_SAVES = 3;
+  // A retention run is late an hour after its cron time
   private static final Duration RETENTION_GRACE = Duration.ofHours(1);
 
   private final AdminOverviewRepository repository;
@@ -78,12 +77,10 @@ public class AdminOverviewService {
             () ->
                 new RedisPart(
                     presenceService.onlineCount(),
-                    saveStatus(jobRunService.last(Job.LOCATION_SAVE), now),
                     retentionStatus(jobRunService.last(Job.LOCATION_RETENTION), now)));
     var counts = await(countsTask, "The database");
     var redis = await(redisTask, "Redis");
     var online = redis == null ? null : redis.online();
-    var save = redis == null ? null : redis.save();
     var retention = redis == null ? null : redis.retention();
     return new AdminOverviewDto(
         version,
@@ -98,11 +95,10 @@ public class AdminOverviewService {
         redis != null,
         counts,
         online,
-        save,
         retention);
   }
 
-  private record RedisPart(long online, JobStatus save, JobStatus retention) {}
+  private record RedisPart(long online, JobStatus retention) {}
 
   // Null when the store fails or doesn't answer in time
   private <T> T await(Future<T> task, String store) {
@@ -117,12 +113,6 @@ public class AdminOverviewService {
       task.cancel(true);
       return null;
     }
-  }
-
-  private JobStatus saveStatus(Optional<JobRun> last, LocalDateTime now) {
-    var since = last.map(JobRun::at).orElse(startedAt);
-    var late = since.plus(locationProperties.getSaveInterval().multipliedBy(MISSED_SAVES));
-    return status(last, late.isBefore(now));
   }
 
   // The cron runs in the server's time zone

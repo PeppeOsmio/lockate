@@ -120,9 +120,8 @@ function OverviewContent({ overview }: { overview: Overview }) {
         </Section>
         <Section title="Positions">
           <Field label="Kept for">{formatDuration(overview.locationRetentionSeconds)}</Field>
-          <Field label="Saved every">{formatDuration(overview.locationSaveIntervalSeconds)}</Field>
-          <Field label="Last save run">
-            <Job status={overview.locationSave} count={(n) => `${n} saved`} />
+          <Field label="Saved at most every">
+            {formatDuration(overview.locationSaveIntervalSeconds)}
           </Field>
           <Field label="Old ones deleted at (cron)">
             <Box component="span" sx={{ fontFamily: 'monospace' }}>
@@ -150,12 +149,6 @@ function Problems({ overview }: { overview: Overview }) {
     problems.push({
       severity: 'error',
       text: "Redis isn't answering: invites, live positions and presence don't work.",
-    })
-  }
-  if (overview.locationSave?.overdue) {
-    problems.push({
-      severity: 'warning',
-      text: "Positions haven't been saved for a while: the last ones would be lost on a restart. Check the backend's logs.",
     })
   }
   if (overview.locationRetention?.overdue) {
