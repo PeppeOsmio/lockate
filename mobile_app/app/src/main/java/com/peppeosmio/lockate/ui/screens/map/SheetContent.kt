@@ -38,6 +38,9 @@ sealed interface SheetContent {
 
     data class Member(val memberId: String) : SheetContent
 
+    /** Who is at the spot of a group balloon tapped on the map */
+    data class Spot(val memberIds: List<String>) : SheetContent
+
     /** The camera follows the member; the sheet stays down, the pill on the map says who */
     data class Following(val memberId: String) : SheetContent
 }
@@ -47,6 +50,9 @@ fun sheetContent(mapState: MapState, details: AGDetailsState): SheetContent {
     val selectedGroup = mapState.selectedGroup
     val members = details.members
     val selectedMemberId = details.selectedMemberId?.takeIf { members?.containsKey(it) == true }
+    // members can leave while their spot is open
+    val spotMemberIds =
+        details.spotMemberIds?.filter { members?.containsKey(it) == true }?.takeIf { it.size >= 2 }
     return when {
         groups == null || (groups.isNotEmpty() && selectedGroup == null) -> SheetContent.Loading
         groups.isEmpty() -> SheetContent.NoGroups
@@ -55,6 +61,7 @@ fun sheetContent(mapState: MapState, details: AGDetailsState): SheetContent {
         selectedMemberId != null && details.isFollowingSelectedMember ->
             SheetContent.Following(selectedMemberId)
         selectedMemberId != null -> SheetContent.Member(selectedMemberId)
+        spotMemberIds != null -> SheetContent.Spot(spotMemberIds)
         members.size == 1 -> SheetContent.Alone
         else -> SheetContent.Group
     }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
@@ -20,6 +21,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,6 +59,7 @@ class MapSheetActions(
     val onOpenPlaces: () -> Unit,
     val onSelectMember: (memberId: String) -> Unit,
     val onBackToGroup: () -> Unit,
+    val onCloseSpot: () -> Unit,
     val onFollow: () -> Unit,
     val onOpenInMaps: (AGMember) -> Unit,
     val onCopyCoordinates: (AGMember) -> Unit,
@@ -114,6 +117,8 @@ fun MapSheetHeader(
                 actions = actions,
             )
         }
+        is SheetContent.Spot ->
+            SpotHeader(count = content.memberIds.size, onBack = actions.onCloseSpot)
         is SheetContent.Following -> {
             val member = details.members!![content.memberId]!!
             FollowingHeader(
@@ -135,8 +140,13 @@ fun MapSheetBody(
     now: Instant,
     actions: MapSheetActions,
 ) {
-    // only the group and a member have more than the header, and both come with the group loaded
-    if (content !is SheetContent.Group && content !is SheetContent.Member) return
+    // only the group, a spot and a member have more than the header; all come with the group loaded
+    if (
+        content !is SheetContent.Group &&
+            content !is SheetContent.Spot &&
+            content !is SheetContent.Member
+    )
+        return
     val group = details.anonymousGroup!!
     val members = details.members!!
     val scroll = Modifier.verticalScroll(rememberScrollState())
@@ -145,6 +155,11 @@ fun MapSheetBody(
             Column(scroll.padding(bottom = SHEET_BODY_BOTTOM_PADDING)) {
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                 MembersSection(group, details, now, actions)
+            }
+        is SheetContent.Spot ->
+            Column(scroll.padding(bottom = SHEET_BODY_BOTTOM_PADDING)) {
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                MemberRows(content.memberIds.map { members[it]!! }, group, details, now, actions)
             }
         is SheetContent.Member -> {
             val member = members[content.memberId]!!
@@ -231,6 +246,19 @@ private fun MembersSection(
                 compareByDescending<AGMember> { it.id == group.memberId }
                     .thenBy { it.name.lowercase() }
             )
+    MemberRows(members, group, details, now, actions)
+}
+
+/** One row per member, in the order given; a tap opens the member */
+@OptIn(ExperimentalTime::class)
+@Composable
+private fun MemberRows(
+    members: List<AGMember>,
+    group: AnonymousGroup,
+    details: AGDetailsState,
+    now: Instant,
+    actions: MapSheetActions,
+) {
     for (member in members) {
         val isMe = member.id == group.memberId
         val freshness = memberFreshness(member, now)
@@ -274,6 +302,28 @@ internal fun AdminBadge() {
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** The top of the sheet for the people at one spot, e.g. "2 people here" */
+@Composable
+private fun SpotHeader(count: Int, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.padding(start = 4.dp, end = 16.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to the group")
+        }
+        Spacer(Modifier.size(12.dp))
+        Column {
+            Text("$count people here", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "At the same spot",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

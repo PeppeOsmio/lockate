@@ -132,6 +132,7 @@ class AGDetailsViewModel(
                 selectedPlaceId = null,
                 selectedMemberId = null,
                 isFollowingSelectedMember = false,
+                spotMemberIds = null,
                 makeAdminDialogMemberId = null,
                 mutedMemberIds = emptySet(),
                 remoteDataLoadingState = LoadingState.IsLoading,
@@ -760,8 +761,24 @@ class AGDetailsViewModel(
         }
     }
 
+    /** Back from a member: to the spot they were opened from, if any, else to the group */
     fun clearSelectedMember() {
         _state.update { it.copy(selectedMemberId = null, isFollowingSelectedMember = false) }
+    }
+
+    /** Lists the members of a group balloon, at the same spot, in the sheet */
+    fun showSpot(memberIds: List<String>) {
+        _state.update {
+            it.copy(
+                spotMemberIds = memberIds,
+                selectedMemberId = null,
+                isFollowingSelectedMember = false,
+            )
+        }
+    }
+
+    fun closeSpot() {
+        _state.update { it.copy(spotMemberIds = null) }
     }
 
     private suspend fun getLocalPlaces() {

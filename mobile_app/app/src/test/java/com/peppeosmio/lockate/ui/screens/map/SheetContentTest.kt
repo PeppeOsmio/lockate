@@ -44,17 +44,58 @@ class SheetContentTest {
 
     private val twoMembers = mapOf("me" to member("me"), "marco" to member("marco"))
 
+    private val threeMembers = twoMembers + ("luca" to member("luca"))
+
     private fun details(
         selectedMemberId: String? = null,
         members: Map<String, AGMember>? = twoMembers,
         following: Boolean = false,
+        spotMemberIds: List<String>? = null,
     ) =
         AGDetailsState(
             anonymousGroup = group(),
             members = members,
             selectedMemberId = selectedMemberId,
             isFollowingSelectedMember = following,
+            spotMemberIds = spotMemberIds,
         )
+
+    @Test
+    fun `who is at a spot after tapping a group on the map`() {
+        assertEquals(
+            SheetContent.Spot(listOf("marco", "luca")),
+            sheetContent(
+                mapState(listOf(group())),
+                details(members = threeMembers, spotMemberIds = listOf("marco", "luca")),
+            ),
+        )
+    }
+
+    @Test
+    fun `a member opened from a spot shows that member`() {
+        assertEquals(
+            SheetContent.Member("luca"),
+            sheetContent(
+                mapState(listOf(group())),
+                details(
+                    members = threeMembers,
+                    selectedMemberId = "luca",
+                    spotMemberIds = listOf("marco", "luca"),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `a spot with fewer than two members left falls back to the group`() {
+        assertEquals(
+            SheetContent.Group,
+            sheetContent(
+                mapState(listOf(group())),
+                details(spotMemberIds = listOf("marco", "ghost")),
+            ),
+        )
+    }
 
     @Test
     fun `groups still loading`() {

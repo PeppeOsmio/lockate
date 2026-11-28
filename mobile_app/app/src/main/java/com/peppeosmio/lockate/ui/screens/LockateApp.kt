@@ -87,6 +87,12 @@ fun LockateApp(startLocationService: () -> Unit) {
             popExitTransition = {
                 slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End)
             },
+            predictivePopEnterTransition = {
+                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.End)
+            },
+            predictivePopExitTransition = {
+                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End)
+            },
         ) {
             composable<LoadingRoute> {
                 LoadingScreen(

@@ -52,7 +52,7 @@ fun MemberAvatar(
             Text(
                 text = memberInitials(name),
                 style =
-                    if (size < 40.dp) MaterialTheme.typography.labelMedium
+                    if (size < 36.dp) MaterialTheme.typography.labelMedium
                     else MaterialTheme.typography.titleMedium,
                 color = content,
             )
@@ -80,7 +80,7 @@ fun MemberAvatar(
     }
 }
 
-private fun UserActivity.badgeIcon(): Int? =
+internal fun UserActivity.badgeIcon(): Int? =
     when (this) {
         UserActivity.Unknown,
         UserActivity.Still -> null

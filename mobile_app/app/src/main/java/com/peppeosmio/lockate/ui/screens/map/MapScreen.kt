@@ -70,7 +70,6 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MARKER_MOVE_DUR
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MembersMap
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.lastSeenFreshness
-import com.peppeosmio.lockate.utils.DateTimeUtils
 import com.peppeosmio.lockate.utils.LoadingState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -82,8 +81,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import org.koin.compose.viewmodel.koinViewModel
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
@@ -244,13 +241,6 @@ fun MapScreen(
                     isSelected = memberId == details.selectedMemberId,
                     id = memberId,
                     activity = locationRecord.activity,
-                    caption =
-                        if (isLive) null
-                        else
-                            DateTimeUtils.formatRelative(
-                                locationRecord.timestamp.toInstant(TimeZone.UTC),
-                                now,
-                            ),
                 )
             }
         }
@@ -299,11 +289,16 @@ fun MapScreen(
         if (viewModel.shouldPromptPermissions()) navigateToPermissions(selectedGroup!!.internalId)
     }
 
-    BackHandler(enabled = state.isGroupPickerOpen || details.selectedMemberId != null) {
-        if (state.isGroupPickerOpen) {
-            viewModel.closeGroupPicker()
-        } else {
-            detailsViewModel.clearSelectedMember()
+    BackHandler(
+        enabled =
+            state.isGroupPickerOpen ||
+                details.selectedMemberId != null ||
+                details.spotMemberIds != null
+    ) {
+        when {
+            state.isGroupPickerOpen -> viewModel.closeGroupPicker()
+            details.selectedMemberId != null -> detailsViewModel.clearSelectedMember()
+            else -> detailsViewModel.closeSpot()
         }
     }
 
@@ -395,6 +390,7 @@ fun MapScreen(
             onOpenPlaces = { selectedGroup?.let { navigateToPlaces(it.internalId) } },
             onSelectMember = ::selectMember,
             onBackToGroup = detailsViewModel::clearSelectedMember,
+            onCloseSpot = detailsViewModel::closeSpot,
             onFollow = {
                 coroutineScope.launch {
                     sheetState.partialExpand()
@@ -483,7 +479,14 @@ fun MapScreen(
                     myDeviceOrientation = details.myDeviceOrientation,
                     compassTopPadding = statusBarTop + 72.dp,
                     bottomPadding = sheetPeekHeight,
-                    onTapMember = ::selectMember,
+                    followedMemberId =
+                        details.selectedMemberId.takeIf { details.isFollowingSelectedMember },
+                    onTapMember = {
+                        // a balloon on the map, not a row of the spot: back goes to the group
+                        detailsViewModel.closeSpot()
+                        selectMember(it)
+                    },
+                    onTapSpot = detailsViewModel::showSpot,
                     onMapGesture = detailsViewModel::onMapGesture,
                 )
 

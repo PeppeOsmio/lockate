@@ -35,6 +35,8 @@ data class AGDetailsState(
     val myDeviceOrientation: Float? = null,
     val selectedMemberId: String? = null,
     val isFollowingSelectedMember: Boolean = false,
+    // the members of a balloon tapped on the map, at the same spot: the sheet lists them
+    val spotMemberIds: List<String>? = null,
     val makeAdminDialogMemberId: String? = null,
     // members whose place notifications are off on this phone
     val mutedMemberIds: Set<String> = emptySet(),
