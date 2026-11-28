@@ -15,7 +15,7 @@ constant time. The backend refuses to start without one. CORS allows only `ADMIN
 
 | Endpoint | What it does |
 |---|---|
-| `GET /overview` | The server at a glance: version and served APIs, when it started, `REQUIRE_API_KEY`, the push relay, the position settings (kept for, saved every, deletion cron), whether the database and Redis answer, counts (groups, members, members registered for push, places, groups without an admin, groups inactive for 30 days, saved positions, API keys), members online now, and the last run of `LocationSaveJob` and `LocationRetentionJob` with whether the next one is late. |
+| `GET /overview` | The server at a glance: version and served APIs, when it started, `REQUIRE_API_KEY`, the push relay, the position settings (kept for, saved at most every, deletion cron), whether the database and Redis answer, counts (groups, members, members registered for push, places, groups without an admin, groups inactive for 30 days, saved positions, API keys), members online now, and the last run of `LocationRetentionJob` with whether the next one is late. |
 | `GET /anonymous-groups?page&size&q&sort&inactiveDays&noAdmin` | Groups with their counts (members, admins, online, push registered, places) and last position. `q` is the start of a group's or one of its members' id; `sort` is `created` (default, newest first), `members` or `activity`; `inactiveDays` keeps the groups older than that with no position saved since; `noAdmin=true` the groups where nobody is an admin. |
 | `GET /anonymous-groups/{id}` | One group, with the same counts. |
 | `GET /anonymous-groups/{id}/members` | A group's members: joined, admin flag, online, push registered, last position. |
@@ -33,8 +33,8 @@ Pages are 0-based and hold at most 100 items. Times are UTC without an offset (J
 `AdminGroupService` reads the counts and saved times from the database in one query
 (`AdminGroupRepository`, plain SQL: grouping, sorting and filtering are done there) and adds what
 only Redis knows: who is online (`ag-online`, a position in the last 30 minutes, see
-[Presence](sharing.md)) and the positions `LocationSaveJob` hasn't saved yet (`ag-location`, at most
-2 minutes newer, see [Retention](groups-and-auth.md#retention)). The last position shown is the
+[Presence](sharing.md)) and the positions not saved yet (`ag-location`, newer than the saved one until the next post
+after the save interval, see [Retention](groups-and-auth.md#retention)). The last position shown is the
 newer of the two; sorting by activity and the inactivity filter use the saved one. All of it is
 metadata the server already has, none of it new.
 
@@ -42,11 +42,10 @@ metadata the server already has, none of it new.
 (the `ag-online` keys counted with `SCAN`, and `job-run:{job}`) at the same time, and gives each 5
 seconds: a store that is down can otherwise block a request for its whole timeout (a minute for
 Redis). A store that fails or is late is reported down and what it knows is left out (null), the
-rest is still answered. Each job keeps when it last ran and how many positions it saved or deleted
+rest is still answered. The retention job keeps when it last ran and how many positions it deleted
 (`JobRunService`, written after its transaction commits, with no expiry), from whichever instance
-ran it. The save job is late after three intervals with no run, the retention job an hour after the
-time its cron (in the server's time zone) set for the next run; until a job first runs, counting
-starts from when the backend started.
+ran it. It is late an hour after the time its cron (in the server's time zone) set for the next
+run; until it first runs, counting starts from when the backend started.
 
 Every change made through the admin API is logged once it succeeds, at `INFO` with the `[Admin]`
 prefix and only ids: a group deleted, a member removed or its admin flag set, an API key created,

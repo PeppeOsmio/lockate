@@ -72,14 +72,19 @@ registration is keyed by the authenticated member.
 ## Retention
 
 A member's positions are relayed every time and kept in Redis as its last position
-(`ag-location:{groupId}:{memberId}`, for the retention), which snapshots give at once. The member
-goes into the set `ag-unsaved-locations`, and `LocationSaveJob` saves the last position of each
-member in it every 2 minutes (`lockate.retention.anonymous-group.location.save-interval`): it pops
-the whole set, so with several backend instances each member is saved by one of them, and the last
-position of a burst (the switch to still right after moving) is always saved, at most 2 minutes
-late. A member who leaves loses its key. The
+(`ag-location:{groupId}:{memberId}`, for the retention), which snapshots give at once. The post
+also saves it to the database when it is the member's first in 2 minutes
+(`lockate.retention.anonymous-group.location.save-interval`): `SET ag-location-saved:{groupId}:{memberId}
+NX EX 120` lets one post per interval through, across backend instances too. The save is done
+inside the request, not by a scheduled job, because a serverless host such as Cloud Run stops the
+CPU between requests; a database error doesn't fail the post, it frees the interval so the next
+post saves. The cost: a position sent inside the interval reaches the database only with the next
+post after it (a still member posts every 10 minutes), and the very last one before a member stops
+sharing only lives in Redis, which keeps it for the retention anyway; only a lost Redis would lose
+it. A member who leaves loses its key. The
 `LocationRetentionJob` deletes saved positions older than 7 days
-(`…location.duration`, daily `…location.cron`). The saved record is only there so a member who
-opens the map sees where the others last were. Each job, once its transaction commits, keeps when
-it ran and how many positions it saved or deleted in Redis (`JobRunService`, `job-run:{job}`), so
-the [admin overview](admin.md) can tell a job that stopped running.
+(`…location.duration`, daily `…location.cron`); it runs in the backend, or on its own with the
+`job-location-retention` profile, for hosts that run it from an external scheduler. The saved
+record is only there so a member who opens the map sees where the others last were. Once its
+transaction commits, the job keeps when it ran and how many positions it deleted in Redis
+(`JobRunService`, `job-run:{job}`), so the [admin overview](admin.md) can tell it stopped running.

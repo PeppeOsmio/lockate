@@ -52,7 +52,6 @@ class AdminOverviewServiceTest {
     now = LocalDateTime.now(ZoneOffset.UTC);
     when(repository.counts(any())).thenReturn(counts);
     when(presenceService.onlineCount()).thenReturn(2L);
-    when(jobRunService.last(Job.LOCATION_SAVE)).thenReturn(Optional.of(new JobRun(now, 3)));
     when(jobRunService.last(Job.LOCATION_RETENTION)).thenReturn(Optional.of(new JobRun(now, 0)));
   }
 
@@ -76,7 +75,6 @@ class AdminOverviewServiceTest {
     assertThat(overview.redisUp()).isTrue();
     assertThat(overview.counts()).isEqualTo(counts);
     assertThat(overview.onlineMembers()).isEqualTo(2);
-    assertThat(overview.locationSave()).isEqualTo(new JobStatus(now, 3L, false));
     assertThat(overview.locationRetention()).isEqualTo(new JobStatus(now, 0L, false));
   }
 
@@ -114,7 +112,6 @@ class AdminOverviewServiceTest {
 
     assertThat(overview.redisUp()).isFalse();
     assertThat(overview.onlineMembers()).isNull();
-    assertThat(overview.locationSave()).isNull();
     assertThat(overview.locationRetention()).isNull();
     assertThat(overview.counts()).isEqualTo(counts);
   }
@@ -136,23 +133,13 @@ class AdminOverviewServiceTest {
   }
 
   @Test
-  void overview_saveJobNotRunFor3Intervals_isOverdue() {
-    when(jobRunService.last(Job.LOCATION_SAVE))
-        .thenReturn(Optional.of(new JobRun(now.minusMinutes(7), 0)));
-
-    assertThat(service.overview(now).locationSave().overdue()).isTrue();
-  }
-
-  @Test
-  void overview_jobsThatNeverRan_areOverdueOnlyOnceTheyShouldHave() {
+  void overview_aJobThatNeverRan_isOverdueOnlyOnceItShouldHave() {
     when(jobRunService.last(any())).thenReturn(Optional.empty());
 
     var justStarted = service.overview(now);
     var aDayLater = service.overview(now.plusHours(26));
 
-    assertThat(justStarted.locationSave()).isEqualTo(new JobStatus(null, null, false));
-    assertThat(justStarted.locationRetention().overdue()).isFalse();
-    assertThat(aDayLater.locationSave().overdue()).isTrue();
+    assertThat(justStarted.locationRetention()).isEqualTo(new JobStatus(null, null, false));
     assertThat(aDayLater.locationRetention().overdue()).isTrue();
   }
 

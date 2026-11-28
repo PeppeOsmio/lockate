@@ -78,7 +78,6 @@ export interface Overview {
   redisUp: boolean
   counts: OverviewCounts | null
   onlineMembers: number | null
-  locationSave: JobStatus | null
   locationRetention: JobStatus | null
 }
 

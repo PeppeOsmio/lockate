@@ -16,7 +16,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class JobRunService {
 
   public enum Job {
-    LOCATION_SAVE("location-save"),
     LOCATION_RETENTION("location-retention");
 
     private final String key;

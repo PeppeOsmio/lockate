@@ -344,10 +344,7 @@ public class AnonymousGroupService {
     publishFrame(anonymousGroupId, AGFrameDto.memberLeft(agMemberAuthentication.getId()));
   }
 
-  /**
-   * Relays a member message to the group's streams and keeps it as the member's last position;
-   * {@code LocationSaveJob} saves it to the database.
-   */
+  /** Relays a member message to the group's streams and keeps it as the member's last position. */
   public void relayMemberMessage(
       UUID anonymousGroupId, AGMemberAuthentication authentication, AGMemberMessageReqDto dto)
       throws InvalidEncryptedDataException {

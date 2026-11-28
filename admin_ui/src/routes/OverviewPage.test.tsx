@@ -26,8 +26,7 @@ const healthy: Overview = {
     apiKeys: 5,
   },
   onlineMembers: 2,
-  locationSave: { lastRunAt: '2026-11-20T10:00:00', lastCount: 3, overdue: false },
-  locationRetention: { lastRunAt: null, lastCount: null, overdue: false },
+  locationRetention: { lastRunAt: '2026-11-20T00:00:00', lastCount: 3, overdue: false },
 }
 
 function renderOverview(overview: Overview) {
@@ -50,7 +49,8 @@ describe('OverviewPage', () => {
     )
     expect(screen.getByText('Inactive').closest('a')).toHaveAttribute('href', '/groups?inactive=30')
     expect(screen.getByText('7 days')).toBeInTheDocument()
-    expect(screen.getByText('· 3 saved')).toBeInTheDocument()
+    expect(screen.getByText('2 minutes')).toBeInTheDocument()
+    expect(screen.getByText('· 3 deleted')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -59,7 +59,6 @@ describe('OverviewPage', () => {
       ...healthy,
       redisUp: false,
       onlineMembers: null,
-      locationSave: null,
       locationRetention: null,
       pushRelayUrl: null,
       requireApiKey: false,
@@ -68,17 +67,17 @@ describe('OverviewPage', () => {
     expect(await screen.findByText(/Redis isn't answering/)).toBeInTheDocument()
     expect(screen.getByText(/No push relay/)).toBeInTheDocument()
     expect(screen.getByText(/Any app can use this server/)).toBeInTheDocument()
-    expect(screen.getAllByText('Unknown')).toHaveLength(2)
+    expect(screen.getAllByText('Unknown')).toHaveLength(1)
     expect(screen.queryByText(/online now/)).not.toBeInTheDocument()
   })
 
   it('flags a late job', async () => {
     renderOverview({
       ...healthy,
-      locationSave: { lastRunAt: '2026-11-20T10:00:00', lastCount: 0, overdue: true },
+      locationRetention: { lastRunAt: '2026-11-20T00:00:00', lastCount: 0, overdue: true },
     })
 
-    expect(await screen.findByText(/Positions haven't been saved for a while/)).toBeInTheDocument()
+    expect(await screen.findByText(/Old positions weren't deleted/)).toBeInTheDocument()
     expect(screen.getByText('Late')).toBeInTheDocument()
   })
 

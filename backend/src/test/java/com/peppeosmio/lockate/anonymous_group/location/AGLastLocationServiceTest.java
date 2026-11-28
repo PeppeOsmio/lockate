@@ -1,25 +1,39 @@
 package com.peppeosmio.lockate.anonymous_group.location;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.peppeosmio.lockate.anonymous_group.classes.AGMemberRef;
 import com.peppeosmio.lockate.anonymous_group.configuration_properties.AGLocationConfigurationProperties;
 import com.peppeosmio.lockate.anonymous_group.dto.LocationRecordDto;
+import com.peppeosmio.lockate.anonymous_group.entity.AGMemberEntity;
+import com.peppeosmio.lockate.anonymous_group.entity.AGMemberLocationEntity;
+import com.peppeosmio.lockate.anonymous_group.entity.AnonymousGroupEntity;
+import com.peppeosmio.lockate.anonymous_group.repository.AGLocationRepository;
+import com.peppeosmio.lockate.anonymous_group.repository.AGMemberRepository;
+import com.peppeosmio.lockate.common.classes.EncryptedString;
 import com.peppeosmio.lockate.common.dto.EncryptedDataDto;
 import com.peppeosmio.lockate.redis.RedisService;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
@@ -28,36 +42,130 @@ class AGLastLocationServiceTest {
   @Mock private RedisService redisService;
   @Mock private ObjectMapper objectMapper;
   @Mock private AGLocationConfigurationProperties agLocationConfigurationProperties;
+  @Mock private AGMemberRepository agMemberRepository;
+  @Mock private AGLocationRepository agLocationRepository;
+  @Mock private PlatformTransactionManager transactionManager;
 
   private AGLastLocationService service;
 
   private final UUID groupId = UUID.randomUUID();
   private final UUID memberId = UUID.randomUUID();
-  private final LocationRecordDto record =
-      new LocationRecordDto(
-          new EncryptedDataDto("coords", "iv1"),
-          new EncryptedDataDto("activity", "iv2"),
-          LocalDateTime.of(2026, 11, 15, 12, 0));
+  private final LocalDateTime timestamp = LocalDateTime.of(2026, 11, 15, 12, 0);
+  private final LocationRecordDto record = recordAt(timestamp);
+  private AGMemberEntity member;
 
   @BeforeEach
   void setUp() {
     service =
-        new AGLastLocationService(redisService, objectMapper, agLocationConfigurationProperties);
+        new AGLastLocationService(
+            redisService,
+            objectMapper,
+            agLocationConfigurationProperties,
+            agMemberRepository,
+            agLocationRepository,
+            new TransactionTemplate(transactionManager));
+    member =
+        new AGMemberEntity(
+            memberId,
+            new EncryptedString("name".getBytes(), "iv".getBytes()),
+            "token".getBytes(),
+            false,
+            new AnonymousGroupEntity(
+                groupId, new EncryptedString("name".getBytes(), "iv".getBytes())));
+  }
+
+  private static EncryptedDataDto blob(int bytes) {
+    var encoder = Base64.getEncoder();
+    return new EncryptedDataDto(
+        encoder.encodeToString(new byte[bytes]), encoder.encodeToString(new byte[12]));
+  }
+
+  private static LocationRecordDto recordAt(LocalDateTime at) {
+    return new LocationRecordDto(blob(24), blob(17), at);
   }
 
   private String key(UUID memberId) {
     return "ag-location:" + groupId + ":" + memberId;
   }
 
-  @Test
-  void put_keepsTheRecordForTheRetentionAndMarksItUnsaved() {
+  private String savedKey() {
+    return "ag-location-saved:" + groupId + ":" + memberId;
+  }
+
+  private void stubPut(boolean dueForSaving) {
     when(agLocationConfigurationProperties.getDuration()).thenReturn(Duration.ofDays(7));
+    when(agLocationConfigurationProperties.getSaveInterval()).thenReturn(Duration.ofMinutes(2));
     when(objectMapper.writeValueAsString(record)).thenReturn("{record}");
+    when(redisService.setIfAbsent(savedKey(), "1", Duration.ofMinutes(2))).thenReturn(dueForSaving);
+  }
+
+  @Test
+  void put_keepsTheRecordForTheRetention() {
+    stubPut(false);
 
     service.put(groupId, memberId, record);
 
     verify(redisService).saveValue(key(memberId), "{record}", Duration.ofDays(7));
-    verify(redisService).addToSet("ag-unsaved-locations", groupId + ":" + memberId);
+  }
+
+  @Test
+  void put_theFirstInTheSaveInterval_isSavedAsTheMembersLastLocation() {
+    stubPut(true);
+    when(agMemberRepository.findById(memberId)).thenReturn(Optional.of(member));
+    when(agLocationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    service.put(groupId, memberId, record);
+
+    var captor = ArgumentCaptor.forClass(AGMemberLocationEntity.class);
+    verify(agLocationRepository).save(captor.capture());
+    assertThat(captor.getValue().getTimestamp()).isEqualTo(timestamp);
+    assertThat(member.getLastLocation()).isSameAs(captor.getValue());
+  }
+
+  @Test
+  void put_againWithinTheSaveInterval_isNotSaved() {
+    stubPut(false);
+
+    service.put(groupId, memberId, record);
+
+    verifyNoInteractions(agMemberRepository, agLocationRepository);
+  }
+
+  @Test
+  void put_aRecordAlreadySaved_isNotSavedAgain() throws Exception {
+    stubPut(true);
+    member.setLastLocation(
+        new AGMemberLocationEntity(
+            record.encryptedCoordinates().toEncryptedString(),
+            record.encryptedActivity().toEncryptedString(),
+            member,
+            timestamp));
+    when(agMemberRepository.findById(memberId)).thenReturn(Optional.of(member));
+
+    service.put(groupId, memberId, record);
+
+    verify(agLocationRepository, never()).save(any());
+  }
+
+  @Test
+  void put_aMemberWhoLeft_isNotSaved() {
+    stubPut(true);
+    when(agMemberRepository.findById(memberId)).thenReturn(Optional.empty());
+
+    service.put(groupId, memberId, record);
+
+    verify(agLocationRepository, never()).save(any());
+  }
+
+  @Test
+  void put_theDatabaseFailing_leavesTheSaveToTheNextPosition() {
+    stubPut(true);
+    when(agMemberRepository.findById(memberId))
+        .thenThrow(new DataAccessResourceFailureException("down"));
+
+    service.put(groupId, memberId, record);
+
+    verify(redisService).deleteValue(savedKey());
   }
 
   @Test
@@ -70,20 +178,6 @@ class AGLastLocationServiceTest {
     var result = service.get(groupId, List.of(memberId, other));
 
     assertThat(result).containsExactlyEntriesOf(java.util.Map.of(memberId, record));
-  }
-
-  @Test
-  void takeUnsaved_returnsTheRecordsOfTheUnsavedMembersAndSkipsTheForgottenOnes() {
-    var forgotten = UUID.randomUUID();
-    when(redisService.popAllFromSet("ag-unsaved-locations"))
-        .thenReturn(List.of(groupId + ":" + memberId, groupId + ":" + forgotten));
-    when(redisService.getValue(key(memberId))).thenReturn(Optional.of("{record}"));
-    when(redisService.getValue(key(forgotten))).thenReturn(Optional.empty());
-    when(objectMapper.readValue("{record}", LocationRecordDto.class)).thenReturn(record);
-
-    var result = service.takeUnsaved();
-
-    assertThat(result).containsExactly(new AGLastLocationService.Unsaved(memberId, record));
   }
 
   @Test
@@ -111,6 +205,6 @@ class AGLastLocationServiceTest {
   @Test
   void lastTimes_noMembers_asksRedisNothing() {
     assertThat(service.lastTimes(List.of())).isEmpty();
-    org.mockito.Mockito.verifyNoInteractions(redisService);
+    verifyNoInteractions(redisService);
   }
 }

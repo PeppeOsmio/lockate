@@ -20,7 +20,6 @@ public record AdminOverviewDto(
     boolean redisUp,
     Counts counts,
     Long onlineMembers,
-    JobStatus locationSave,
     JobStatus locationRetention) {
 
   /** {@code inactiveGroups}: older than 30 days with no position saved in the last 30 */
