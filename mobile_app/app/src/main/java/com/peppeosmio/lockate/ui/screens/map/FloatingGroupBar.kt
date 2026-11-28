@@ -172,8 +172,6 @@ private fun CollapsedBar(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // as wide as the arrow on the other side, so the name itself is centred
-            if (selectedGroup != null) Spacer(Modifier.size(24.dp))
             Column(
                 modifier = Modifier.weight(1f, fill = false),
                 horizontalAlignment = Alignment.CenterHorizontally,

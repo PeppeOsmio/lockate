@@ -93,8 +93,20 @@ from the groups and the group on screen:
 - **Can't connect**: while the server can't be reached, a pill under the top bar says positions
   may be old, with Retry, and the sharing row adds "Sends again once connected".
 - **Members are balloons**, like Life360: their avatar in a white balloon whose tip is the exact
-  position, the name under the tip, a halo in their colour when selected. This phone's own
-  position stays a dot, so it never reads as someone else.
+  position, the name under the tip on a white label. A 36 dp avatar in a 44 dp balloon, small
+  enough that two people a street apart don't overlap; the selected member grows to 44 dp in a
+  52 dp balloon, with a halo in their colour. How they move is their colour on a white disc at
+  the avatar's corner. An old position is greyed with a fainter label and no badge, and doesn't
+  say how old it is: the member's details and the list do. This phone's own position stays a
+  dot, 18 dp in a 40 dp halo, so it never reads as someone else.
+- **Members too close to tell apart share a balloon**: a 70 dp pill with the first avatar and
+  either the second or "+N", like the dots of a place, labelled "Marco and Luca" or "Marco and 2
+  others". There's no activity badge, since each may move differently. Tapping it zooms in when
+  the members are apart; when they're at the same spot (within 25 m) or the map is zoomed in
+  all the way, the sheet lists who is there instead, and back from one of them returns to that
+  list. The selected member always has their own balloon. A followed member stays in the
+  group, as the first avatar with their halo: the camera and the "Following" pill already say
+  who it is, and the group's tip is where everyone is.
 - **Layers**, from the bottom: the edge of the place picked, the place pins, this phone's dot,
   the members. A balloon over a pin hides it rather than the other way round, since the people
   matter more than the places.
@@ -124,6 +136,10 @@ edge. The pins are the scheme's `outline` and the place picked is `tertiary`, so
 like this phone's position, which is the primary.
 
 ## Navigation
+
+Screens slide in from the end and slide back out towards it. The back gesture (predictive back)
+uses the same slide, following the finger, instead of Navigation's default, which shrinks the
+page.
 
 A screen navigates only while it is the one on top (`RESUMED`): taps on a screen that is still
 sliding away are dropped, with `dropUnlessResumed`, or `isOnTop()` in `LockateApp` for the taps

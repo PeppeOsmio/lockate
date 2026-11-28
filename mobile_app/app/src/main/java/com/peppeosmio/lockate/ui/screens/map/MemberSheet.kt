@@ -9,9 +9,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -163,8 +163,8 @@ fun MemberBody(
         member.lastLocationRecord?.let { record ->
             ListItem(
                 colors = transparent,
-                leadingContent = { Icon(Icons.Outlined.DateRange, contentDescription = null) },
-                headlineContent = { Text("Last update") },
+                leadingContent = { Icon(Icons.Outlined.Place, contentDescription = null) },
+                headlineContent = { Text("Last location") },
                 supportingContent = {
                     Text(friendlyDateTime(record.timestamp, now))
                 },
