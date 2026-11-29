@@ -6,6 +6,7 @@ import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.domain.history.DayTimeline
 import com.peppeosmio.lockate.domain.history.buildTimeline
+import com.peppeosmio.lockate.domain.history.withLastKnown
 import com.peppeosmio.lockate.service.MapStyleService
 import com.peppeosmio.lockate.service.MapStyleUrls
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
@@ -30,7 +31,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
-import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
 // playing back a whole day takes this long, whatever stretch of it has positions
@@ -135,8 +135,7 @@ class MemberHistoryViewModel(
                         from = start,
                         to = nextDay,
                     )
-                val records =
-                    saved + listOfNotNull(lastKnown?.takeIf { it.isIn(saved, start, nextDay) })
+                val records = saved.withLastKnown(lastKnown, start, nextDay)
                 dayRecords = records
                 val timeline = buildTimeline(records, _state.value.places)
                 _state.update {
@@ -157,16 +156,6 @@ class MemberHistoryViewModel(
                 )
             }
         }
-    }
-
-    // the last position is only saved with the next post, so the server may not have it yet
-    private fun LocationRecord.isIn(
-        saved: List<LocationRecord>,
-        start: Instant,
-        end: Instant,
-    ): Boolean {
-        val time = timestamp.toInstant(TimeZone.UTC)
-        return time >= start && time < end && saved.none { it.timestamp >= timestamp }
     }
 
     /** Places added or changed elsewhere, such as from "Add place here", name the day's stays */

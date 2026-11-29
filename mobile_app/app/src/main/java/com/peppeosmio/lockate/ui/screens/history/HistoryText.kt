@@ -5,6 +5,9 @@ import com.peppeosmio.lockate.domain.history.DayTimeline
 import com.peppeosmio.lockate.domain.history.Move
 import com.peppeosmio.lockate.domain.history.Stay
 import com.peppeosmio.lockate.domain.history.TimelineEntry
+import com.peppeosmio.lockate.domain.history.TrackKind
+import com.peppeosmio.lockate.domain.history.kindAt
+import com.peppeosmio.lockate.ui.screens.anonymous_group_details.label
 import java.util.Locale
 import kotlin.math.roundToLong
 import kotlin.time.Duration
@@ -111,3 +114,21 @@ internal fun stayLine(
 /** A move in the list: "Bike · 3.1 km · 22 min" */
 internal fun moveLine(move: Move): String =
     "${move.activity.moveLabel} · ${formatDistance(move.distanceMeters)} · ${formatDuration(move.shownDuration)}"
+
+/** What a member was doing at [time], for the line by their name on the group's history */
+@OptIn(ExperimentalTime::class)
+internal fun statusAt(member: MemberDay, time: Instant): String =
+    if (member.track.kindAt(time) == TrackKind.NotSharing) "Not sharing"
+    else
+    // past the last position the member is still where they were, until they count as not
+    // sharing
+    when (
+            val entry =
+                member.timeline.entryAt(time)
+                    ?: member.timeline.entries.lastOrNull { it.start <= time }
+        ) {
+            is Move ->
+                if (entry.activity == UserActivity.Unknown) "Moving" else entry.activity.label
+            is Stay -> entry.place?.let { "At ${it.name}" } ?: "Stopped"
+            null -> "Not sharing"
+        }

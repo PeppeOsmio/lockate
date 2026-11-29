@@ -6,11 +6,14 @@ import com.peppeosmio.lockate.exceptions.AGMemberUnauthorizedException
 import com.peppeosmio.lockate.exceptions.APIException
 import com.peppeosmio.lockate.exceptions.InvalidApiKeyException
 import com.peppeosmio.lockate.exceptions.LocalAGNotFoundException
+import com.peppeosmio.lockate.exceptions.RemoteAGMemberNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
 import com.peppeosmio.lockate.exceptions.UnauthorizedException
+import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.serialization.JsonConvertException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import kotlinx.serialization.SerializationException
@@ -37,6 +40,26 @@ object ErrorHandler {
         } catch (e: SerializationException) {
             throw UnauthorizedException()
         }
+    }
+
+    /**
+     * A 404 from a group's endpoint: the member asked about isn't in the group, or the group itself
+     * is gone
+     */
+    @Throws(RemoteAGMemberNotFoundException::class, RemoteAGNotFoundException::class)
+    suspend fun handleNotFound(response: HttpResponse): Nothing {
+        val error =
+            try {
+                response.body<ErrorResponseDto>().error
+            } catch (e: SerializationException) {
+                null
+            } catch (e: JsonConvertException) {
+                null
+            } catch (e: NoTransformationFoundException) {
+                null
+            }
+        if (error == "ag_member_not_found") throw RemoteAGMemberNotFoundException()
+        throw RemoteAGNotFoundException()
     }
 
     @Throws(APIException::class)

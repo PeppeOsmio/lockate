@@ -23,6 +23,7 @@ fun GroupMenuItems(
     isAdmin: Boolean,
     onInvite: () -> Unit,
     onPlaces: () -> Unit,
+    onHistory: () -> Unit,
     onLeave: () -> Unit,
     onDelete: () -> Unit,
     onRemove: () -> Unit,
@@ -51,6 +52,13 @@ fun GroupMenuItems(
         },
         text = { Text("Places") },
         onClick = onPlaces,
+    )
+    DropdownMenuItem(
+        leadingIcon = {
+            Icon(painterResource(R.drawable.outline_history_24), contentDescription = null)
+        },
+        text = { Text("History") },
+        onClick = onHistory,
     )
     HorizontalDivider()
     DropdownMenuItem(

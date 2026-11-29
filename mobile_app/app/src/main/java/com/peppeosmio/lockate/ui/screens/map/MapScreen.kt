@@ -100,6 +100,7 @@ fun MapScreen(
     navigateToInvite: (anonymousGroupInternalId: Long) -> Unit,
     navigateToPlaces: (anonymousGroupInternalId: Long) -> Unit,
     navigateToHistory: (anonymousGroupInternalId: Long, memberId: String) -> Unit,
+    navigateToGroupHistory: (anonymousGroupInternalId: Long) -> Unit,
     navigateToSettings: () -> Unit,
     navigateToPermissions: (groupInternalId: Long?) -> Unit,
     startLocationService: () -> Unit,
@@ -544,6 +545,10 @@ fun MapScreen(
                                     onPlaces = {
                                         dismiss()
                                         navigateToPlaces(group.internalId)
+                                    },
+                                    onHistory = {
+                                        dismiss()
+                                        navigateToGroupHistory(group.internalId)
                                     },
                                     onLeave = {
                                         dismiss()

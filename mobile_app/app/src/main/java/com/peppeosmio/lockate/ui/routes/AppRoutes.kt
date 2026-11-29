@@ -56,5 +56,7 @@ data class PlaceEditorRoute(
     val startLongitude: Double? = null,
 ) : Route
 
+@Serializable data class GroupHistoryRoute(val anonymousGroupInternalId: Long) : Route
+
 @Serializable
 data class MemberHistoryRoute(val anonymousGroupInternalId: Long, val memberId: String) : Route
