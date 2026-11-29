@@ -8,6 +8,7 @@ import com.peppeosmio.lockate.anonymous_group.exceptions.AGNotFoundException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGPlaceConflictException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGPlaceNotFoundException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.Base64Exception;
+import com.peppeosmio.lockate.anonymous_group.exceptions.InvalidLocationRangeException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.PlacesChangedException;
 import com.peppeosmio.lockate.anonymous_group.push.InvalidPushRegistrationException;
 import com.peppeosmio.lockate.common.dto.ErrorResponseDto;
@@ -66,6 +67,13 @@ public class AGExceptionHandler {
   public ResponseEntity<AGPostLocationResDto> handlePlacesChanged(PlacesChangedException e) {
     return ResponseEntity.status(HttpStatus.CONFLICT)
         .body(new AGPostLocationResDto(e.getPlacesVersion()));
+  }
+
+  @ExceptionHandler(InvalidLocationRangeException.class)
+  public ResponseEntity<ErrorResponseDto> handleInvalidLocationRange(
+      InvalidLocationRangeException e) {
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        .body(new ErrorResponseDto("invalid_location_range"));
   }
 
   @ExceptionHandler(AGIdTakenException.class)
