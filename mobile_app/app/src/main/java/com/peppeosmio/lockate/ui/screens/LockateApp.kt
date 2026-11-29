@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupEvent
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.ui.routes.ConnectionSettingsRoute
@@ -20,6 +21,7 @@ import com.peppeosmio.lockate.ui.routes.HomeRoute
 import com.peppeosmio.lockate.ui.routes.InviteRoute
 import com.peppeosmio.lockate.ui.routes.JoinAnonymousGroupRoute
 import com.peppeosmio.lockate.ui.routes.LoadingRoute
+import com.peppeosmio.lockate.ui.routes.MemberHistoryRoute
 import com.peppeosmio.lockate.ui.routes.PermissionsRoute
 import com.peppeosmio.lockate.ui.routes.PlaceDetailRoute
 import com.peppeosmio.lockate.ui.routes.PlaceEditorRoute
@@ -28,6 +30,7 @@ import com.peppeosmio.lockate.ui.routes.ServerScreenMode
 import com.peppeosmio.lockate.ui.routes.SettingsRoute
 import com.peppeosmio.lockate.ui.screens.connection_settings.ConnectionSettingsScreen
 import com.peppeosmio.lockate.ui.screens.create_anonymous_group.CreateAnonymousGroupScreen
+import com.peppeosmio.lockate.ui.screens.history.MemberHistoryScreen
 import com.peppeosmio.lockate.ui.screens.invite.InviteScreen
 import com.peppeosmio.lockate.ui.screens.join_anonymous_group.JoinAnonymousGroupScreen
 import com.peppeosmio.lockate.ui.screens.join_anonymous_group.NewServerInvite
@@ -139,6 +142,12 @@ fun LockateApp(startLocationService: () -> Unit) {
                         if (!navBackStackEntry.isOnTop()) return@MapScreen
                         appNavController.navigate(PlacesRoute(anonymousGroupInternalId))
                     },
+                    navigateToHistory = { anonymousGroupInternalId, memberId ->
+                        if (!navBackStackEntry.isOnTop()) return@MapScreen
+                        appNavController.navigate(
+                            MemberHistoryRoute(anonymousGroupInternalId, memberId)
+                        )
+                    },
                     navigateToSettings =
                         dropUnlessResumed { appNavController.navigate(SettingsRoute) },
                     navigateToPermissions = { groupInternalId ->
@@ -242,7 +251,29 @@ fun LockateApp(startLocationService: () -> Unit) {
                 PlaceEditorScreen(
                     anonymousGroupInternalId = route.anonymousGroupInternalId,
                     placeId = route.placeId,
+                    start =
+                        if (route.startLatitude != null && route.startLongitude != null) {
+                            Coordinates(route.startLatitude, route.startLongitude)
+                        } else null,
                     navigateBack = dropUnlessResumed { appNavController.popBackStack() },
+                )
+            }
+            composable<MemberHistoryRoute> { navBackStackEntry ->
+                val route = navBackStackEntry.toRoute<MemberHistoryRoute>()
+                MemberHistoryScreen(
+                    anonymousGroupInternalId = route.anonymousGroupInternalId,
+                    memberId = route.memberId,
+                    navigateBack = dropUnlessResumed { appNavController.popBackStack() },
+                    navigateToNewPlace = { center ->
+                        if (!navBackStackEntry.isOnTop()) return@MemberHistoryScreen
+                        appNavController.navigate(
+                            PlaceEditorRoute(
+                                anonymousGroupInternalId = route.anonymousGroupInternalId,
+                                startLatitude = center.latitude,
+                                startLongitude = center.longitude,
+                            )
+                        )
+                    },
                 )
             }
             composable<ConnectionSettingsRoute> { navBackStackEntry ->

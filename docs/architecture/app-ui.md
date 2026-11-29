@@ -63,7 +63,7 @@ from the groups and the group on screen:
 | `GroupGone` | The group was deleted or this phone's member removed; remove it from this phone |
 | `Alone` | Sharing row, then "You're the only one here" with an invite button |
 | `Group` | Sharing row, then "Members · 3" and one row per member |
-| `Member` | Avatar, name, status; Follow and Maps; notifications about them, last update, role, member ID |
+| `Member` | Avatar, name, status; Follow, Maps and History; notifications about them, last update, role, member ID |
 | `Following` | Nothing: the sheet goes down and a pill under the top bar says who, and stops following |
 
 - **The sheet collapses all the way**: down, only its drag handle shows and the map is free; the

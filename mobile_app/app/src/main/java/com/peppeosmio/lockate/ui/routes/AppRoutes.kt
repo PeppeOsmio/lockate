@@ -51,4 +51,10 @@ data class PlaceDetailRoute(val anonymousGroupInternalId: Long, val placeId: Str
 data class PlaceEditorRoute(
     val anonymousGroupInternalId: Long,
     val placeId: String? = null,
+    // a new place starts here instead of where the phone is
+    val startLatitude: Double? = null,
+    val startLongitude: Double? = null,
 ) : Route
+
+@Serializable
+data class MemberHistoryRoute(val anonymousGroupInternalId: Long, val memberId: String) : Route

@@ -1,0 +1,68 @@
+# History
+
+[← Architecture](../architecture.md)
+
+A member's day on the map and as a list: where they stayed, how they moved between places, how
+far and for how long. It covers the last 7 days, the time positions are kept for
+([Retention](groups-and-auth.md#retention)).
+
+## What the server gives
+
+`🔒 GET /api/v1/anonymous-groups/{id}/members/{memberId}/locations?from=&to=` answers the
+member's saved positions with `from <= timestamp < to`, oldest first, as the same encrypted
+records the snapshot has (`LocationRecordDto`). `from` and `to` are ISO-8601 instants, `to`
+after `from` and at most 2 days later (else 400 `invalid_location_range`), which leaves room for
+a day that a daylight saving change makes 25 hours long; a value that doesn't parse is 400
+`invalid_request`, like any malformed query or path value. Any member of the group may read any
+other member's history, since they all see its live positions anyway; a member id that isn't in
+the group is 404 `ag_member_not_found`, so a member of one group can't read another group's
+members by guessing their ids. The index on `(ag_member_id, timestamp)` serves the query.
+
+The server learns nothing new: it already stores the positions and their times. It learns that
+somebody looked at a member's history, and which day.
+
+## What the phone makes of it
+
+Nothing about a day is computed on the server, which can't read the positions. The app asks for
+the selected day in the phone's time zone, decrypts the records with the group key (a record that
+doesn't decrypt is skipped), and keeps them in memory only: history is never written to Room. The
+member's last position is added when it is newer than every saved one, since the server saves a
+position only with the next post after the 2-minute interval.
+
+`buildTimeline` (`domain/history/DayTimeline.kt`) turns the positions into stays and moves:
+
+- A position inside a place belongs to that place, whatever the activity.
+- Outside the places, a still position belongs to a **stop**, as long as it is within 150 m of
+  where the stop began. A stop is drawn at the centre of its positions. Without Activity
+  Recognition the activity is unknown, and the speed decides: under 0.5 m/s (walking is about
+  1.4) the member is stopped. It is measured to the first position at least a minute later, so a
+  position sent twice in a few seconds doesn't read as standing still, and a stop starts where it
+  was reached.
+- Any other position belongs to a **move**, by activity.
+- A stay shorter than 5 minutes between moves becomes part of the move: a traffic light, a place
+  driven through.
+- A move runs from the last position of the stay before to the first of the stay after, so its
+  time and distance cover the whole trip. Two stays with no move between them (positions were
+  missing on the way) get a move of unknown activity, a straight line.
+
+The day's totals are the sum of the moves (distance, time moving) and the places stayed at.
+In the list a stay or move lasts from its start to its end as they are shown, to the minute, so
+"8:04 – 13:30" always says 5 h 26 min.
+
+## The screens
+
+From the member sheet, History opens the day on the map: the moves in their activity's colour
+([App UI](app-ui.md)), the stops as rings, the places as pins and the member at the selected time,
+between two saved positions on the straight line joining them. The bar under it is the day
+coloured by activity; tapping or dragging it picks a time, and play runs the day's positions in
+20 seconds. "See as list" shows the same day as stays and moves; a stop outside every place
+offers "Add place here", which opens the place editor centred on the stop; back on the history,
+the new place names the stay.
+
+## Limits
+
+- A point every 2 minutes (every 10 while still) draws corners where the member turned between
+  two points, and a drive is shorter than the road.
+- Positions missing while the member wasn't sharing are not told apart from a gap in posting:
+  the timeline joins the positions on either side.
+- The playback of the whole group is not built yet ([Roadmap](../roadmap.md)).

@@ -1,0 +1,190 @@
+package com.peppeosmio.lockate.domain.history
+
+import com.peppeosmio.lockate.domain.Coordinates
+import com.peppeosmio.lockate.domain.LocationRecord
+import com.peppeosmio.lockate.domain.UserActivity
+import com.peppeosmio.lockate.domain.anonymous_group.Place
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.ExperimentalTime
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalTime::class)
+class DayTimelineTest {
+    private val home = Place("home", "Home", Coordinates(40.85, 14.27), 100.0)
+    private val school = Place("school", "School", Coordinates(40.87, 14.27), 100.0)
+
+    // a thousandth of a degree of latitude north of home is about 111 m
+    private fun north(thousandths: Int) = Coordinates(40.85 + thousandths / 1000.0, 14.27)
+
+    private fun at(hour: Int, minute: Int) = LocalDateTime(2026, 11, 28, hour, minute)
+
+    private fun record(hour: Int, minute: Int, coordinates: Coordinates, activity: UserActivity) =
+        LocationRecord(coordinates, at(hour, minute), activity)
+
+    private fun instant(hour: Int, minute: Int) = at(hour, minute).toInstant(TimeZone.UTC)
+
+    @Test
+    fun `no positions make an empty day`() {
+        val timeline = buildTimeline(emptyList(), listOf(home))
+
+        assertTrue(timeline.entries.isEmpty())
+        assertEquals(0.0, timeline.distanceMeters, 0.0)
+        assertEquals(0, timeline.placesVisited)
+        assertNull(timeline.positionAt(instant(12, 0)))
+    }
+
+    @Test
+    fun `a day from home to school is a stay, a move and a stay`() {
+        val records =
+            listOf(
+                record(7, 0, north(0), UserActivity.Still),
+                record(7, 40, north(0), UserActivity.Still),
+                record(7, 50, north(5), UserActivity.OnBicycle),
+                record(7, 55, north(10), UserActivity.OnBicycle),
+                record(8, 0, north(15), UserActivity.OnBicycle),
+                record(8, 4, north(20), UserActivity.Still),
+                record(13, 30, north(20), UserActivity.Still),
+            )
+
+        val timeline = buildTimeline(records, listOf(home, school))
+
+        assertEquals(3, timeline.entries.size)
+        val (first, move, last) = timeline.entries
+        first as Stay
+        assertEquals(home, first.place)
+        assertEquals(instant(7, 0), first.start)
+        assertEquals(instant(7, 40), first.end)
+        move as Move
+        assertEquals(UserActivity.OnBicycle, move.activity)
+        assertEquals(instant(7, 40), move.start)
+        assertEquals(instant(8, 4), move.end)
+        assertEquals(2224.0, move.distanceMeters, 5.0)
+        last as Stay
+        assertEquals(school, last.place)
+        assertEquals(instant(8, 4), last.start)
+        assertEquals(instant(13, 30), last.end)
+        assertEquals(2, timeline.placesVisited)
+        assertEquals(24.minutes, timeline.movingDuration)
+        assertEquals(move.distanceMeters, timeline.distanceMeters, 0.0)
+    }
+
+    @Test
+    fun `standing still outside every place is a stop at its centre`() {
+        val records =
+            listOf(
+                record(13, 0, north(5), UserActivity.OnFoot),
+                record(13, 10, Coordinates(40.8597, 14.27), UserActivity.Still),
+                record(13, 40, north(10), UserActivity.Still),
+                record(14, 0, Coordinates(40.8603, 14.27), UserActivity.Still),
+            )
+
+        val timeline = buildTimeline(records, listOf(home))
+
+        val stop = timeline.entries.last() as Stay
+        assertNull(stop.place)
+        assertEquals(north(10).latitude, stop.center.latitude, 1e-9)
+        assertEquals(instant(13, 10), stop.start)
+        assertEquals(0, timeline.placesVisited)
+    }
+
+    @Test
+    fun `a short stop between two moves is part of the move`() {
+        val records =
+            listOf(
+                record(9, 0, north(5), UserActivity.InVehicle),
+                record(9, 2, north(10), UserActivity.InVehicle),
+                record(9, 4, north(11), UserActivity.Still),
+                record(9, 6, north(15), UserActivity.InVehicle),
+                record(9, 8, north(18), UserActivity.InVehicle),
+            )
+
+        val timeline = buildTimeline(records, emptyList())
+
+        val move = timeline.entries.single() as Move
+        assertEquals(UserActivity.InVehicle, move.activity)
+        assertEquals(instant(9, 0), move.start)
+        assertEquals(instant(9, 8), move.end)
+    }
+
+    @Test
+    fun `driving through a place without stopping does not visit it`() {
+        val records =
+            listOf(
+                record(9, 0, north(-10), UserActivity.InVehicle),
+                record(9, 2, north(-5), UserActivity.InVehicle),
+                record(9, 4, north(0), UserActivity.InVehicle),
+                record(9, 6, north(5), UserActivity.InVehicle),
+                record(9, 8, north(10), UserActivity.InVehicle),
+            )
+
+        val timeline = buildTimeline(records, listOf(home))
+
+        assertTrue(timeline.entries.single() is Move)
+        assertEquals(0, timeline.placesVisited)
+    }
+
+    @Test
+    fun `with no activity known, walking pace is a move and drifting in place is a stop`() {
+        val records =
+            listOf(
+                record(9, 0, north(0), UserActivity.Unknown),
+                record(9, 2, north(1), UserActivity.Unknown),
+                record(9, 4, north(2), UserActivity.Unknown),
+                record(9, 6, north(3), UserActivity.Unknown),
+                record(9, 16, Coordinates(40.8531, 14.27), UserActivity.Unknown),
+                record(9, 26, north(3), UserActivity.Unknown),
+            )
+
+        val timeline = buildTimeline(records, emptyList())
+
+        val (move, stop) = timeline.entries
+        move as Move
+        assertEquals(instant(9, 0), move.start)
+        assertEquals(instant(9, 6), move.end)
+        stop as Stay
+        assertNull(stop.place)
+        assertEquals(instant(9, 6), stop.start)
+        assertEquals(instant(9, 26), stop.end)
+    }
+
+    @Test
+    fun `a position repeated a few seconds later doesn't make a walk a stop`() {
+        val at = { minute: Int, second: Int ->
+            LocalDateTime(2026, 11, 28, 9, minute, second)
+        }
+        // each position sent twice, 5 s apart, then 111 m further 55 s later
+        val records =
+            (0..5).flatMap { step ->
+                listOf(
+                    LocationRecord(north(step), at(step, 0), UserActivity.Unknown),
+                    LocationRecord(north(step), at(step, 5), UserActivity.Unknown),
+                )
+            }
+
+        val timeline = buildTimeline(records, emptyList())
+
+        assertTrue(timeline.entries.single() is Move)
+    }
+
+    @Test
+    fun `the position between two saved ones is on the line between them`() {
+        val records =
+            listOf(
+                record(9, 0, north(0), UserActivity.OnFoot),
+                record(9, 10, north(10), UserActivity.OnFoot),
+            )
+
+        val timeline = buildTimeline(records, emptyList())
+
+        assertEquals(north(5).latitude, timeline.positionAt(instant(9, 5))!!.latitude, 1e-9)
+        assertEquals(north(0), timeline.positionAt(instant(8, 0)))
+        assertEquals(north(10), timeline.positionAt(instant(10, 0)))
+        assertTrue(timeline.entryAt(instant(9, 5)) is Move)
+    }
+}

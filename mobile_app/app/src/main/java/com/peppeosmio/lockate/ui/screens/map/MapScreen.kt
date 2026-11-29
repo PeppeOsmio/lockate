@@ -99,6 +99,7 @@ fun MapScreen(
     navigateToJoinAG: (connectionSettingsId: Long) -> Unit,
     navigateToInvite: (anonymousGroupInternalId: Long) -> Unit,
     navigateToPlaces: (anonymousGroupInternalId: Long) -> Unit,
+    navigateToHistory: (anonymousGroupInternalId: Long, memberId: String) -> Unit,
     navigateToSettings: () -> Unit,
     navigateToPermissions: (groupInternalId: Long?) -> Unit,
     startLocationService: () -> Unit,
@@ -398,6 +399,9 @@ fun MapScreen(
                 }
             },
             onOpenInMaps = ::openInMaps,
+            onOpenHistory = { memberId ->
+                selectedGroup?.let { navigateToHistory(it.internalId, memberId) }
+            },
             onCopyCoordinates = ::copyCoordinates,
             onCopyMemberId = { member ->
                 copyToClipboard("memberId", member.id, "Member ID copied to clipboard")

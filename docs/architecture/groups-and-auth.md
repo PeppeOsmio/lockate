@@ -31,6 +31,7 @@ All under `/api/v1/anonymous-groups`; `🔒` = `@SecuredAGMember`.
 | 🔒 `POST /{id}/locations`, `POST /{id}/members/pause` | [Sending positions](sending.md). |
 | 🔒 `GET /{id}/locations` | SSE stream: [Real-time](realtime.md). |
 | 🔒 `GET /{id}/snapshot` | The snapshot the streams start with, for a push naming what the phone hasn't saved: [Push notifications](push.md#members-and-places-the-phone-doesnt-know-yet). |
+| 🔒 `GET /{id}/members/{memberId}/locations` | A member's saved positions over at most 2 days, for its [history](history.md). |
 | 🔒 `PUT /{id}/members/push-registration` | [Push notifications](push.md). |
 
 ## Member tokens
@@ -85,6 +86,7 @@ it. A member who leaves loses its key. The
 `LocationRetentionJob` deletes saved positions older than 7 days
 (`…location.duration`, daily `…location.cron`); it runs in the backend, or on its own with the
 `job-location-retention` profile, for hosts that run it from an external scheduler. The saved
-record is only there so a member who opens the map sees where the others last were. Once its
+records are where a member who opens the map sees the others last were, and the members'
+[history](history.md) of the last 7 days. Once its
 transaction commits, the job keeps when it ran and how many positions it deleted in Redis
 (`JobRunService`, `job-run:{job}`), so the [admin overview](admin.md) can tell it stopped running.

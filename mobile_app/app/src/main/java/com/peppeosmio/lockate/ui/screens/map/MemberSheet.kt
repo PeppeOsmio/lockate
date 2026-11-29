@@ -117,6 +117,15 @@ fun MemberHeader(
             Spacer(Modifier.size(8.dp))
             Text("Maps")
         }
+        FilledTonalButton(onClick = { actions.onOpenHistory(member.id) }) {
+            Icon(
+                painterResource(R.drawable.outline_history_24),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.size(8.dp))
+            Text("History")
+        }
     }
 }
 

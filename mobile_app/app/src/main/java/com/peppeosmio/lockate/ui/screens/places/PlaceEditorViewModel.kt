@@ -168,8 +168,10 @@ class PlaceEditorViewModel(
         }
     }
 
-    /** Loads the place to edit, or starts a new one with no point yet. */
-    fun load(anonymousGroupInternalId: Long, placeId: String?) {
+    /**
+     * Loads the place to edit, or starts a new one, on [start] when given, else with no point yet
+     */
+    fun load(anonymousGroupInternalId: Long, placeId: String?, start: Coordinates? = null) {
         if (loaded) return
         loaded = true
         this.placeId = placeId
@@ -194,8 +196,9 @@ class PlaceEditorViewModel(
                         radiusText =
                             (place?.radiusMeters ?: DEFAULT_RADIUS_METERS).roundToInt().toString(),
                         groupName = group.name,
-                        center = place?.center,
-                        initialCamera = place?.center ?: startLocation ?: Coordinates.NAPOLI,
+                        center = place?.center ?: start,
+                        initialCamera =
+                            place?.center ?: start ?: startLocation ?: Coordinates.NAPOLI,
                         myLocation = startLocation,
                         otherPlaces = places.filter { c -> c.id != place?.id },
                         members = memberPoints(members, group.memberId, Clock.System.now()),
