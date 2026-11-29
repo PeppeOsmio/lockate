@@ -4,6 +4,7 @@ import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.Place
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlinx.datetime.LocalDateTime
@@ -186,5 +187,44 @@ class DayTimelineTest {
         assertEquals(north(0), timeline.positionAt(instant(8, 0)))
         assertEquals(north(10), timeline.positionAt(instant(10, 0)))
         assertTrue(timeline.entryAt(instant(9, 5)) is Move)
+    }
+
+    @Test
+    fun `a gap without positions is not counted twice between two moves`() {
+        val records =
+            listOf(
+                record(0, 16, north(0), UserActivity.InVehicle),
+                record(0, 30, north(10), UserActivity.InVehicle),
+                record(0, 46, north(20), UserActivity.InVehicle),
+                record(12, 10, north(21), UserActivity.Unknown),
+                record(12, 12, north(22), UserActivity.OnFoot),
+                record(12, 20, north(30), UserActivity.OnFoot),
+            )
+
+        val timeline = buildTimeline(records, emptyList())
+
+        val moves = timeline.entries.filterIsInstance<Move>()
+        assertEquals(instant(0, 16), moves[0].start)
+        assertEquals(instant(0, 46), moves[0].end)
+        moves.zipWithNext().forEach { (a, b) -> assertTrue(a.end <= b.start) }
+        assertTrue(timeline.movingDuration < 1.hours)
+    }
+
+    @Test
+    fun `two moves in a row do not overlap`() {
+        val records =
+            listOf(
+                record(9, 0, north(0), UserActivity.InVehicle),
+                record(9, 10, north(10), UserActivity.InVehicle),
+                record(9, 20, north(20), UserActivity.OnFoot),
+                record(9, 30, north(21), UserActivity.OnFoot),
+            )
+
+        val timeline = buildTimeline(records, emptyList())
+
+        val (car, foot) = timeline.entries
+        assertEquals(instant(9, 20), car.end)
+        assertEquals(instant(9, 20), foot.start)
+        assertEquals(30.minutes, timeline.movingDuration)
     }
 }

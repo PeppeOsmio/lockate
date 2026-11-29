@@ -42,8 +42,13 @@ position only with the next post after the 2-minute interval.
 - A stay shorter than 5 minutes between moves becomes part of the move: a traffic light, a place
   driven through.
 - A move runs from the last position of the stay before to the first of the stay after, so its
-  time and distance cover the whole trip. Two stays with no move between them (positions were
-  missing on the way) get a move of unknown activity, a straight line.
+  time and distance cover the whole trip. Next to another move it doesn't reach into it: each ends
+  at its own last position or the next one's first, so two moves in a row share no time. Two
+  stays with no move between them (positions were missing on the way) get a move of unknown
+  activity, a straight line.
+- A move doesn't cross a gap longer than `SHARING_TIMEOUT` (30 minutes) without positions: it
+  ends before it, a new one starts after it, and the gap counts as neither time nor distance
+  travelled. This keeps the day's moving time under 24 hours.
 
 The day's totals are the sum of the moves (distance, time moving) and the places stayed at.
 In the list a stay or move lasts from its start to its end as they are shown, to the minute, so
