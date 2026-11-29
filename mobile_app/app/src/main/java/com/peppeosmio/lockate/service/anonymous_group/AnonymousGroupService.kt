@@ -17,6 +17,7 @@ import com.peppeosmio.lockate.data.anonymous_group.remote.AGJoinResDto
 import com.peppeosmio.lockate.data.anonymous_group.remote.AGPostLocationReqDto
 import com.peppeosmio.lockate.data.anonymous_group.remote.AGPostLocationResDto
 import com.peppeosmio.lockate.data.anonymous_group.remote.EncryptedAGMemberDto
+import com.peppeosmio.lockate.data.anonymous_group.remote.EncryptedLocationRecordDto
 import com.peppeosmio.lockate.data.anonymous_group.remote.MemberLocationDto
 import com.peppeosmio.lockate.data.anonymous_group.remote.PlaceDto
 import com.peppeosmio.lockate.data.anonymous_group.remote.PlaceUpsertReqDto
@@ -73,6 +74,7 @@ import io.ktor.client.plugins.timeout
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.headers
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -92,6 +94,7 @@ import kotlin.math.min
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1471,6 +1474,65 @@ class AnonymousGroupService(
             throw e
         }
     }
+
+    /**
+     * [memberId]'s positions the server saved from [from] until [to], oldest first. They are only
+     * held in memory: history is never written to the database.
+     */
+    @OptIn(ExperimentalTime::class)
+    suspend fun listMemberHistory(
+        anonymousGroupInternalId: Long,
+        memberId: String,
+        from: Instant,
+        to: Instant,
+    ): List<LocationRecord> =
+        withContext(Dispatchers.IO) {
+            val anonymousGroup = getAGByInternalId(anonymousGroupInternalId)
+            val connectionSettings =
+                connectionService.getConnectionSettingsById(anonymousGroup.connectionId)
+            val response = httpClient.get {
+                url(
+                    "${connectionSettings.url}/api/v1/anonymous-groups/${anonymousGroup.id}/members/$memberId/locations"
+                )
+                parameter("from", from.toString())
+                parameter("to", to.toString())
+                headers {
+                    connectionSettings.apiKey?.let { ak -> append("X-API-KEY", ak) }
+                    append(
+                        HttpHeaders.Authorization,
+                        "AGMember ${anonymousGroup.memberId} ${Base64.encode(anonymousGroup.memberToken)}",
+                    )
+                }
+            }
+            try {
+                when (response.status.value) {
+                    200 -> Unit
+                    401,
+                    403 -> ErrorHandler.handleUnauthorized(response)
+                    404 -> throw RemoteAGNotFoundException()
+                    else -> ErrorHandler.handleGeneric(response)
+                }
+            } catch (e: UnauthorizedException) {
+                setAGIsMemberFalse(anonymousGroup)
+                throw AGMemberUnauthorizedException()
+            }
+            response.body<List<EncryptedLocationRecordDto>>().mapDecryptable(
+                onUndecryptable = {
+                    Log.e(
+                        "",
+                        "Skipped a position of $memberId in ${anonymousGroup.id}: can't decrypt it",
+                    )
+                }
+            ) {
+                LocationRecordMapper.toDomain(
+                    encryptedLocationRecordDto = it,
+                    payloadCodec = payloadCodec,
+                    key = anonymousGroup.key,
+                    groupId = anonymousGroup.id,
+                    memberId = memberId,
+                )
+            }
+        }
 
     suspend fun listPlaces(anonymousGroupInternalId: Long): List<Place> =
         withContext(Dispatchers.IO) {

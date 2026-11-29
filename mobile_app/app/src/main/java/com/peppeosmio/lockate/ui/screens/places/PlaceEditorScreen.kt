@@ -133,12 +133,13 @@ fun PlaceEditorScreen(
     anonymousGroupInternalId: Long,
     placeId: String?,
     navigateBack: () -> Unit,
+    start: Coordinates? = null,
     viewModel: PlaceEditorViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
 
     LaunchedEffect(anonymousGroupInternalId, placeId) {
-        viewModel.load(anonymousGroupInternalId, placeId)
+        viewModel.load(anonymousGroupInternalId, placeId, start)
     }
     LaunchedEffect(Unit) { viewModel.navigateBackEvents.collect { navigateBack() } }
 

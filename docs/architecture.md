@@ -122,6 +122,7 @@ sequenceDiagram
 | [Administration](architecture/admin.md) | The admin API, the admin UI, what the admin sees |
 | [Invites](architecture/invites.md) | Invite codes, the J-PAKE exchange, the server mailbox |
 | [Places](architecture/places.md) | Places of a group, geofencing on the phone, place events |
+| [History](architecture/history.md) | A member's day from the saved positions: stays, moves, the map and the list |
 | [Sending positions](architecture/sending.md) | Moving and still modes, the REST endpoint, Doze, rate limits, keeping the places current |
 | [Sharing](architecture/sharing.md) | Who is sharing, the Redis timer, map colours |
 | [Real-time](architecture/realtime.md) | The SSE stream of the group on screen, why there is no socket, Redis pub/sub across instances |

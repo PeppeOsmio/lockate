@@ -61,6 +61,7 @@ class MapSheetActions(
     val onBackToGroup: () -> Unit,
     val onCloseSpot: () -> Unit,
     val onFollow: () -> Unit,
+    val onOpenHistory: (memberId: String) -> Unit,
     val onOpenInMaps: (AGMember) -> Unit,
     val onCopyCoordinates: (AGMember) -> Unit,
     val onCopyMemberId: (AGMember) -> Unit,
