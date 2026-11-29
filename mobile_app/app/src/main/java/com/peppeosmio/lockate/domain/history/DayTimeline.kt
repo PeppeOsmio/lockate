@@ -41,7 +41,10 @@ data class Stay(
     val center: Coordinates,
 ) : TimelineEntry
 
-/** Travel between two stays, [path] from where the previous stay ended to where the next began */
+/**
+ * Travel, [path] from where the previous stay ended to where the next began. It doesn't reach across
+ * [SHARING_TIMEOUT] without positions, and two moves in a row share no time.
+ */
 @OptIn(ExperimentalTime::class)
 data class Move(
     override val start: Instant,
@@ -137,7 +140,8 @@ private fun classify(points: List<HistoryPoint>, places: List<Place>): List<Run>
                 last.kind == kind &&
                 (kind != Kind.Stopped ||
                     last.points.first().coordinates.distanceMetersTo(point.coordinates) <=
-                        STOP_RADIUS_METERS)
+                        STOP_RADIUS_METERS) &&
+                (kind !is Kind.Moving || point.time - last.points.last().time <= SHARING_TIMEOUT)
         if (continues) last.points.add(point) else runs.add(Run(kind, mutableListOf(point)))
     }
     return runs
@@ -178,7 +182,13 @@ private fun absorbShortRuns(runs: List<Run>): List<Run> {
     val merged = mutableListOf<Run>()
     for (run in runs) {
         val last = merged.lastOrNull()
-        if (last != null && last.kind == run.kind && run.kind != Kind.Stopped) {
+        if (
+            last != null &&
+                last.kind == run.kind &&
+                run.kind != Kind.Stopped &&
+                (run.kind !is Kind.Moving ||
+                    run.points.first().time - last.points.last().time <= SHARING_TIMEOUT)
+        ) {
             last.points.addAll(run.points)
         } else merged.add(run)
     }
@@ -189,8 +199,21 @@ private fun absorbShortRuns(runs: List<Run>): List<Run> {
 private fun entryOf(runs: List<Run>, i: Int, run: Run): TimelineEntry =
     when (val kind = run.kind) {
         is Kind.Moving -> {
-            val before = runs.getOrNull(i - 1)?.points?.last()
-            val after = runs.getOrNull(i + 1)?.points?.first()
+            val first = run.points.first()
+            val last = run.points.last()
+            val before =
+                runs
+                    .getOrNull(i - 1)
+                    ?.takeIf { it.isStay }
+                    ?.points
+                    ?.last()
+                    ?.takeIf { first.time - it.time <= SHARING_TIMEOUT }
+            val after =
+                runs
+                    .getOrNull(i + 1)
+                    ?.points
+                    ?.first()
+                    ?.takeIf { it.time - last.time <= SHARING_TIMEOUT }
             val path = listOfNotNull(before) + run.points + listOfNotNull(after)
             Move(
                 start = path.first().time,
