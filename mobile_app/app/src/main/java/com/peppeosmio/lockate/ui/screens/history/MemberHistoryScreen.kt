@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,16 +13,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -60,7 +56,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -69,9 +64,6 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.peppeosmio.lockate.R
@@ -87,37 +79,13 @@ import com.peppeosmio.lockate.ui.composables.badgeIcon
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlacePin
-import com.peppeosmio.lockate.ui.screens.map.resolveMapStyleUrl
-import com.peppeosmio.lockate.ui.screens.map.zoomToFitPlace
 import com.peppeosmio.lockate.ui.theme.LockateTheme
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
-import org.maplibre.compose.camera.CameraAnimation
-import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
-import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.material3.AttributionLinks
-import org.maplibre.compose.material3.ExpandingAttributionButton
-import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.util.toDpPadding
-
-// the top bar and the day chips under it
-private val TOP_CONTROLS_HEIGHT = 128.dp
-// the smallest stretch the camera shows around a route, so a day at home isn't zoomed to a house
-private const val MIN_FIT_RADIUS_METERS = 300.0
-private const val ROUTE_WIDTH_FRACTION = 0.8
-// the part of the route after the selected time
-private const val FUTURE_ALPHA = 0.35f
 
 /** One member's day: the route on the map with a time to scrub and play, or the day as a list */
 @OptIn(ExperimentalTime::class)
@@ -127,6 +95,7 @@ fun MemberHistoryScreen(
     memberId: String,
     navigateBack: () -> Unit,
     navigateToNewPlace: (Coordinates) -> Unit,
+    navigateToGroupHistory: () -> Unit,
     viewModel: MemberHistoryViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -167,6 +136,7 @@ fun MemberHistoryScreen(
                 onSelectTime = viewModel::selectTime,
                 onTogglePlay = viewModel::togglePlay,
                 onShowList = { viewModel.showList(true) },
+                onShowGroup = navigateToGroupHistory,
             )
         }
         SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
@@ -184,73 +154,21 @@ private fun HistoryMap(
     onSelectTime: (Instant) -> Unit,
     onTogglePlay: () -> Unit,
     onShowList: () -> Unit,
+    onShowGroup: () -> Unit,
 ) {
     val density = LocalDensity.current
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp.toDouble()
-    val statusBarTop = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
     var sheetHeight by remember { mutableStateOf(0.dp) }
     val mapState =
-        rememberMapState(
-            baseStyle =
-                BaseStyle.Uri(
-                    resolveMapStyleUrl(
-                        isSystemInDarkTheme(),
-                        state.mapStyleUrls.light,
-                        state.mapStyleUrls.dark,
-                    )
-                ),
-            initialCameraPosition =
-                CameraPosition(
-                    center =
-                        (state.timeline.points.lastOrNull()?.coordinates ?: Coordinates.NAPOLI)
-                            .toMapLibreComposePosition(),
-                    zoom = 14.0,
-                ),
+        rememberHistoryMapState(
+            mapStyleUrls = state.mapStyleUrls,
+            center = state.timeline.points.lastOrNull()?.coordinates,
         )
-    LaunchedEffect(state.timeline, sheetHeight) {
-        if (sheetHeight == 0.dp) return@LaunchedEffect
-        val (center, radius) = fitOf(state.timeline) ?: return@LaunchedEffect
-        // a map gesture cancels the animation by throwing
-        try {
-            mapState.animateCamera(
-                CameraUpdate(
-                    center = center.toMapLibreComposePosition(),
-                    zoom =
-                        zoomToFitPlace(
-                            center.latitude,
-                            radius,
-                            screenWidthDp,
-                            ROUTE_WIDTH_FRACTION,
-                        ),
-                    padding =
-                        PaddingValues(
-                                top = statusBarTop + TOP_CONTROLS_HEIGHT,
-                                bottom = sheetHeight,
-                            )
-                            .toDpPadding(LayoutDirection.Ltr),
-                ),
-                CameraAnimation.Ease { duration = 400.milliseconds },
-            )
-        } catch (_: CancellationException) {
-            currentCoroutineContext().ensureActive()
-        }
-    }
+    val route = remember(state.timeline) { state.timeline.points.map { it.coordinates } }
+    FitRouteEffect(mapState, route, sheetHeight)
 
     Box(Modifier.fillMaxSize()) {
         MaplibreMap(modifier = Modifier.fillMaxSize(), state = mapState) {
-            // The data licences require showing the attribution declared by the style's sources
-            ExpandingAttributionButton(
-                modifier =
-                    Modifier.align(Alignment.BottomStart)
-                        .padding(start = 8.dp, bottom = sheetHeight + 8.dp),
-                expandedContent = { attributions, textStyle ->
-                    AttributionLinks(
-                        attributions,
-                        textStyle = textStyle,
-                        breakWithinAttribution = true,
-                    )
-                },
-            )
+            HistoryAttribution(sheetHeight)
         }
         state.places.forEach { place ->
             PlacePin(mapState, place, isSelected = false, onClick = {})
@@ -284,6 +202,14 @@ private fun HistoryMap(
                     }
                 },
                 modifier = Modifier.padding(horizontal = 12.dp),
+                actions = {
+                    IconButton(onClick = onShowGroup) {
+                        Icon(
+                            painterResource(R.drawable.baseline_group_24),
+                            contentDescription = "Whole group",
+                        )
+                    }
+                },
             )
             state.today?.let { today ->
                 DayChips(
@@ -313,39 +239,6 @@ private fun HistoryMap(
             )
         }
     }
-}
-
-/** The centre and radius that hold the whole day's route */
-@OptIn(ExperimentalTime::class)
-private fun fitOf(timeline: DayTimeline): Pair<Coordinates, Double>? {
-    val points =
-        timeline.points
-            .map { it.coordinates }
-            .ifEmpty {
-                return null
-            }
-    val center =
-        Coordinates(
-            latitude = (points.minOf { it.latitude } + points.maxOf { it.latitude }) / 2,
-            longitude = (points.minOf { it.longitude } + points.maxOf { it.longitude }) / 2,
-        )
-    val radius = points.maxOf { it.distanceMetersTo(center) }.coerceAtLeast(MIN_FIT_RADIUS_METERS)
-    return center to radius
-}
-
-@Composable
-private fun ProjectedAt(
-    mapState: MapState,
-    coordinates: Coordinates,
-    content: @Composable (DpOffset) -> Unit,
-) {
-    val projection by
-        remember(mapState.cameraPosition, coordinates) {
-            derivedStateOf {
-                mapState.screenLocationFromPosition(coordinates.toMapLibreComposePosition())
-            }
-        }
-    projection?.let { content(it) }
 }
 
 /**
@@ -612,7 +505,14 @@ private fun ActivityBar(
             )
             drawLine(cursor, Offset(x, 0f), Offset(x, size.height), 4.dp.toPx(), StrokeCap.Round)
         }
-        HourLabels(state, timeZone, width)
+        HourLabels(
+            dayStart = state.dayStart,
+            dayEnd = state.dayEnd,
+            isToday = state.isToday,
+            timeZone = timeZone,
+            width = width,
+            modifier = Modifier.padding(top = 40.dp),
+        )
     }
 }
 
@@ -624,41 +524,6 @@ private fun entryColor(
         is Move -> colors.activity(entry.activity)
         is Stay -> colors.still.copy(alpha = 0.5f)
     }
-
-/**
- * Hours under the bar, every 3 on a short stretch of today and every 6 on a whole day, and "now" at
- * the end of today
- */
-@OptIn(ExperimentalTime::class)
-@Composable
-private fun HourLabels(state: MemberHistoryState, timeZone: TimeZone, width: Dp) {
-    val span = state.dayEnd - state.dayStart
-    val labelWidth = 32.dp
-    Box(Modifier.fillMaxWidth().padding(top = 40.dp).height(16.dp)) {
-        val step = if (span <= 12.hours) 3 else 6
-        var hour = step
-        while (true) {
-            val time = state.dayStart + hour.hours
-            if (time >= state.dayEnd - 1.hours) break
-            val fraction = ((time - state.dayStart) / span).toFloat()
-            val local = time.toLocalDateTime(timeZone)
-            Text(
-                local.hour.toString().padStart(2, '0'),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.offset(x = width * fraction - labelWidth / 2).width(labelWidth),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            hour += step
-        }
-        Text(
-            if (state.isToday) "now" else "24",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.align(Alignment.CenterEnd),
-        )
-    }
-}
 
 @Composable
 private fun Legend() {

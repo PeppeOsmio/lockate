@@ -6,6 +6,8 @@ import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.domain.history.DayTimeline
 import com.peppeosmio.lockate.domain.history.Move
 import com.peppeosmio.lockate.domain.history.Stay
+import com.peppeosmio.lockate.domain.history.TrackKind
+import com.peppeosmio.lockate.domain.history.TrackSegment
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -88,5 +90,37 @@ class HistoryTextTest {
     fun `the summary counts places and distance`() {
         val day = DayTimeline(listOf(home, bike, atSchool), emptyList())
         assertEquals("2 places · 3.1 km", summaryLine(day))
+    }
+
+    @Test
+    fun `a member's status at a time says where they are, how they move or that they aren't sharing`() {
+        val track =
+            listOf(
+                TrackSegment(at(0, 0), at(8, 4), TrackKind.NotSharing),
+                TrackSegment(at(8, 4), at(13, 30), TrackKind.Still),
+                TrackSegment(at(13, 30), at(13, 55), TrackKind.Moving),
+                TrackSegment(at(13, 55), at(15, 10), TrackKind.Still),
+                TrackSegment(at(15, 10), at(23, 59), TrackKind.NotSharing),
+            )
+        val member =
+            MemberDay(
+                "m",
+                "Marco",
+                false,
+                DayTimeline(listOf(atSchool, walk, stop), emptyList()),
+                track,
+            )
+
+        assertEquals("Not sharing", statusAt(member, at(7, 0)))
+        assertEquals("At School", statusAt(member, at(10, 0)))
+        assertEquals("On foot", statusAt(member, at(13, 40)))
+        assertEquals("Stopped", statusAt(member, at(14, 0)))
+        assertEquals("Not sharing", statusAt(member, at(16, 0)))
+        // after the last position, until the member counts as not sharing, they're where they were
+        val stillSharing =
+            member.copy(
+                track = track.dropLast(1) + TrackSegment(at(15, 10), at(15, 40), TrackKind.Still)
+            )
+        assertEquals("Stopped", statusAt(stillSharing, at(15, 20)))
     }
 }

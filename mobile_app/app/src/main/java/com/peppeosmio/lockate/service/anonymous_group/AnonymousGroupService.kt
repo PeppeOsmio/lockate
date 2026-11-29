@@ -47,6 +47,7 @@ import com.peppeosmio.lockate.exceptions.LocalAGNotFoundException
 import com.peppeosmio.lockate.exceptions.LocationDisabledException
 import com.peppeosmio.lockate.exceptions.LocationTimeoutException
 import com.peppeosmio.lockate.exceptions.NoPermissionException
+import com.peppeosmio.lockate.exceptions.RemoteAGMemberNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
 import com.peppeosmio.lockate.exceptions.UnauthorizedException
 import com.peppeosmio.lockate.platform_service.ConnectivityService
@@ -99,6 +100,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -1509,12 +1512,15 @@ class AnonymousGroupService(
                     200 -> Unit
                     401,
                     403 -> ErrorHandler.handleUnauthorized(response)
-                    404 -> throw RemoteAGNotFoundException()
+                    404 -> ErrorHandler.handleNotFound(response)
                     else -> ErrorHandler.handleGeneric(response)
                 }
             } catch (e: UnauthorizedException) {
                 setAGIsMemberFalse(anonymousGroup)
                 throw AGMemberUnauthorizedException()
+            } catch (e: RemoteAGNotFoundException) {
+                setAGExistsRemoteFalse(anonymousGroup)
+                throw e
             }
             response.body<List<EncryptedLocationRecordDto>>().mapDecryptable(
                 onUndecryptable = {
@@ -1533,6 +1539,32 @@ class AnonymousGroupService(
                 )
             }
         }
+
+    /**
+     * The saved positions of each of [memberIds] from [from] until [to], by member id, asked for
+     * all at once. A member who left the group since this phone last heard of them has none.
+     */
+    @OptIn(ExperimentalTime::class)
+    suspend fun listGroupHistory(
+        anonymousGroupInternalId: Long,
+        memberIds: List<String>,
+        from: Instant,
+        to: Instant,
+    ): Map<String, List<LocationRecord>> = coroutineScope {
+        memberIds
+            .map { memberId ->
+                async {
+                    memberId to
+                        try {
+                            listMemberHistory(anonymousGroupInternalId, memberId, from, to)
+                        } catch (_: RemoteAGMemberNotFoundException) {
+                            emptyList()
+                        }
+                }
+            }
+            .awaitAll()
+            .toMap()
+    }
 
     suspend fun listPlaces(anonymousGroupInternalId: Long): List<Place> =
         withContext(Dispatchers.IO) {

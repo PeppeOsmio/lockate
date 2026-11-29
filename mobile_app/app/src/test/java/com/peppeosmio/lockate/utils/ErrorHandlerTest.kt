@@ -5,6 +5,7 @@ import com.peppeosmio.lockate.exceptions.AGMemberUnauthorizedException
 import com.peppeosmio.lockate.exceptions.APIException
 import com.peppeosmio.lockate.exceptions.InvalidApiKeyException
 import com.peppeosmio.lockate.exceptions.LocalAGNotFoundException
+import com.peppeosmio.lockate.exceptions.RemoteAGMemberNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
 import com.peppeosmio.lockate.exceptions.UnauthorizedException
 import io.ktor.client.HttpClient
@@ -47,6 +48,32 @@ class ErrorHandlerTest {
                 install(ContentNegotiation) { json() }
             }
         return client.get("http://test")
+    }
+
+    // handleNotFound
+
+    @Test
+    fun `handleNotFound for a member that isn't in the group throws RemoteAGMemberNotFoundException`() =
+        runTest {
+            val response =
+                mockResponse("""{"error":"ag_member_not_found"}""", HttpStatusCode.NotFound)
+
+            assertThrows(RemoteAGMemberNotFoundException::class.java) {
+                kotlinx.coroutines.runBlocking { ErrorHandler.handleNotFound(response) }
+            }
+        }
+
+    @Test
+    fun `handleNotFound for a group that is gone throws RemoteAGNotFoundException`() = runTest {
+        val gone = mockResponse("""{"error":"ag_not_found"}""", HttpStatusCode.NotFound)
+        val noBody = mockResponse("Not Found", HttpStatusCode.NotFound, contentType = "text/plain")
+
+        assertThrows(RemoteAGNotFoundException::class.java) {
+            kotlinx.coroutines.runBlocking { ErrorHandler.handleNotFound(gone) }
+        }
+        assertThrows(RemoteAGNotFoundException::class.java) {
+            kotlinx.coroutines.runBlocking { ErrorHandler.handleNotFound(noBody) }
+        }
     }
 
     // handleUnauthorized

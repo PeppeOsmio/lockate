@@ -15,8 +15,6 @@ accept for now.
   the phone's IP) and a verification push. Can be added later without changing the payload.
 - **Persisting the tracker's confirmed place state** in Room, so a transition pending when the
   process dies is still notified ([Places](architecture/places.md)).
-- **Group history**: the whole group's day played back together, each member on its own track,
-  with the time they weren't sharing ([History](architecture/history.md)).
 - **UnifiedPush** for phones without Google Play services, with the same encrypted payload.
 
 ## Accepted trade-offs

@@ -3,7 +3,7 @@
 [← Architecture](../architecture.md)
 
 A member's day on the map and as a list: where they stayed, how they moved between places, how
-far and for how long. It covers the last 7 days, the time positions are kept for
+far and for how long; and the whole group's day played back together. It covers the last 7 days, the time positions are kept for
 ([Retention](groups-and-auth.md#retention)).
 
 ## What the server gives
@@ -59,10 +59,30 @@ coloured by activity; tapping or dragging it picks a time, and play runs the day
 offers "Add place here", which opens the place editor centred on the stop; back on the history,
 the new place names the stay.
 
+## The whole group
+
+From the group's ⋮ menu, or from a member's history, History shows everyone's day at once. The
+app asks for each member's day in parallel, with the same endpoint, so no new request reaches the
+server. A member who left since the phone last heard of them has none (404
+`ag_member_not_found`); any other failure, or the group itself gone, fails the whole day with an
+error, rather than show members who couldn't be asked about as not sharing. Each route is drawn in its
+member's colour, with each member where they were at the selected time.
+
+Under the map, a bar per member on one time line: their colour while moving, a faint one while
+still, hatched while not sharing. The server doesn't keep when someone paused sharing, so the
+phone uses the rule the map uses to say they stopped: a member is sharing from a position until 30
+minutes after it (`SHARING_TIMEOUT`), and the day before their first position, after their last
+one, or across a longer gap is time not sharing. A gap that long isn't drawn as a route either, and
+meanwhile the member is shown faded where they were last seen.
+
+Play runs everyone together, from the first position anyone has to the last one, at 60, 300 or 900
+times real time (300 to start with), changed with the speed button.
+
 ## Limits
 
 - A point every 2 minutes (every 10 while still) draws corners where the member turned between
   two points, and a drive is shorter than the road.
 - Positions missing while the member wasn't sharing are not told apart from a gap in posting:
   the timeline joins the positions on either side.
-- The playback of the whole group is not built yet ([Roadmap](../roadmap.md)).
+- Members at the same spot overlap on the group's map: it doesn't group them in one balloon as the
+  live map does.

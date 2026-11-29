@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import com.peppeosmio.lockate.domain.history.SHARING_TIMEOUT
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -17,9 +18,8 @@ enum class LastSeenFreshness {
     Stale,
 }
 
-// a still phone posts every 10 minutes, and the server says it stopped sharing after 30
 private val LIVE_WINDOW = 15.minutes
-private val RECENT_WINDOW = 30.minutes
+private val RECENT_WINDOW = SHARING_TIMEOUT
 
 @OptIn(ExperimentalTime::class)
 fun lastSeenFreshness(lastSeen: LocalDateTime?, now: Instant): LastSeenFreshness {
