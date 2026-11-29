@@ -42,8 +42,8 @@ data class Stay(
 ) : TimelineEntry
 
 /**
- * Travel, [path] from where the previous stay ended to where the next began. It doesn't reach across
- * [SHARING_TIMEOUT] without positions, and two moves in a row share no time.
+ * Travel, [path] from where the previous stay ended to where the next began. It doesn't reach
+ * across [SHARING_TIMEOUT] without positions, and two moves in a row share no time.
  */
 @OptIn(ExperimentalTime::class)
 data class Move(
@@ -209,11 +209,9 @@ private fun entryOf(runs: List<Run>, i: Int, run: Run): TimelineEntry =
                     ?.last()
                     ?.takeIf { first.time - it.time <= SHARING_TIMEOUT }
             val after =
-                runs
-                    .getOrNull(i + 1)
-                    ?.points
-                    ?.first()
-                    ?.takeIf { it.time - last.time <= SHARING_TIMEOUT }
+                runs.getOrNull(i + 1)?.points?.first()?.takeIf {
+                    it.time - last.time <= SHARING_TIMEOUT
+                }
             val path = listOfNotNull(before) + run.points + listOfNotNull(after)
             Move(
                 start = path.first().time,
