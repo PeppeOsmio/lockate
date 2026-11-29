@@ -15,7 +15,7 @@ import org.hibernate.annotations.OnDeleteAction;
     name = "ag_member_location",
     indexes = {
       @Index(name = "idx_location_timestamp", columnList = "timestamp"),
-      @Index(name = "idx_ag_location_ag_member_id", columnList = "ag_member_id")
+      @Index(name = "idx_ag_location_member_timestamp", columnList = "ag_member_id, timestamp")
     })
 @Getter
 @Setter

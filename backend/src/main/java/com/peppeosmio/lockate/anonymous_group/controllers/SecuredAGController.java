@@ -5,13 +5,16 @@ import com.peppeosmio.lockate.anonymous_group.dto.AGGetMembersCountDto;
 import com.peppeosmio.lockate.anonymous_group.dto.AGGetMembersResDto;
 import com.peppeosmio.lockate.anonymous_group.dto.AGPostLocationReqDto;
 import com.peppeosmio.lockate.anonymous_group.dto.AGPostLocationResDto;
+import com.peppeosmio.lockate.anonymous_group.dto.LocationRecordDto;
 import com.peppeosmio.lockate.anonymous_group.dto.PlaceUpsertReqDto;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGMemberNotAdminException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGMemberNotFoundException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGNotFoundException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGPlaceConflictException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGPlaceNotFoundException;
+import com.peppeosmio.lockate.anonymous_group.exceptions.InvalidLocationRangeException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.PlacesChangedException;
+import com.peppeosmio.lockate.anonymous_group.location.AGLastLocationService;
 import com.peppeosmio.lockate.anonymous_group.push.AGPushRegistrationReqDto;
 import com.peppeosmio.lockate.anonymous_group.push.AGPushRegistrationResDto;
 import com.peppeosmio.lockate.anonymous_group.push.AGPushService;
@@ -24,6 +27,8 @@ import com.peppeosmio.lockate.common.exceptions.InvalidEncryptedDataException;
 import com.peppeosmio.lockate.common.exceptions.UnauthorizedException;
 import com.peppeosmio.lockate.invite.exceptions.TooManyRequestsException;
 import jakarta.validation.Valid;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -42,16 +47,19 @@ public class SecuredAGController {
   private final AGStreams agStreams;
   private final AGMemberMessageService agMemberMessageService;
   private final AGPushService agPushService;
+  private final AGLastLocationService lastLocationService;
 
   public SecuredAGController(
       AnonymousGroupService anonymousGroupService,
       AGStreams agStreams,
       AGMemberMessageService agMemberMessageService,
-      AGPushService agPushService) {
+      AGPushService agPushService,
+      AGLastLocationService lastLocationService) {
     this.anonymousGroupService = anonymousGroupService;
     this.agStreams = agStreams;
     this.agMemberMessageService = agMemberMessageService;
     this.agPushService = agPushService;
+    this.lastLocationService = lastLocationService;
   }
 
   @PutMapping("/{anonymousGroupId}/members/push-registration")
@@ -152,6 +160,17 @@ public class SecuredAGController {
       @PathVariable UUID anonymousGroupId, AGMemberAuthentication authentication)
       throws AGNotFoundException {
     return agStreams.open(anonymousGroupId, authentication.getId(), new SseEmitter(0L));
+  }
+
+  @GetMapping("/{anonymousGroupId}/members/{agMemberId}/locations")
+  public List<LocationRecordDto> getLocationHistory(
+      @PathVariable UUID anonymousGroupId,
+      @PathVariable UUID agMemberId,
+      @RequestParam Instant from,
+      @RequestParam Instant to,
+      AGMemberAuthentication authentication)
+      throws AGMemberNotFoundException, InvalidLocationRangeException {
+    return lastLocationService.history(anonymousGroupId, agMemberId, from, to);
   }
 
   @PostMapping("/{anonymousGroupId}/locations")

@@ -1,6 +1,7 @@
 package com.peppeosmio.lockate.anonymous_group.location;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -13,12 +14,16 @@ import com.peppeosmio.lockate.anonymous_group.dto.LocationRecordDto;
 import com.peppeosmio.lockate.anonymous_group.entity.AGMemberEntity;
 import com.peppeosmio.lockate.anonymous_group.entity.AGMemberLocationEntity;
 import com.peppeosmio.lockate.anonymous_group.entity.AnonymousGroupEntity;
+import com.peppeosmio.lockate.anonymous_group.exceptions.AGMemberNotFoundException;
+import com.peppeosmio.lockate.anonymous_group.exceptions.InvalidLocationRangeException;
+import com.peppeosmio.lockate.anonymous_group.mapper.LocationRecordMapper;
 import com.peppeosmio.lockate.anonymous_group.repository.AGLocationRepository;
 import com.peppeosmio.lockate.anonymous_group.repository.AGMemberRepository;
 import com.peppeosmio.lockate.common.classes.EncryptedString;
 import com.peppeosmio.lockate.common.dto.EncryptedDataDto;
 import com.peppeosmio.lockate.redis.RedisService;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Base64;
@@ -63,7 +68,8 @@ class AGLastLocationServiceTest {
             agLocationConfigurationProperties,
             agMemberRepository,
             agLocationRepository,
-            new TransactionTemplate(transactionManager));
+            new TransactionTemplate(transactionManager),
+            new LocationRecordMapper());
     member =
         new AGMemberEntity(
             memberId,
@@ -206,5 +212,68 @@ class AGLastLocationServiceTest {
   void lastTimes_noMembers_asksRedisNothing() {
     assertThat(service.lastTimes(List.of())).isEmpty();
     verifyNoInteractions(redisService);
+  }
+
+  private final Instant from = Instant.parse("2026-11-15T00:00:00Z");
+
+  private AGMemberLocationEntity saved(LocalDateTime at) {
+    return new AGMemberLocationEntity(
+        new EncryptedString("c".getBytes(), "i".getBytes()),
+        new EncryptedString("a".getBytes(), "i".getBytes()),
+        member,
+        at);
+  }
+
+  @Test
+  void history_returnsTheMembersRecordsOfTheRangeOldestFirst() throws Exception {
+    var to = from.plus(Duration.ofDays(1));
+    var start = LocalDateTime.of(2026, 11, 15, 0, 0);
+    var end = LocalDateTime.of(2026, 11, 16, 0, 0);
+    when(agMemberRepository.findByIdAndAnonymousGroupId(memberId, groupId))
+        .thenReturn(Optional.of(member));
+    when(agLocationRepository.findInRange(memberId, start, end))
+        .thenReturn(List.of(saved(start.plusHours(1)), saved(start.plusHours(2))));
+
+    var records = service.history(groupId, memberId, from, to);
+
+    assertThat(records)
+        .extracting(LocationRecordDto::timestamp)
+        .containsExactly(start.plusHours(1), start.plusHours(2));
+  }
+
+  @Test
+  void history_memberOfAnotherGroup_isNotFoundAndReadsNothing() {
+    when(agMemberRepository.findByIdAndAnonymousGroupId(memberId, groupId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.history(groupId, memberId, from, from.plusSeconds(60)))
+        .isInstanceOf(AGMemberNotFoundException.class);
+    verifyNoInteractions(agLocationRepository);
+  }
+
+  @Test
+  void history_toNotAfterFrom_isInvalid() {
+    assertThatThrownBy(() -> service.history(groupId, memberId, from, from))
+        .isInstanceOf(InvalidLocationRangeException.class);
+    assertThatThrownBy(() -> service.history(groupId, memberId, from, from.minusSeconds(1)))
+        .isInstanceOf(InvalidLocationRangeException.class);
+    verifyNoInteractions(agLocationRepository);
+  }
+
+  @Test
+  void history_rangeOverTwoDays_isInvalid() {
+    assertThatThrownBy(
+            () ->
+                service.history(
+                    groupId, memberId, from, from.plus(Duration.ofDays(2)).plusSeconds(1)))
+        .isInstanceOf(InvalidLocationRangeException.class);
+  }
+
+  @Test
+  void history_rangeOfExactlyTwoDays_isAllowed() throws Exception {
+    when(agMemberRepository.findByIdAndAnonymousGroupId(memberId, groupId))
+        .thenReturn(Optional.of(member));
+
+    assertThat(service.history(groupId, memberId, from, from.plus(Duration.ofDays(2)))).isEmpty();
   }
 }
