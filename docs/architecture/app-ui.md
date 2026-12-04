@@ -220,12 +220,13 @@ names the server. The pencil on a row opens the server screen, which has three m
   is on, because Android grants it only after that. Android also stops showing a permission's
   dialog after two refusals, so a second tap on a refused permission opens the app's page in
   the system settings.
-- **When it opens**: turning sharing on while a location permission is missing, and once per
+- **When it opens**: turning on Share my location in the group's settings while a location
+  permission is missing, and once per
   launch when the group on the map shares but the permissions are missing (a group just created
   or joined on a new phone), and from "Center on me" while they are missing (the map's own
   position uses the same check as sending, so it needs both too). It reads the permissions again every time it comes back to the
   front; as soon as both location permissions are on it turns sharing on for that group and goes
-  back to the map. "Not now" goes back without changing anything. From Settings → Permissions it
+  back to where it was opened from, the map or the group's settings. "Not now" goes back without changing anything. From Settings → Permissions it
   only shows and asks.
 - While the group shares and a location permission is missing, Share my location in the group's
   settings says "Waiting for location permission".

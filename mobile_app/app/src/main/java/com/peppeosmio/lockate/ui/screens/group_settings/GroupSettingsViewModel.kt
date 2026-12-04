@@ -77,27 +77,43 @@ class GroupSettingsViewModel(
         _state.update { it.copy(canShare = permissionsService.canShare()) }
     }
 
-    fun setSendLocation(sendLocation: Boolean) {
-        val group = state.value.group ?: return
-        viewModelScope.launch {
-            anonymousGroupService.setAGSendLocation(group, sendLocation)
-            _state.update { it.copy(group = it.group?.copy(sendLocation = sendLocation)) }
-        }
-    }
+    fun setSendLocation(sendLocation: Boolean) =
+        change(
+            errorText = "Can't change sharing",
+            write = { anonymousGroupService.setAGSendLocation(it, sendLocation) },
+            apply = { it.copy(sendLocation = sendLocation) },
+        )
 
-    fun setSendPlaceEvents(send: Boolean) {
-        val group = state.value.group ?: return
-        viewModelScope.launch {
-            anonymousGroupService.setAGSendPlaceEvents(group.internalId, send)
-            _state.update { it.copy(group = it.group?.copy(sendPlaceEvents = send)) }
-        }
-    }
+    fun setSendPlaceEvents(send: Boolean) =
+        change(
+            errorText = "Can't change the places setting",
+            write = { anonymousGroupService.setAGSendPlaceEvents(it.internalId, send) },
+            apply = { it.copy(sendPlaceEvents = send) },
+        )
 
-    fun setNotificationsMuted(muted: Boolean) {
+    fun setNotificationsMuted(muted: Boolean) =
+        change(
+            errorText = "Can't change the notifications",
+            write = { anonymousGroupService.setAGNotificationsMuted(it.internalId, muted) },
+            apply = { it.copy(notificationsMuted = muted) },
+        )
+
+    /** Writes the setting, then shows it; a failed write leaves the page as it was */
+    private fun change(
+        errorText: String,
+        write: suspend (AnonymousGroup) -> Unit,
+        apply: (AnonymousGroup) -> AnonymousGroup,
+    ) {
         val group = state.value.group ?: return
         viewModelScope.launch {
-            anonymousGroupService.setAGNotificationsMuted(group.internalId, muted)
-            _state.update { it.copy(group = it.group?.copy(notificationsMuted = muted)) }
+            try {
+                write(group)
+                _state.update { it.copy(group = it.group?.let(apply)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _snackbarEvents.trySend(SnackbarErrorMessage(errorText, ErrorInfo.fromException(e)))
+            }
         }
     }
 

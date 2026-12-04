@@ -142,6 +142,12 @@ class MapViewModel(
                 is AnonymousGroupEvent.ReaddedToAnonymousGroupEvent ->
                     updateGroup(event.anonymousGroupId) { it.copy(isMember = true) }
 
+                is AnonymousGroupEvent.SendEnabledEvent ->
+                    updateGroup(event.anonymousGroupId) { it.copy(sendLocation = true) }
+
+                is AnonymousGroupEvent.SendDisabledEvent ->
+                    updateGroup(event.anonymousGroupId) { it.copy(sendLocation = false) }
+
                 else -> Unit
             }
         }
