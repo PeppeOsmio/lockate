@@ -63,7 +63,7 @@ import com.peppeosmio.lockate.ui.screens.map.occupiedPlaces
 import com.peppeosmio.lockate.ui.screens.map.placeDots
 import com.peppeosmio.lockate.ui.screens.map.whoIsHere
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
-import com.peppeosmio.lockate.ui.theme.memberColorSlots
+import com.peppeosmio.lockate.ui.theme.rememberMemberColorSlots
 import org.koin.compose.viewmodel.koinViewModel
 
 private val DOT_SIZE = 28.dp
@@ -79,7 +79,7 @@ fun PlacesScreen(
 ) {
     val state by viewModel.state.collectAsState()
     CompositionLocalProvider(
-        LocalMemberColorSlots provides remember(state.members) { memberColorSlots(state.members) }
+        LocalMemberColorSlots provides rememberMemberColorSlots(state.members)
     ) {
         val snackbarHostState = remember { SnackbarHostState() }
 

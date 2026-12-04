@@ -72,7 +72,7 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MembersMap
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.lastSeenFreshness
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
-import com.peppeosmio.lockate.ui.theme.memberColorSlots
+import com.peppeosmio.lockate.ui.theme.rememberMemberColorSlots
 import com.peppeosmio.lockate.utils.LoadingState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -114,8 +114,7 @@ fun MapScreen(
     val state by viewModel.state.collectAsState()
     val details by detailsViewModel.state.collectAsState()
     CompositionLocalProvider(
-        LocalMemberColorSlots provides
-            remember(details.members) { memberColorSlots(details.members.orEmpty().values) }
+        LocalMemberColorSlots provides rememberMemberColorSlots(details.members.orEmpty().values)
     ) {
         val coroutineScope = rememberCoroutineScope()
         val snackbarHostState = remember { SnackbarHostState() }
