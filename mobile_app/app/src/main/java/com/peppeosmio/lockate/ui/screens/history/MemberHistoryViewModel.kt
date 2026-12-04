@@ -10,6 +10,7 @@ import com.peppeosmio.lockate.domain.history.withLastKnown
 import com.peppeosmio.lockate.service.MapStyleService
 import com.peppeosmio.lockate.service.MapStyleUrls
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
+import com.peppeosmio.lockate.ui.theme.memberColorSlots
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
 import kotlin.time.Clock
@@ -42,6 +43,7 @@ data class MemberHistoryState(
     val isLoading: Boolean = true,
     val memberId: String = "",
     val memberName: String = "",
+    val colorSlots: Map<String, Int> = emptyMap(),
     val isMe: Boolean = false,
     val today: LocalDate? = null,
     val day: LocalDate? = null,
@@ -93,14 +95,15 @@ class MemberHistoryViewModel(
         viewModelScope.launch {
             try {
                 val group = anonymousGroupService.getAGByInternalId(anonymousGroupInternalId)
-                val member =
-                    anonymousGroupService.getLocalAGMembers(group).firstOrNull { it.id == memberId }
+                val members = anonymousGroupService.getLocalAGMembers(group)
+                val member = members.firstOrNull { it.id == memberId }
                 lastKnown = member?.lastLocationRecord
                 val today = clock.now().toLocalDateTime(timeZone).date
                 _state.update {
                     it.copy(
                         memberId = memberId,
                         memberName = member?.name?.trim() ?: "",
+                        colorSlots = memberColorSlots(members),
                         isMe = memberId == group.memberId,
                         today = today,
                         places = anonymousGroupService.listPlaces(anonymousGroupInternalId),

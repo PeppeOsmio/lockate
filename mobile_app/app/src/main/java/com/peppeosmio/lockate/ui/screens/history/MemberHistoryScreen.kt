@@ -39,6 +39,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -79,6 +80,7 @@ import com.peppeosmio.lockate.ui.composables.badgeIcon
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlacePin
+import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.LockateTheme
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -99,47 +101,49 @@ fun MemberHistoryScreen(
     viewModel: MemberHistoryViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val timeZone = remember { TimeZone.currentSystemDefault() }
+    CompositionLocalProvider(LocalMemberColorSlots provides state.colorSlots) {
+        val snackbarHostState = remember { SnackbarHostState() }
+        val timeZone = remember { TimeZone.currentSystemDefault() }
 
-    LaunchedEffect(anonymousGroupInternalId, memberId) {
-        viewModel.load(anonymousGroupInternalId, memberId)
-    }
-    LifecycleResumeEffect(Unit) {
-        viewModel.refreshPlaces()
-        onPauseOrDispose {}
-    }
-    LaunchedEffect(Unit) {
-        viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
-    }
-    BackHandler(enabled = state.showList) { viewModel.showList(false) }
-
-    val title = if (state.isMe) "Your history" else "${state.memberName}'s history"
-    Box(Modifier.fillMaxSize()) {
-        if (state.showList) {
-            HistoryList(
-                title = title,
-                state = state,
-                timeZone = timeZone,
-                onBack = { viewModel.showList(false) },
-                onSelectDay = viewModel::selectDay,
-                onAddPlace = navigateToNewPlace,
-                onShowOnMap = viewModel::showOnMap,
-            )
-        } else {
-            HistoryMap(
-                title = title,
-                state = state,
-                timeZone = timeZone,
-                onBack = navigateBack,
-                onSelectDay = viewModel::selectDay,
-                onSelectTime = viewModel::selectTime,
-                onTogglePlay = viewModel::togglePlay,
-                onShowList = { viewModel.showList(true) },
-                onShowGroup = navigateToGroupHistory,
-            )
+        LaunchedEffect(anonymousGroupInternalId, memberId) {
+            viewModel.load(anonymousGroupInternalId, memberId)
         }
-        SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
+        LifecycleResumeEffect(Unit) {
+            viewModel.refreshPlaces()
+            onPauseOrDispose {}
+        }
+        LaunchedEffect(Unit) {
+            viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
+        }
+        BackHandler(enabled = state.showList) { viewModel.showList(false) }
+
+        val title = if (state.isMe) "Your history" else "${state.memberName}'s history"
+        Box(Modifier.fillMaxSize()) {
+            if (state.showList) {
+                HistoryList(
+                    title = title,
+                    state = state,
+                    timeZone = timeZone,
+                    onBack = { viewModel.showList(false) },
+                    onSelectDay = viewModel::selectDay,
+                    onAddPlace = navigateToNewPlace,
+                    onShowOnMap = viewModel::showOnMap,
+                )
+            } else {
+                HistoryMap(
+                    title = title,
+                    state = state,
+                    timeZone = timeZone,
+                    onBack = navigateBack,
+                    onSelectDay = viewModel::selectDay,
+                    onSelectTime = viewModel::selectTime,
+                    onTogglePlay = viewModel::togglePlay,
+                    onShowList = { viewModel.showList(true) },
+                    onShowGroup = navigateToGroupHistory,
+                )
+            }
+            SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
+        }
     }
 }
 

@@ -58,7 +58,7 @@ import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
 import com.peppeosmio.lockate.ui.composables.badgeIcon
-import com.peppeosmio.lockate.ui.theme.LockateTheme
+import com.peppeosmio.lockate.ui.theme.memberColor
 import kotlin.math.atan2
 import kotlin.math.sqrt
 import kotlinx.coroutines.flow.filter
@@ -213,7 +213,7 @@ fun MemberMarker(tip: DpOffset, member: MapPoint, onClick: () -> Unit) {
     val avatarSize = if (member.isSelected) SELECTED_AVATAR_SIZE else AVATAR_SIZE
     val diameter = avatarSize + BALLOON_PADDING * 2
     val height = diameter + BALLOON_TAIL
-    val memberColor = LockateTheme.colors.member(member.id).color
+    val memberColor = memberColor(member.id).color
     Box(
         modifier =
             Modifier.offset(x = tip.x - diameter / 2, y = tip.y - height)
@@ -263,7 +263,7 @@ fun GroupMarker(
     val bodyHeight = AVATAR_SIZE + BALLOON_PADDING * 2
     val height = bodyHeight + BALLOON_TAIL
     val first = members.first()
-    val firstColor = LockateTheme.colors.member(first.id).color
+    val firstColor = memberColor(first.id).color
     Box(
         modifier =
             Modifier.offset(x = tip.x - width / 2, y = tip.y - height)

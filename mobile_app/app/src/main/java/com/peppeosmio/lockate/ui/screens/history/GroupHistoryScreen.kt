@@ -38,6 +38,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -83,7 +84,9 @@ import com.peppeosmio.lockate.ui.composables.MemberAvatar
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlacePin
+import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.LockateTheme
+import com.peppeosmio.lockate.ui.theme.memberColor
 import kotlin.time.Duration
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -107,77 +110,81 @@ fun GroupHistoryScreen(
     viewModel: GroupHistoryViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val timeZone = remember { TimeZone.currentSystemDefault() }
-    val density = LocalDensity.current
-    var sheetHeight by remember { mutableStateOf(0.dp) }
+    CompositionLocalProvider(LocalMemberColorSlots provides state.colorSlots) {
+        val snackbarHostState = remember { SnackbarHostState() }
+        val timeZone = remember { TimeZone.currentSystemDefault() }
+        val density = LocalDensity.current
+        var sheetHeight by remember { mutableStateOf(0.dp) }
 
-    LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
-    LaunchedEffect(Unit) {
-        viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
-    }
+        LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
+        LaunchedEffect(Unit) {
+            viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
+        }
 
-    val mapState =
-        rememberHistoryMapState(
-            mapStyleUrls = state.mapStyleUrls,
-            center =
-                state.members.firstNotNullOfOrNull { it.timeline.points.lastOrNull() }?.coordinates,
-        )
-    val route =
-        remember(state.members) {
-            state.members.flatMap { member -> member.timeline.points.map { it.coordinates } }
-        }
-    FitRouteEffect(mapState, route, sheetHeight)
-
-    Box(Modifier.fillMaxSize()) {
-        MaplibreMap(modifier = Modifier.fillMaxSize(), state = mapState) {
-            HistoryAttribution(sheetHeight)
-        }
-        state.places.forEach { place ->
-            PlacePin(mapState, place, isSelected = false, onClick = {})
-        }
-        GroupRoutes(mapState, state.members, state.selectedTime)
-        state.members.forEach { member ->
-            key(member.id) { MemberAtTime(mapState, member, state.selectedTime) }
-        }
-        Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-            FloatingTopBar(
-                title = "${state.groupName}'s history",
-                navigation = {
-                    IconButton(onClick = navigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                modifier = Modifier.padding(horizontal = 12.dp),
+        val mapState =
+            rememberHistoryMapState(
+                mapStyleUrls = state.mapStyleUrls,
+                center =
+                    state.members
+                        .firstNotNullOfOrNull { it.timeline.points.lastOrNull() }
+                        ?.coordinates,
             )
-            state.today?.let { today ->
-                DayChips(
-                    today = today,
-                    selected = state.day ?: today,
-                    onSelect = viewModel::selectDay,
-                    modifier = Modifier.padding(top = 12.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
+        val route =
+            remember(state.members) {
+                state.members.flatMap { member -> member.timeline.points.map { it.coordinates } }
+            }
+        FitRouteEffect(mapState, route, sheetHeight)
+
+        Box(Modifier.fillMaxSize()) {
+            MaplibreMap(modifier = Modifier.fillMaxSize(), state = mapState) {
+                HistoryAttribution(sheetHeight)
+            }
+            state.places.forEach { place ->
+                PlacePin(mapState, place, isSelected = false, onClick = {})
+            }
+            GroupRoutes(mapState, state.members, state.selectedTime)
+            state.members.forEach { member ->
+                key(member.id) { MemberAtTime(mapState, member, state.selectedTime) }
+            }
+            Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
+                FloatingTopBar(
+                    title = "${state.groupName}'s history",
+                    navigation = {
+                        IconButton(onClick = navigateBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
+                state.today?.let { today ->
+                    DayChips(
+                        today = today,
+                        selected = state.day ?: today,
+                        onSelect = viewModel::selectDay,
+                        modifier = Modifier.padding(top = 12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                    )
+                }
+            }
+            Surface(
+                modifier =
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged {
+                        sheetHeight = with(density) { it.height.toDp() }
+                    },
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shadowElevation = 3.dp,
+            ) {
+                GroupTimeSheet(
+                    state = state,
+                    timeZone = timeZone,
+                    onSelectTime = viewModel::selectTime,
+                    onTogglePlay = viewModel::togglePlay,
+                    onCycleSpeed = viewModel::cycleSpeed,
                 )
             }
+            SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
         }
-        Surface(
-            modifier =
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged {
-                    sheetHeight = with(density) { it.height.toDp() }
-                },
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shadowElevation = 3.dp,
-        ) {
-            GroupTimeSheet(
-                state = state,
-                timeZone = timeZone,
-                onSelectTime = viewModel::selectTime,
-                onTogglePlay = viewModel::togglePlay,
-                onCycleSpeed = viewModel::cycleSpeed,
-            )
-        }
-        SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -190,6 +197,7 @@ fun GroupHistoryScreen(
 private fun GroupRoutes(mapState: MapState, members: List<MemberDay>, selectedTime: Instant) {
     val halo = MaterialTheme.colorScheme.surface
     val colors = LockateTheme.colors
+    val slots = LocalMemberColorSlots.current
     val projected by
         remember(mapState.cameraPosition, members) {
             derivedStateOf {
@@ -206,7 +214,7 @@ private fun GroupRoutes(mapState: MapState, members: List<MemberDay>, selectedTi
         }
     Canvas(Modifier.fillMaxSize()) {
         members.zip(projected).forEach { (member, points) ->
-            val color = colors.member(member.id).color
+            val color = colors.member(member.id, slots).color
             points.zipWithNext().forEach { (a, b) ->
                 if (b.first - a.first > SHARING_TIMEOUT) return@forEach
                 val alpha = if (b.first <= selectedTime) 0.9f else FUTURE_ALPHA
@@ -403,7 +411,7 @@ private fun Tracks(state: GroupHistoryState, timeZone: TimeZone, onSelectTime: (
 @OptIn(ExperimentalTime::class)
 @Composable
 private fun MemberTrack(member: MemberDay, time: Instant, start: Instant, span: Duration) {
-    val color = LockateTheme.colors.member(member.id).color
+    val color = memberColor(member.id).color
     Column(Modifier.padding(vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             MemberAvatar(name = member.name, memberId = member.id, size = 24.dp)
