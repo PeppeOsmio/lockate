@@ -34,6 +34,7 @@ import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -70,6 +71,8 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MARKER_MOVE_DUR
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MembersMap
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.lastSeenFreshness
+import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
+import com.peppeosmio.lockate.ui.theme.memberColorSlots
 import com.peppeosmio.lockate.utils.LoadingState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -110,462 +113,481 @@ fun MapScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val details by detailsViewModel.state.collectAsState()
-    val coroutineScope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val sheetState =
-        rememberStandardBottomSheetState(
-            initialValue = SheetValue.Expanded,
-            skipHiddenState = true,
-        )
-    val scaffoldState =
-        rememberBottomSheetScaffoldState(
-            bottomSheetState = sheetState,
-            snackbarHostState = snackbarHostState,
-        )
-    val clipboard = LocalClipboard.current
-    val context = LocalContext.current
+    CompositionLocalProvider(
+        LocalMemberColorSlots provides
+            remember(details.members) { memberColorSlots(details.members.orEmpty().values) }
+    ) {
+        val coroutineScope = rememberCoroutineScope()
+        val snackbarHostState = remember { SnackbarHostState() }
+        val drawerState = rememberDrawerState(DrawerValue.Closed)
+        val sheetState =
+            rememberStandardBottomSheetState(
+                initialValue = SheetValue.Expanded,
+                skipHiddenState = true,
+            )
+        val scaffoldState =
+            rememberBottomSheetScaffoldState(
+                bottomSheetState = sheetState,
+                snackbarHostState = snackbarHostState,
+            )
+        val clipboard = LocalClipboard.current
+        val context = LocalContext.current
 
-    // the same clock and freshness as the dot next to each member's name
-    val now by
-        produceState(Clock.System.now()) {
-            while (true) {
-                value = Clock.System.now()
-                delay(30.seconds)
+        // the same clock and freshness as the dot next to each member's name
+        val now by
+            produceState(Clock.System.now()) {
+                while (true) {
+                    value = Clock.System.now()
+                    delay(30.seconds)
+                }
+            }
+        var isMyLocationOld by remember { mutableStateOf(false) }
+        var isMyLocationOldJob = remember<Job?> { null }
+
+        val selectedGroup = state.selectedGroup
+        val activeGroupInternalId =
+            selectedGroup?.takeIf { it.isMember && it.existsRemote }?.internalId
+
+        LaunchedEffect(state.selectedConnectionId, activeGroupInternalId) {
+            state.selectedConnectionId?.let {
+                detailsViewModel.selectGroup(it, activeGroupInternalId)
             }
         }
-    var isMyLocationOld by remember { mutableStateOf(false) }
-    var isMyLocationOldJob = remember<Job?> { null }
 
-    val selectedGroup = state.selectedGroup
-    val activeGroupInternalId = selectedGroup?.takeIf { it.isMember && it.existsRemote }?.internalId
-
-    LaunchedEffect(state.selectedConnectionId, activeGroupInternalId) {
-        state.selectedConnectionId?.let { detailsViewModel.selectGroup(it, activeGroupInternalId) }
-    }
-
-    // The check at launch may have run while the server was down: the group's channel connecting
-    // means it's back, so check again rather than keep the banner until Retry is tapped
-    // coming back to the map reloads the group, which clears the members first: the current state,
-    // not this composition's, says when they are back
-    LaunchedEffect(memberToShow, details.members) {
-        val members = detailsViewModel.state.value.members
-        if (memberToShow == null || members?.containsKey(memberToShow) != true) {
-            return@LaunchedEffect
+        // The check at launch may have run while the server was down: the group's channel
+        // connecting
+        // means it's back, so check again rather than keep the banner until Retry is tapped
+        // coming back to the map reloads the group, which clears the members first: the current
+        // state,
+        // not this composition's, says when they are back
+        LaunchedEffect(memberToShow, details.members) {
+            val members = detailsViewModel.state.value.members
+            if (memberToShow == null || members?.containsKey(memberToShow) != true) {
+                return@LaunchedEffect
+            }
+            detailsViewModel.selectMember(memberToShow)
+            onMemberShown()
         }
-        detailsViewModel.selectMember(memberToShow)
-        onMemberShown()
-    }
 
-    LaunchedEffect(details.remoteDataLoadingState) {
-        if (state.isServerUnreachable && details.remoteDataLoadingState == LoadingState.Success) {
-            viewModel.retryServer()
-        }
-    }
-
-    LaunchedEffect(drawerState.currentValue) {
-        if (drawerState.currentValue == DrawerValue.Open) {
-            viewModel.refreshServers()
-        }
-    }
-
-    LaunchedEffect(true) {
-        viewModel.snackbarEvents.collect { message ->
-            if (message.errorInfo != null) {
-                viewModel.showErrorDialog(message)
-            } else {
-                snackbarHostState.showSnackbar(message = message.text, withDismissAction = true)
+        LaunchedEffect(details.remoteDataLoadingState) {
+            if (
+                state.isServerUnreachable && details.remoteDataLoadingState == LoadingState.Success
+            ) {
+                viewModel.retryServer()
             }
         }
-    }
-    LaunchedEffect(true) {
-        detailsViewModel.snackbarEvents.collect { message ->
-            if (message.errorInfo != null) {
-                detailsViewModel.showErrorDialog(message)
-            } else {
-                snackbarHostState.showSnackbar(message = message.text, withDismissAction = true)
+
+        LaunchedEffect(drawerState.currentValue) {
+            if (drawerState.currentValue == DrawerValue.Open) {
+                viewModel.refreshServers()
             }
         }
-    }
-    LaunchedEffect(true) {
-        viewModel.navigateToConnectionSettingsEvents.collect { navigateToConnectionSettings(it) }
-    }
 
-    // rememberMapState owns the base style, so switching theme or style setting updates it on
-    // recomposition
-    val mapState =
-        rememberMapState(
-            baseStyle =
-                BaseStyle.Uri(
-                    resolveMapStyleUrl(
-                        isSystemInDarkTheme(),
-                        state.mapStyleUrls.light,
-                        state.mapStyleUrls.dark,
-                    )
-                ),
-            initialCameraPosition =
-                CameraPosition(
-                    center = Coordinates.NAPOLI.toMapLibreComposePosition(),
-                    zoom = 15.0,
-                ),
-        )
-    LaunchedEffect(true) {
-        detailsViewModel.cameraPositionEvents.collect { target ->
-            // a map gesture cancels the animation by throwing, which would otherwise end this
-            // collector
-            try {
-                mapState.animateCamera(
-                    CameraUpdate(
-                        center = target.coordinates.toMapLibreComposePosition(),
+        LaunchedEffect(true) {
+            viewModel.snackbarEvents.collect { message ->
+                if (message.errorInfo != null) {
+                    viewModel.showErrorDialog(message)
+                } else {
+                    snackbarHostState.showSnackbar(message = message.text, withDismissAction = true)
+                }
+            }
+        }
+        LaunchedEffect(true) {
+            detailsViewModel.snackbarEvents.collect { message ->
+                if (message.errorInfo != null) {
+                    detailsViewModel.showErrorDialog(message)
+                } else {
+                    snackbarHostState.showSnackbar(message = message.text, withDismissAction = true)
+                }
+            }
+        }
+        LaunchedEffect(true) {
+            viewModel.navigateToConnectionSettingsEvents.collect {
+                navigateToConnectionSettings(it)
+            }
+        }
+
+        // rememberMapState owns the base style, so switching theme or style setting updates it on
+        // recomposition
+        val mapState =
+            rememberMapState(
+                baseStyle =
+                    BaseStyle.Uri(
+                        resolveMapStyleUrl(
+                            isSystemInDarkTheme(),
+                            state.mapStyleUrls.light,
+                            state.mapStyleUrls.dark,
+                        )
+                    ),
+                initialCameraPosition =
+                    CameraPosition(
+                        center = Coordinates.NAPOLI.toMapLibreComposePosition(),
                         zoom = 15.0,
                     ),
-                    CameraAnimation.Ease { duration = MARKER_MOVE_DURATION_MS.milliseconds },
-                )
-            } catch (_: CancellationException) {
-                currentCoroutineContext().ensureActive()
+            )
+        LaunchedEffect(true) {
+            detailsViewModel.cameraPositionEvents.collect { target ->
+                // a map gesture cancels the animation by throwing, which would otherwise end this
+                // collector
+                try {
+                    mapState.animateCamera(
+                        CameraUpdate(
+                            center = target.coordinates.toMapLibreComposePosition(),
+                            zoom = 15.0,
+                        ),
+                        CameraAnimation.Ease { duration = MARKER_MOVE_DURATION_MS.milliseconds },
+                    )
+                } catch (_: CancellationException) {
+                    currentCoroutineContext().ensureActive()
+                }
             }
         }
-    }
 
-    val membersPoints =
-        remember(details.members, now, details.anonymousGroup, details.selectedMemberId) {
-            val group = details.anonymousGroup ?: return@remember null
-            details.members?.mapNotNull { (memberId, member) ->
-                if (group.memberId == memberId) {
-                    return@mapNotNull null
+        val membersPoints =
+            remember(details.members, now, details.anonymousGroup, details.selectedMemberId) {
+                val group = details.anonymousGroup ?: return@remember null
+                details.members?.mapNotNull { (memberId, member) ->
+                    if (group.memberId == memberId) {
+                        return@mapNotNull null
+                    }
+                    val locationRecord = member.lastLocationRecord ?: return@mapNotNull null
+                    val isLive =
+                        lastSeenFreshness(locationRecord.timestamp, now) == LastSeenFreshness.Live
+                    MapPoint(
+                        coordinates = locationRecord.coordinates,
+                        name = member.name,
+                        isOld = !isLive,
+                        isSelected = memberId == details.selectedMemberId,
+                        id = memberId,
+                        activity = locationRecord.activity,
+                    )
                 }
-                val locationRecord = member.lastLocationRecord ?: return@mapNotNull null
-                val isLive =
-                    lastSeenFreshness(locationRecord.timestamp, now) == LastSeenFreshness.Live
+            }
+
+        val myPoint =
+            remember(details.myLocationRecordFromGPS, details.anonymousGroup, isMyLocationOld) {
+                val record = details.myLocationRecordFromGPS ?: return@remember null
                 MapPoint(
-                    coordinates = locationRecord.coordinates,
-                    name = member.name,
-                    isOld = !isLive,
-                    isSelected = memberId == details.selectedMemberId,
-                    id = memberId,
-                    activity = locationRecord.activity,
+                    coordinates = record.coordinates,
+                    name = "You",
+                    isOld = isMyLocationOld,
+                    isSelected = false,
+                    id = details.anonymousGroup?.memberId ?: "me",
                 )
             }
-        }
 
-    val myPoint =
-        remember(details.myLocationRecordFromGPS, details.anonymousGroup, isMyLocationOld) {
-            val record = details.myLocationRecordFromGPS ?: return@remember null
-            MapPoint(
-                coordinates = record.coordinates,
-                name = "You",
-                isOld = isMyLocationOld,
-                isSelected = false,
-                id = details.anonymousGroup?.memberId ?: "me",
-            )
-        }
-
-    LaunchedEffect(details.myLocationRecordFromGPS) {
-        details.myLocationRecordFromGPS?.let {
-            isMyLocationOldJob?.cancel()
-            isMyLocationOld = false
-            isMyLocationOldJob = launch {
-                delay(60000L)
-                isMyLocationOld = true
-            }
-        }
-    }
-
-    LifecycleStartEffect(detailsViewModel) {
-        detailsViewModel.resumeMyLocation()
-        detailsViewModel.startLocationStream()
-        onStopOrDispose {
-            detailsViewModel.pauseMyLocation()
-            detailsViewModel.stopLocationStream()
-        }
-    }
-
-    // the service stops by itself when no group shares; it can start only with the permissions
-    LaunchedEffect(state.canShare) { startLocationService() }
-
-    LifecycleResumeEffect(viewModel) {
-        viewModel.refreshPermissions()
-        onPauseOrDispose {}
-    }
-
-    LaunchedEffect(selectedGroup?.internalId, selectedGroup?.sendLocation) {
-        if (viewModel.shouldPromptPermissions()) navigateToPermissions(selectedGroup!!.internalId)
-    }
-
-    BackHandler(
-        enabled =
-            state.isGroupPickerOpen ||
-                details.selectedMemberId != null ||
-                details.spotMemberIds != null
-    ) {
-        when {
-            state.isGroupPickerOpen -> viewModel.closeGroupPicker()
-            details.selectedMemberId != null -> detailsViewModel.clearSelectedMember()
-            else -> detailsViewModel.closeSpot()
-        }
-    }
-
-    BackHandler(enabled = drawerState.isOpen) {
-        coroutineScope.launch { drawerState.close() }
-    }
-
-    fun copyToClipboard(label: String, text: String, confirmation: String) {
-        coroutineScope.launch {
-            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, text)))
-            snackbarHostState.showSnackbar(confirmation)
-        }
-    }
-
-    fun copyCoordinates(member: AGMember) {
-        val coordinates = member.lastLocationRecord?.coordinates ?: return
-        copyToClipboard(
-            "coordinates",
-            coordinates.toShareableString(),
-            "Coordinates copied to clipboard",
-        )
-    }
-
-    // The geo label is a fixed string, not the member name, so the decrypted name
-    // is never handed to a third-party app
-    fun openInMaps(member: AGMember) {
-        val geoUri = member.lastLocationRecord?.coordinates?.toGeoUri() ?: return
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, geoUri.toUri()))
-        } catch (_: ActivityNotFoundException) {
-            coroutineScope.launch { snackbarHostState.showSnackbar("No maps app installed") }
-        }
-    }
-
-    fun selectMember(memberId: String) {
-        detailsViewModel.selectMember(memberId)
-    }
-
-    if (state.showLoadingOverlay || details.showLoadingOverlay) {
-        Dialog(onDismissRequest = {}) { CircularProgressIndicator() }
-    }
-    state.dialogError?.let { ErrorDialog(it, onDismiss = viewModel::hideErrorDialog) }
-    details.dialogError?.let { ErrorDialog(it, onDismiss = detailsViewModel::hideErrorDialog) }
-
-    details.makeAdminDialogMemberId?.let { memberId ->
-        MakeAdminDialog(
-            memberName = details.members?.get(memberId)?.name ?: "this member",
-            onConfirm = detailsViewModel::makeMemberAdmin,
-            onDismiss = detailsViewModel::hideMakeAdminDialog,
-        )
-    }
-
-    val connectionId = state.selectedConnectionId
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val content = sheetContent(state, details)
-    val isOffline =
-        state.isServerUnreachable ||
-            details.remoteDataLoadingState == LoadingState.Failed ||
-            details.locationStreamState == LocationStreamState.Reconnecting
-    val sheetActions =
-        MapSheetActions(
-            onCreateGroup = { connectionId?.let(navigateToCreateAG) },
-            onJoinGroup = { connectionId?.let(navigateToJoinAG) },
-            onRemoveGroup = viewModel::removeLocalGroup,
-            onInvite = { selectedGroup?.let { navigateToInvite(it.internalId) } },
-            onOpenPlaces = { selectedGroup?.let { navigateToPlaces(it.internalId) } },
-            onSelectMember = ::selectMember,
-            onBackToGroup = detailsViewModel::clearSelectedMember,
-            onCloseSpot = detailsViewModel::closeSpot,
-            onFollow = {
-                coroutineScope.launch {
-                    sheetState.partialExpand()
-                    detailsViewModel.setFollowSelectedMember(true)
+        LaunchedEffect(details.myLocationRecordFromGPS) {
+            details.myLocationRecordFromGPS?.let {
+                isMyLocationOldJob?.cancel()
+                isMyLocationOld = false
+                isMyLocationOldJob = launch {
+                    delay(60000L)
+                    isMyLocationOld = true
                 }
-            },
-            onOpenInMaps = ::openInMaps,
-            onOpenHistory = { memberId ->
-                selectedGroup?.let { navigateToHistory(it.internalId, memberId) }
-            },
-            onCopyCoordinates = ::copyCoordinates,
-            onCopyMemberId = { member ->
-                copyToClipboard("memberId", member.id, "Member ID copied to clipboard")
-            },
-            onMakeAdmin = detailsViewModel::showMakeAdminDialog,
-            onMuteMember = detailsViewModel::setMemberMuted,
-        )
-
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        gesturesEnabled = drawerState.isOpen,
-        drawerContent = {
-            ServerDrawer(
-                connections = state.connections?.values?.sortedBy { it.name.lowercase() }.orEmpty(),
-                selectedConnectionId = connectionId,
-                groupCounts = state.groupCounts,
-                onSelectConnection = {
-                    viewModel.selectConnection(it)
-                    coroutineScope.launch { drawerState.close() }
-                },
-                onEditServer = { id ->
-                    coroutineScope.launch { drawerState.close() }
-                    navigateToConnectionSettings(
-                        ConnectionSettingsRoute(ServerScreenMode.Edit, connectionId = id)
-                    )
-                },
-                onAddServer = {
-                    coroutineScope.launch { drawerState.close() }
-                    navigateToConnectionSettings(ConnectionSettingsRoute(ServerScreenMode.Add))
-                },
-                onSettings = {
-                    coroutineScope.launch { drawerState.close() }
-                    navigateToSettings()
-                },
-            )
-        },
-    ) {
-        // A new content opens the sheet on it; following a member shows the map only
-        LaunchedEffect(content) {
-            if (content is SheetContent.Following) sheetState.partialExpand()
-            else sheetState.expand()
+            }
         }
-        CollapsibleSheetScaffold(
-            scaffoldState = scaffoldState,
-            sheetMaxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f,
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            sheetContent = {
-                MapSheetHeader(
-                    content = content,
-                    selectedGroup = selectedGroup,
-                    details = details,
-                    now = now,
-                    actions = sheetActions,
-                )
-                MapSheetBody(
-                    content = content,
-                    details = details,
-                    now = now,
-                    actions = sheetActions,
-                )
-            },
-        ) { sheetPeekHeight ->
-            Box(modifier = Modifier.fillMaxSize()) {
-                MembersMap(
-                    modifier = Modifier.fillMaxSize(),
-                    mapState = mapState,
-                    membersPoints = membersPoints,
-                    places = details.places,
-                    selectedPlaceId = details.selectedPlaceId,
-                    onTapPlace = detailsViewModel::togglePlace,
-                    myPoint = myPoint,
-                    myDeviceOrientation = details.myDeviceOrientation,
-                    compassTopPadding = statusBarTop + 72.dp,
-                    bottomPadding = sheetPeekHeight,
-                    followedMemberId =
-                        details.selectedMemberId.takeIf { details.isFollowingSelectedMember },
-                    onTapMember = {
-                        // a balloon on the map, not a row of the spot: back goes to the group
-                        detailsViewModel.closeSpot()
-                        selectMember(it)
+
+        LifecycleStartEffect(detailsViewModel) {
+            detailsViewModel.resumeMyLocation()
+            detailsViewModel.startLocationStream()
+            onStopOrDispose {
+                detailsViewModel.pauseMyLocation()
+                detailsViewModel.stopLocationStream()
+            }
+        }
+
+        // the service stops by itself when no group shares; it can start only with the permissions
+        LaunchedEffect(state.canShare) { startLocationService() }
+
+        LifecycleResumeEffect(viewModel) {
+            viewModel.refreshPermissions()
+            onPauseOrDispose {}
+        }
+
+        LaunchedEffect(selectedGroup?.internalId, selectedGroup?.sendLocation) {
+            if (viewModel.shouldPromptPermissions())
+                navigateToPermissions(selectedGroup!!.internalId)
+        }
+
+        BackHandler(
+            enabled =
+                state.isGroupPickerOpen ||
+                    details.selectedMemberId != null ||
+                    details.spotMemberIds != null
+        ) {
+            when {
+                state.isGroupPickerOpen -> viewModel.closeGroupPicker()
+                details.selectedMemberId != null -> detailsViewModel.clearSelectedMember()
+                else -> detailsViewModel.closeSpot()
+            }
+        }
+
+        BackHandler(enabled = drawerState.isOpen) {
+            coroutineScope.launch { drawerState.close() }
+        }
+
+        fun copyToClipboard(label: String, text: String, confirmation: String) {
+            coroutineScope.launch {
+                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, text)))
+                snackbarHostState.showSnackbar(confirmation)
+            }
+        }
+
+        fun copyCoordinates(member: AGMember) {
+            val coordinates = member.lastLocationRecord?.coordinates ?: return
+            copyToClipboard(
+                "coordinates",
+                coordinates.toShareableString(),
+                "Coordinates copied to clipboard",
+            )
+        }
+
+        // The geo label is a fixed string, not the member name, so the decrypted name
+        // is never handed to a third-party app
+        fun openInMaps(member: AGMember) {
+            val geoUri = member.lastLocationRecord?.coordinates?.toGeoUri() ?: return
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, geoUri.toUri()))
+            } catch (_: ActivityNotFoundException) {
+                coroutineScope.launch { snackbarHostState.showSnackbar("No maps app installed") }
+            }
+        }
+
+        fun selectMember(memberId: String) {
+            detailsViewModel.selectMember(memberId)
+        }
+
+        if (state.showLoadingOverlay || details.showLoadingOverlay) {
+            Dialog(onDismissRequest = {}) { CircularProgressIndicator() }
+        }
+        state.dialogError?.let { ErrorDialog(it, onDismiss = viewModel::hideErrorDialog) }
+        details.dialogError?.let { ErrorDialog(it, onDismiss = detailsViewModel::hideErrorDialog) }
+
+        details.makeAdminDialogMemberId?.let { memberId ->
+            MakeAdminDialog(
+                memberName = details.members?.get(memberId)?.name ?: "this member",
+                onConfirm = detailsViewModel::makeMemberAdmin,
+                onDismiss = detailsViewModel::hideMakeAdminDialog,
+            )
+        }
+
+        val connectionId = state.selectedConnectionId
+        val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val content = sheetContent(state, details)
+        val isOffline =
+            state.isServerUnreachable ||
+                details.remoteDataLoadingState == LoadingState.Failed ||
+                details.locationStreamState == LocationStreamState.Reconnecting
+        val sheetActions =
+            MapSheetActions(
+                onCreateGroup = { connectionId?.let(navigateToCreateAG) },
+                onJoinGroup = { connectionId?.let(navigateToJoinAG) },
+                onRemoveGroup = viewModel::removeLocalGroup,
+                onInvite = { selectedGroup?.let { navigateToInvite(it.internalId) } },
+                onOpenPlaces = { selectedGroup?.let { navigateToPlaces(it.internalId) } },
+                onSelectMember = ::selectMember,
+                onBackToGroup = detailsViewModel::clearSelectedMember,
+                onCloseSpot = detailsViewModel::closeSpot,
+                onFollow = {
+                    coroutineScope.launch {
+                        sheetState.partialExpand()
+                        detailsViewModel.setFollowSelectedMember(true)
+                    }
+                },
+                onOpenInMaps = ::openInMaps,
+                onOpenHistory = { memberId ->
+                    selectedGroup?.let { navigateToHistory(it.internalId, memberId) }
+                },
+                onCopyCoordinates = ::copyCoordinates,
+                onCopyMemberId = { member ->
+                    copyToClipboard("memberId", member.id, "Member ID copied to clipboard")
+                },
+                onMakeAdmin = detailsViewModel::showMakeAdminDialog,
+                onMuteMember = detailsViewModel::setMemberMuted,
+            )
+
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            gesturesEnabled = drawerState.isOpen,
+            drawerContent = {
+                ServerDrawer(
+                    connections =
+                        state.connections?.values?.sortedBy { it.name.lowercase() }.orEmpty(),
+                    selectedConnectionId = connectionId,
+                    groupCounts = state.groupCounts,
+                    onSelectConnection = {
+                        viewModel.selectConnection(it)
+                        coroutineScope.launch { drawerState.close() }
                     },
-                    onTapSpot = detailsViewModel::showSpot,
-                    onMapGesture = detailsViewModel::onMapGesture,
+                    onEditServer = { id ->
+                        coroutineScope.launch { drawerState.close() }
+                        navigateToConnectionSettings(
+                            ConnectionSettingsRoute(ServerScreenMode.Edit, connectionId = id)
+                        )
+                    },
+                    onAddServer = {
+                        coroutineScope.launch { drawerState.close() }
+                        navigateToConnectionSettings(ConnectionSettingsRoute(ServerScreenMode.Add))
+                    },
+                    onSettings = {
+                        coroutineScope.launch { drawerState.close() }
+                        navigateToSettings()
+                    },
                 )
-
-                if (state.isGroupPickerOpen) {
-                    Box(
-                        modifier =
-                            Modifier.fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.32f))
-                                .clickable(interactionSource = null, indication = null) {
-                                    viewModel.closeGroupPicker()
-                                }
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.align(Alignment.TopCenter),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    FloatingGroupBar(
+            },
+        ) {
+            // A new content opens the sheet on it; following a member shows the map only
+            LaunchedEffect(content) {
+                if (content is SheetContent.Following) sheetState.partialExpand()
+                else sheetState.expand()
+            }
+            CollapsibleSheetScaffold(
+                scaffoldState = scaffoldState,
+                sheetMaxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f,
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                sheetContent = {
+                    MapSheetHeader(
+                        content = content,
                         selectedGroup = selectedGroup,
-                        isRemoved =
-                            selectedGroup != null &&
-                                (!selectedGroup.isMember || !selectedGroup.existsRemote),
-                        groups =
-                            filterGroups(sortGroups(state.groups ?: emptyList()), state.groupQuery),
-                        memberCounts = state.memberCounts,
-                        isPickerOpen = state.isGroupPickerOpen,
-                        query = state.groupQuery,
-                        onQueryChange = viewModel::setGroupQuery,
-                        onOpenDrawer = { coroutineScope.launch { drawerState.open() } },
-                        onOpenPicker = viewModel::openGroupPicker,
-                        onClosePicker = viewModel::closeGroupPicker,
-                        onSelectGroup = viewModel::selectGroup,
-                        onCreateGroup = {
-                            viewModel.closeGroupPicker()
-                            connectionId?.let(navigateToCreateAG)
-                        },
-                        onJoinGroup = {
-                            viewModel.closeGroupPicker()
-                            connectionId?.let(navigateToJoinAG)
-                        },
-                        groupMenu = { dismiss ->
-                            selectedGroup?.let { group ->
-                                GroupMenuItems(
-                                    group = group,
-                                    onInvite = {
-                                        dismiss()
-                                        navigateToInvite(group.internalId)
-                                    },
-                                    onPlaces = {
-                                        dismiss()
-                                        navigateToPlaces(group.internalId)
-                                    },
-                                    onHistory = {
-                                        dismiss()
-                                        navigateToGroupHistory(group.internalId)
-                                    },
-                                    onSettings = {
-                                        dismiss()
-                                        navigateToGroupSettings(group.internalId)
-                                    },
-                                    onRemove = {
-                                        dismiss()
-                                        viewModel.removeLocalGroup()
-                                    },
-                                )
-                            }
-                        },
+                        details = details,
+                        now = now,
+                        actions = sheetActions,
                     )
-                    if (!state.isGroupPickerOpen && content is SheetContent.Following) {
-                        details.members?.get(content.memberId)?.let { member ->
-                            FollowingPill(
-                                name = member.name,
-                                onStop = { detailsViewModel.setFollowSelectedMember(false) },
-                            )
-                        }
-                    } else if (!state.isGroupPickerOpen && isOffline) {
-                        ServerUnreachableBanner(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            onRetry = {
-                                viewModel.retryServer()
-                                detailsViewModel.remoteOperations()
-                            },
+                    MapSheetBody(
+                        content = content,
+                        details = details,
+                        now = now,
+                        actions = sheetActions,
+                    )
+                },
+            ) { sheetPeekHeight ->
+                Box(modifier = Modifier.fillMaxSize()) {
+                    MembersMap(
+                        modifier = Modifier.fillMaxSize(),
+                        mapState = mapState,
+                        membersPoints = membersPoints,
+                        places = details.places,
+                        selectedPlaceId = details.selectedPlaceId,
+                        onTapPlace = detailsViewModel::togglePlace,
+                        myPoint = myPoint,
+                        myDeviceOrientation = details.myDeviceOrientation,
+                        compassTopPadding = statusBarTop + 72.dp,
+                        bottomPadding = sheetPeekHeight,
+                        followedMemberId =
+                            details.selectedMemberId.takeIf { details.isFollowingSelectedMember },
+                        onTapMember = {
+                            // a balloon on the map, not a row of the spot: back goes to the group
+                            detailsViewModel.closeSpot()
+                            selectMember(it)
+                        },
+                        onTapSpot = detailsViewModel::showSpot,
+                        onMapGesture = detailsViewModel::onMapGesture,
+                    )
+
+                    if (state.isGroupPickerOpen) {
+                        Box(
+                            modifier =
+                                Modifier.fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.32f))
+                                    .clickable(interactionSource = null, indication = null) {
+                                        viewModel.closeGroupPicker()
+                                    }
                         )
                     }
-                }
 
-                // the button belongs to the map, so it shows only with the sheet down
-                if (scaffoldState.bottomSheetState.targetValue != SheetValue.Expanded) {
-                    FloatingActionButton(
-                        modifier =
-                            Modifier.align(Alignment.BottomEnd)
-                                .padding(16.dp)
-                                .padding(bottom = sheetPeekHeight),
-                        onClick = {
-                            if (state.canShare) detailsViewModel.onTapMyLocation()
-                            else navigateToPermissions(null)
-                        },
+                    Column(
+                        modifier = Modifier.align(Alignment.TopCenter),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.outline_location_searching_24),
-                            contentDescription = "Center on me",
+                        FloatingGroupBar(
+                            selectedGroup = selectedGroup,
+                            isRemoved =
+                                selectedGroup != null &&
+                                    (!selectedGroup.isMember || !selectedGroup.existsRemote),
+                            groups =
+                                filterGroups(
+                                    sortGroups(state.groups ?: emptyList()),
+                                    state.groupQuery,
+                                ),
+                            memberCounts = state.memberCounts,
+                            isPickerOpen = state.isGroupPickerOpen,
+                            query = state.groupQuery,
+                            onQueryChange = viewModel::setGroupQuery,
+                            onOpenDrawer = { coroutineScope.launch { drawerState.open() } },
+                            onOpenPicker = viewModel::openGroupPicker,
+                            onClosePicker = viewModel::closeGroupPicker,
+                            onSelectGroup = viewModel::selectGroup,
+                            onCreateGroup = {
+                                viewModel.closeGroupPicker()
+                                connectionId?.let(navigateToCreateAG)
+                            },
+                            onJoinGroup = {
+                                viewModel.closeGroupPicker()
+                                connectionId?.let(navigateToJoinAG)
+                            },
+                            groupMenu = { dismiss ->
+                                selectedGroup?.let { group ->
+                                    GroupMenuItems(
+                                        group = group,
+                                        onInvite = {
+                                            dismiss()
+                                            navigateToInvite(group.internalId)
+                                        },
+                                        onPlaces = {
+                                            dismiss()
+                                            navigateToPlaces(group.internalId)
+                                        },
+                                        onHistory = {
+                                            dismiss()
+                                            navigateToGroupHistory(group.internalId)
+                                        },
+                                        onSettings = {
+                                            dismiss()
+                                            navigateToGroupSettings(group.internalId)
+                                        },
+                                        onRemove = {
+                                            dismiss()
+                                            viewModel.removeLocalGroup()
+                                        },
+                                    )
+                                }
+                            },
                         )
+                        if (!state.isGroupPickerOpen && content is SheetContent.Following) {
+                            details.members?.get(content.memberId)?.let { member ->
+                                FollowingPill(
+                                    name = member.name,
+                                    onStop = { detailsViewModel.setFollowSelectedMember(false) },
+                                )
+                            }
+                        } else if (!state.isGroupPickerOpen && isOffline) {
+                            ServerUnreachableBanner(
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                onRetry = {
+                                    viewModel.retryServer()
+                                    detailsViewModel.remoteOperations()
+                                },
+                            )
+                        }
+                    }
+
+                    // the button belongs to the map, so it shows only with the sheet down
+                    if (scaffoldState.bottomSheetState.targetValue != SheetValue.Expanded) {
+                        FloatingActionButton(
+                            modifier =
+                                Modifier.align(Alignment.BottomEnd)
+                                    .padding(16.dp)
+                                    .padding(bottom = sheetPeekHeight),
+                            onClick = {
+                                if (state.canShare) detailsViewModel.onTapMyLocation()
+                                else navigateToPermissions(null)
+                            },
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.outline_location_searching_24),
+                                contentDescription = "Center on me",
+                            )
+                        }
                     }
                 }
             }

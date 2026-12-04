@@ -12,6 +12,7 @@ import com.peppeosmio.lockate.service.MapStyleService
 import com.peppeosmio.lockate.service.MapStyleUrls
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.ui.screens.map.youFirst
+import com.peppeosmio.lockate.ui.theme.memberColorSlots
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
 import kotlin.time.Clock
@@ -58,6 +59,7 @@ data class GroupHistoryState(
     val dayStart: Instant = Instant.DISTANT_PAST,
     val dayEnd: Instant = Instant.DISTANT_PAST,
     val members: List<MemberDay> = emptyList(),
+    val colorSlots: Map<String, Int> = emptyMap(),
     val selectedTime: Instant = Instant.DISTANT_PAST,
     val isPlaying: Boolean = false,
     val speed: Int = PLAYBACK_SPEEDS[1],
@@ -150,8 +152,8 @@ class GroupHistoryViewModel(
         dayJob = viewModelScope.launch {
             try {
                 val group = anonymousGroupService.getAGByInternalId(groupInternalId)
-                val people =
-                    youFirst(anonymousGroupService.getLocalAGMembers(group), group.memberId)
+                val everyone = anonymousGroupService.getLocalAGMembers(group)
+                val people = youFirst(everyone, group.memberId)
                 val saved =
                     anonymousGroupService.listGroupHistory(
                         anonymousGroupInternalId = groupInternalId,
@@ -178,6 +180,7 @@ class GroupHistoryViewModel(
                     it.copy(
                         isLoading = false,
                         members = members,
+                        colorSlots = memberColorSlots(everyone),
                         selectedTime = end,
                     )
                 }

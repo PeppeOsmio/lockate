@@ -22,9 +22,15 @@ the screens are made of.
 Every colour with a meaning comes from the scheme, so it follows the accent:
 
 - **Places** use the `tertiary` role (`tertiaryContainer` for their icon).
-- **Members** get one of five colours made from the primary's hue turned by 60° steps, with saturation and lightness fixed per theme so a filled avatar always reads
-  with a white (light) or dark (dark theme) initial. The colour is chosen from the member id, so
-  every phone shows the same one. This phone's member is the primary itself.
+- **Members** get one of five colours made from the primary's hue turned by 60° steps, with
+  saturation and lightness fixed per theme so a filled avatar always reads with a white (light) or
+  dark (dark theme) initial. The colour comes from the member's position in the group, in the order
+  they joined (`memberColorSlots`): every phone sees the same members, so every phone shows the
+  same colours, up to five members get different ones, and a new member never changes the colour
+  of the others (only someone leaving moves the ones who joined after them). It was the hash of the
+  member id before, which gave two members the same colour one time in five. The screens of a group
+  provide the slots (`LocalMemberColorSlots`); an id without one (a group's avatar) falls back to
+  its hash. This phone's member is the primary itself.
 - **Activities** follow the accent too: still is the scheme's `outline`, the neutral case; on
   foot, by bike and in a vehicle are the primary's hue turned by 180°, 90° and 240°, more vivid
   than the members so a route stands out on the map. With the orange primary they are blue,

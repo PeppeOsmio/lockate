@@ -37,6 +37,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -61,6 +62,8 @@ import com.peppeosmio.lockate.ui.screens.map.PlaceDot
 import com.peppeosmio.lockate.ui.screens.map.occupiedPlaces
 import com.peppeosmio.lockate.ui.screens.map.placeDots
 import com.peppeosmio.lockate.ui.screens.map.whoIsHere
+import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
+import com.peppeosmio.lockate.ui.theme.memberColorSlots
 import org.koin.compose.viewmodel.koinViewModel
 
 private val DOT_SIZE = 28.dp
@@ -75,101 +78,106 @@ fun PlacesScreen(
     viewModel: PlacesViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
+    CompositionLocalProvider(
+        LocalMemberColorSlots provides remember(state.members) { memberColorSlots(state.members) }
+    ) {
+        val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
-    LaunchedEffect(Unit) {
-        viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
-    }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        if (state.groupName.isEmpty()) "Places" else "${state.groupName}'s places",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = navigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    PlacesMenu(
-                        enabled = state.places.isNotEmpty(),
-                        onNotifyAll = { viewModel.setAllPlacesMuted(false) },
-                        onMuteAll = { viewModel.setAllPlacesMuted(true) },
-                    )
-                },
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = navigateToNewPlace,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Add place") },
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { paddingValues ->
-        if (state.isLoading) {
-            Box(
-                Modifier.fillMaxSize().padding(paddingValues),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator()
-            }
-            return@Scaffold
+        LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
+        LaunchedEffect(Unit) {
+            viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
         }
-        val occupied = occupiedPlaces(state.places, state.members)
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(paddingValues),
-            contentPadding = PaddingValues(bottom = 96.dp),
-        ) {
-            if (state.places.isEmpty()) {
+
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            if (state.groupName.isEmpty()) "Places"
+                            else "${state.groupName}'s places",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = navigateBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
+                    },
+                    actions = {
+                        PlacesMenu(
+                            enabled = state.places.isNotEmpty(),
+                            onNotifyAll = { viewModel.setAllPlacesMuted(false) },
+                            onMuteAll = { viewModel.setAllPlacesMuted(true) },
+                        )
+                    },
+                )
+            },
+            floatingActionButton = {
+                ExtendedFloatingActionButton(
+                    onClick = navigateToNewPlace,
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text("Add place") },
+                )
+            },
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+        ) { paddingValues ->
+            if (state.isLoading) {
+                Box(
+                    Modifier.fillMaxSize().padding(paddingValues),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+                return@Scaffold
+            }
+            val occupied = occupiedPlaces(state.places, state.members)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(paddingValues),
+                contentPadding = PaddingValues(bottom = 96.dp),
+            ) {
+                if (state.places.isEmpty()) {
+                    item {
+                        Text(
+                            "No places yet. Add the places that matter, like home or school, to " +
+                                "know when someone arrives or leaves.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                    return@LazyColumn
+                }
                 item {
-                    Text(
-                        "No places yet. Add the places that matter, like home or school, to " +
-                            "know when someone arrives or leaves.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp),
+                    SearchField(
+                        query = state.query,
+                        placeholder =
+                            if (state.places.size == 1) "Search 1 place"
+                            else "Search ${state.places.size} places",
+                        onQueryChange = viewModel::setQuery,
                     )
                 }
-                return@LazyColumn
-            }
-            item {
-                SearchField(
-                    query = state.query,
-                    placeholder =
-                        if (state.places.size == 1) "Search 1 place"
-                        else "Search ${state.places.size} places",
-                    onQueryChange = viewModel::setQuery,
-                )
-            }
-            item { BellHint() }
-            items(state.shownPlaces, key = { it.id }) { place ->
-                val inside = occupied[place].orEmpty()
-                PlaceListRow(
-                    place = place,
-                    inside = inside,
-                    myMemberId = state.myMemberId,
-                    isMuted = place.id in state.mutedTargets,
-                    onClick = { navigateToPlace(place.id) },
-                    onMutedChange = { viewModel.setTargetMuted(place.id, it) },
-                )
-            }
-            if (state.shownPlaces.isEmpty()) {
-                item {
-                    Text(
-                        "No place is called “${state.query.trim()}”",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp),
+                item { BellHint() }
+                items(state.shownPlaces, key = { it.id }) { place ->
+                    val inside = occupied[place].orEmpty()
+                    PlaceListRow(
+                        place = place,
+                        inside = inside,
+                        myMemberId = state.myMemberId,
+                        isMuted = place.id in state.mutedTargets,
+                        onClick = { navigateToPlace(place.id) },
+                        onMutedChange = { viewModel.setTargetMuted(place.id, it) },
                     )
+                }
+                if (state.shownPlaces.isEmpty()) {
+                    item {
+                        Text(
+                            "No place is called “${state.query.trim()}”",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
                 }
             }
         }

@@ -40,6 +40,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -83,6 +84,8 @@ import com.peppeosmio.lockate.ui.screens.map.occupiedPlaces
 import com.peppeosmio.lockate.ui.screens.map.resolveMapStyleUrl
 import com.peppeosmio.lockate.ui.screens.map.youFirst
 import com.peppeosmio.lockate.ui.screens.map.zoomToFitPlace
+import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
+import com.peppeosmio.lockate.ui.theme.memberColorSlots
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
@@ -117,83 +120,93 @@ fun PlaceDetailScreen(
     viewModel: PlacesViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
-    var showDeleteDialog by remember { mutableStateOf(false) }
+    CompositionLocalProvider(
+        LocalMemberColorSlots provides remember(state.members) { memberColorSlots(state.members) }
+    ) {
+        val snackbarHostState = remember { SnackbarHostState() }
+        var showDeleteDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
-    LaunchedEffect(Unit) {
-        viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
-    }
-
-    val place = state.places.firstOrNull { it.id == placeId }
-    // deleted here or by someone else: there is nothing left to show. Going back is dropped while
-    // another screen (the editor) is on top, so this waits for the page to be on top again
-    val isGone = !state.isLoading && place == null
-    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val isOnTop = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
-    LaunchedEffect(isGone, isOnTop) { if (isGone && isOnTop) navigateBack() }
-
-    val now by
-        produceState(Clock.System.now()) {
-            while (true) {
-                value = Clock.System.now()
-                delay(30.seconds)
-            }
+        LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
+        LaunchedEffect(Unit) {
+            viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
         }
 
-    Box(Modifier.fillMaxSize()) {
-        if (place == null) {
-            CircularProgressIndicator(Modifier.align(Alignment.Center))
-        } else {
-            val inside =
-                youFirst(
-                    occupiedPlaces(state.places, state.members)[place].orEmpty(),
-                    state.myMemberId,
-                )
-            PlaceMap(place = place, inside = inside, state = state, onTapMember = navigateToMember)
-            Surface(
-                modifier = Modifier.fillMaxSize().padding(top = MAP_HEIGHT - SHEET_OVERLAP),
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                shadowElevation = 3.dp,
-            ) {
-                Details(
+        val place = state.places.firstOrNull { it.id == placeId }
+        // deleted here or by someone else: there is nothing left to show. Going back is dropped
+        // while
+        // another screen (the editor) is on top, so this waits for the page to be on top again
+        val isGone = !state.isLoading && place == null
+        val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+        val isOnTop = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
+        LaunchedEffect(isGone, isOnTop) { if (isGone && isOnTop) navigateBack() }
+
+        val now by
+            produceState(Clock.System.now()) {
+                while (true) {
+                    value = Clock.System.now()
+                    delay(30.seconds)
+                }
+            }
+
+        Box(Modifier.fillMaxSize()) {
+            if (place == null) {
+                CircularProgressIndicator(Modifier.align(Alignment.Center))
+            } else {
+                val inside =
+                    youFirst(
+                        occupiedPlaces(state.places, state.members)[place].orEmpty(),
+                        state.myMemberId,
+                    )
+                PlaceMap(
                     place = place,
                     inside = inside,
                     state = state,
-                    now = now,
-                    onMutedChange = { viewModel.setTargetMuted(place.id, it) },
-                    onMember = navigateToMember,
-                    onDelete = { showDeleteDialog = true },
+                    onTapMember = navigateToMember,
                 )
-            }
-            FloatingTopBar(
-                title = place.name,
-                navigation = {
-                    IconButton(onClick = navigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                modifier =
-                    Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
-                actions = {
-                    IconButton(onClick = navigateToEditor) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit ${place.name}")
-                    }
-                },
-            )
-            if (showDeleteDialog) {
-                DeleteDialog(
-                    placeName = place.name,
-                    groupName = state.groupName,
-                    onConfirm = {
-                        showDeleteDialog = false
-                        viewModel.deletePlace(place.id)
+                Surface(
+                    modifier = Modifier.fillMaxSize().padding(top = MAP_HEIGHT - SHEET_OVERLAP),
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    shadowElevation = 3.dp,
+                ) {
+                    Details(
+                        place = place,
+                        inside = inside,
+                        state = state,
+                        now = now,
+                        onMutedChange = { viewModel.setTargetMuted(place.id, it) },
+                        onMember = navigateToMember,
+                        onDelete = { showDeleteDialog = true },
+                    )
+                }
+                FloatingTopBar(
+                    title = place.name,
+                    navigation = {
+                        IconButton(onClick = navigateBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
                     },
-                    onDismiss = { showDeleteDialog = false },
+                    modifier =
+                        Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+                    actions = {
+                        IconButton(onClick = navigateToEditor) {
+                            Icon(Icons.Default.Edit, contentDescription = "Edit ${place.name}")
+                        }
+                    },
                 )
+                if (showDeleteDialog) {
+                    DeleteDialog(
+                        placeName = place.name,
+                        groupName = state.groupName,
+                        onConfirm = {
+                            showDeleteDialog = false
+                            viewModel.deletePlace(place.id)
+                        },
+                        onDismiss = { showDeleteDialog = false },
+                    )
+                }
             }
+            SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
         }
-        SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
     }
 }
 

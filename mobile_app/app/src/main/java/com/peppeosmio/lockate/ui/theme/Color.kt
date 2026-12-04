@@ -114,9 +114,14 @@ data class LockateColors(
             UserActivity.InVehicle -> inVehicle
         }
 
-    /** The same member gets the same colour on every phone, since it depends on the id only */
-    fun member(memberId: String): ColorPair =
-        members[Math.floorMod(memberId.hashCode(), members.size)]
+    /**
+     * The colour of the member in [slot] of their group, see [memberColorSlots]: members never
+     * share one until the group has more members than colours. An id that has no slot (a group, not
+     * a member) gets one from its hash.
+     */
+    fun member(memberId: String, slots: Map<String, Int>): ColorPair =
+        members[
+            slots[memberId]?.rem(members.size) ?: Math.floorMod(memberId.hashCode(), members.size)]
 }
 
 /** [primary]'s hue turned by [degrees], at a fixed saturation and lightness */

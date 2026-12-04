@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.ui.theme.LockateTheme
+import com.peppeosmio.lockate.ui.theme.memberColor
 
 /**
  * The initials of a member on their own colour (primary for this phone's member). A moving
@@ -42,7 +43,7 @@ fun MemberAvatar(
         when {
             paused -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
             isMe -> scheme.primary to scheme.onPrimary
-            else -> LockateTheme.colors.member(memberId).let { it.color to it.onColor }
+            else -> memberColor(memberId).let { it.color to it.onColor }
         }
     Box(modifier = modifier.size(size)) {
         Box(

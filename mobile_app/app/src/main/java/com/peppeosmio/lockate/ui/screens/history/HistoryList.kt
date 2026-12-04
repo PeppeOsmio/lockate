@@ -47,6 +47,7 @@ import com.peppeosmio.lockate.domain.history.Stay
 import com.peppeosmio.lockate.ui.composables.DayChips
 import com.peppeosmio.lockate.ui.composables.badgeIcon
 import com.peppeosmio.lockate.ui.theme.LockateTheme
+import com.peppeosmio.lockate.ui.theme.memberColor
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
@@ -136,7 +137,7 @@ internal fun HistoryList(
                                 isFirst = index == 0,
                                 isLast = index == timeline.entries.lastIndex,
                                 isNow = state.isToday && index == timeline.entries.lastIndex,
-                                nowRing = LockateTheme.colors.member(state.memberId).color,
+                                nowRing = memberColor(state.memberId).color,
                                 onAddPlace = { onAddPlace(entry.center) },
                                 onShowOnMap = { onShowOnMap(entry.start) },
                             )
