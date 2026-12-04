@@ -101,6 +101,7 @@ fun MapScreen(
     navigateToPlaces: (anonymousGroupInternalId: Long) -> Unit,
     navigateToHistory: (anonymousGroupInternalId: Long, memberId: String) -> Unit,
     navigateToGroupHistory: (anonymousGroupInternalId: Long) -> Unit,
+    navigateToGroupSettings: (anonymousGroupInternalId: Long) -> Unit,
     navigateToSettings: () -> Unit,
     navigateToPermissions: (groupInternalId: Long?) -> Unit,
     startLocationService: () -> Unit,
@@ -345,22 +346,6 @@ fun MapScreen(
     state.dialogError?.let { ErrorDialog(it, onDismiss = viewModel::hideErrorDialog) }
     details.dialogError?.let { ErrorDialog(it, onDismiss = detailsViewModel::hideErrorDialog) }
 
-    val groupName = details.anonymousGroup?.name ?: selectedGroup?.name ?: ""
-    if (details.showDeleteAGDialog) {
-        DeleteGroupDialog(
-            groupName = groupName,
-            membersCount = details.members?.size ?: 1,
-            onConfirm = detailsViewModel::deleteAnonymousGroup,
-            onDismiss = detailsViewModel::hideDeleteAGDialog,
-        )
-    }
-    if (details.showLeaveAGDialog) {
-        LeaveGroupDialog(
-            groupName = groupName,
-            onConfirm = detailsViewModel::leaveAnonymousGroup,
-            onDismiss = detailsViewModel::hideLeaveAGDialog,
-        )
-    }
     details.makeAdminDialogMemberId?.let { memberId ->
         MakeAdminDialog(
             memberName = details.members?.get(memberId)?.name ?: "this member",
@@ -378,13 +363,6 @@ fun MapScreen(
             details.locationStreamState == LocationStreamState.Reconnecting
     val sheetActions =
         MapSheetActions(
-            onSharingChange = { sharing ->
-                if (sharing && !state.canShare) {
-                    selectedGroup?.let { navigateToPermissions(it.internalId) }
-                } else {
-                    detailsViewModel.toggleAGShareLocation()
-                }
-            },
             onCreateGroup = { connectionId?.let(navigateToCreateAG) },
             onJoinGroup = { connectionId?.let(navigateToJoinAG) },
             onRemoveGroup = viewModel::removeLocalGroup,
@@ -455,13 +433,6 @@ fun MapScreen(
                     selectedGroup = selectedGroup,
                     details = details,
                     now = now,
-                    sharingSupporting =
-                        when {
-                            details.anonymousGroup?.sendLocation == true && !state.canShare ->
-                                "Waiting for location permission"
-                            isOffline -> "Sends again once connected"
-                            else -> null
-                        },
                     actions = sheetActions,
                 )
                 MapSheetBody(
@@ -537,7 +508,6 @@ fun MapScreen(
                             selectedGroup?.let { group ->
                                 GroupMenuItems(
                                     group = group,
-                                    isAdmin = details.anonymousGroup?.memberIsAGAdmin == true,
                                     onInvite = {
                                         dismiss()
                                         navigateToInvite(group.internalId)
@@ -550,13 +520,9 @@ fun MapScreen(
                                         dismiss()
                                         navigateToGroupHistory(group.internalId)
                                     },
-                                    onLeave = {
+                                    onSettings = {
                                         dismiss()
-                                        detailsViewModel.showLeaveAGDialog()
-                                    },
-                                    onDelete = {
-                                        dismiss()
-                                        detailsViewModel.showDeleteAGDialog()
+                                        navigateToGroupSettings(group.internalId)
                                     },
                                     onRemove = {
                                         dismiss()

@@ -22,6 +22,8 @@ class GroupStatusTest {
             isMember = isMember,
             existsRemote = exists,
             sendLocation = sharing,
+            sendPlaceEvents = true,
+            notificationsMuted = false,
             key = ByteArray(0),
             connectionId = 1,
         )

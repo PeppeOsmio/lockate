@@ -37,7 +37,11 @@ tracks only ourselves:
   only ever sent computed on the places the server has
   ([Sending positions](sending.md#keeping-the-places-current));
 - each transition is a place event: place id + enter/exit, one AES-GCM field of 33 bytes, no
-  timestamp (receivers use the server's).
+  timestamp (receivers use the server's);
+- with "Tell others about my places" off in the group's settings (`sendPlaceEvents` in Room,
+  read on every position) the tracker keeps running and its transitions are confirmed as usual,
+  but the post carries no events. Turning it back on then doesn't announce the crossings made
+  meanwhile. The server learns less, not more: positions go on as before.
 
 ## Delivery: confirmed by the server
 
@@ -73,4 +77,5 @@ by push ([Push notifications](push.md)); a server without a push relay notifies 
 `PlaceNotifier` shows them: one notification per member, replaced by each new event, under one
 summary per group (`PlaceNotificationBook`); they expire after 1 hour. Muted places and members
 are kept only in Room: a place is muted with its bell in the Places list or the switch on its
-page (or all of them from the list's menu), a member from their details on the map, which also silences their sharing changes.
+page (or all of them from the list's menu), a member from their details on the map, which also silences their sharing changes. The whole group is muted from its settings (`notificationsMuted`
+on the group's row): then nothing about it is notified, whatever its places and members say.

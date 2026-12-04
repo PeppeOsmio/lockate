@@ -228,6 +228,22 @@ class AnonymousGroupService(
             )
         }
 
+    /**
+     * Whether this phone tells the group when it arrives at or leaves a place. Off, the place
+     * events are still worked out and confirmed, just not sent, so turning it back on doesn't send
+     * the crossings made meanwhile.
+     */
+    suspend fun setAGSendPlaceEvents(anonymousGroupInternalId: Long, sendPlaceEvents: Boolean) =
+        withContext(Dispatchers.IO) {
+            anonymousGroupDao.setAGSendPlaceEvents(anonymousGroupInternalId, sendPlaceEvents)
+        }
+
+    /** Mutes every notification about the group, on this phone only */
+    suspend fun setAGNotificationsMuted(anonymousGroupInternalId: Long, muted: Boolean) =
+        withContext(Dispatchers.IO) {
+            anonymousGroupDao.setAGNotificationsMuted(anonymousGroupInternalId, muted)
+        }
+
     suspend fun setAGSendLocation(anonymousGroup: AnonymousGroup, sendLocation: Boolean) {
         anonymousGroupDao.setAGSendLocation(
             anonymousGroupInternalId = anonymousGroup.internalId,
@@ -442,6 +458,8 @@ class AnonymousGroupService(
                     isMember = true,
                     existsRemote = true,
                     sendLocation = true,
+                    sendPlaceEvents = true,
+                    notificationsMuted = false,
                     key = key,
                     connectionId = connectionId,
                 )
@@ -475,6 +493,8 @@ class AnonymousGroupService(
                 isMember = true,
                 existsRemote = true,
                 sendLocation = true,
+                sendPlaceEvents = true,
+                notificationsMuted = false,
                 key = key,
                 connectionId = connectionId,
             )
@@ -570,6 +590,8 @@ class AnonymousGroupService(
                     isMember = true,
                     existsRemote = true,
                     sendLocation = true,
+                    sendPlaceEvents = true,
+                    notificationsMuted = false,
                     key = groupKey,
                     connectionId = connectionId,
                 )
@@ -913,6 +935,10 @@ class AnonymousGroupService(
             val nowMillis = Clock.System.now().toEpochMilliseconds()
             var transitions = tracker.update(position.fix, nowMillis)
             var delivered = false
+            // read on every position, so the setting applies without restarting the sharing
+            val sendPlaceEvents =
+                anonymousGroupDao.getAGByInternalId(anonymousGroup.internalId)?.sendPlaceEvents
+                    ?: true
 
             // The events are computed on the places of `placesVersion`; when the server has
             // other places it refuses them (409) or, without events, says so in its answer. Then
@@ -925,7 +951,7 @@ class AnonymousGroupService(
                         anonymousGroup,
                         connectionSettings,
                         position,
-                        transitions,
+                        if (sendPlaceEvents) transitions else emptyList(),
                         placesVersion,
                     ) ?: return delivered
                 val version = response.body<AGPostLocationResDto>().placesVersion
@@ -960,7 +986,7 @@ class AnonymousGroupService(
                 }
                 if (!refreshed) return delivered
                 transitions = tracker.update(position.fix, nowMillis)
-                if (sent && transitions.isEmpty()) return true
+                if (sent && (transitions.isEmpty() || !sendPlaceEvents)) return true
             }
             return delivered
         }
@@ -1638,8 +1664,9 @@ class AnonymousGroupService(
                     else -> return@withContext null
                 }
             val group =
-                anonymousGroupDao.getAGByInternalId(groupFrame.anonymousGroupInternalId)
-                    ?: return@withContext null
+                anonymousGroupDao
+                    .getAGByInternalId(groupFrame.anonymousGroupInternalId)
+                    ?.takeUnless { it.notificationsMuted } ?: return@withContext null
             val member =
                 anonymousGroupDao.getAGMemberByIdAndAGInternalId(
                     memberId,

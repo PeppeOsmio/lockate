@@ -42,13 +42,12 @@ The freshness dot (green, yellow, grey) is a separate thing, described in [Shari
 | Component | What |
 |---|---|
 | `FloatingTopBar` | The 56 dp pill over the map: navigation, title and subtitle, actions |
-| `SharingRow` | "Sharing your location" with a switch and an optional second line; the whole row toggles |
 | `MemberAvatar` | Initials on the member's colour, activity badge, greyed when paused |
 | `MemberRow`, `PlaceRow` | List rows for members and places: a name with an optional suffix ("You"), a status line after the freshness dot, an optional trailing slot |
 | `FormField` | Single-line outlined field; `password` adds the eye toggle, `monospace` is for codes |
 | `DayChips` | One filter chip per day of the 7 days of history |
 | `InfoCard` | Tonal box with an icon, for a note about what a screen does |
-| `CollapsibleSheetScaffold` | The sheets of the map and the place editor: collapsed, only the drag handle shows |
+| `CollapsibleSheetScaffold` | The sheets of the map and the place editor: collapsed, only the drag handle shows. The handle is Material's 32 × 4 dp with 10 dp above and below, not the 22 dp of `BottomSheetDefaults.DragHandle`, which is a 48 dp strip of empty sheet over every content |
 | `ServerUnreachableBanner` | The pill under the top bar while the server can't be reached |
 
 ## The map
@@ -61,13 +60,12 @@ from the groups and the group on screen:
 |---|---|
 | `NoGroups` | "Start a group": create, or join with a code |
 | `GroupGone` | The group was deleted or this phone's member removed; remove it from this phone |
-| `Alone` | Sharing row, then "You're the only one here" with an invite button |
-| `Group` | Sharing row, then "Members · 3" and one row per member |
+| `Alone` | "You're the only one here" with an invite button |
+| `Group` | "Members · 3" and one row per member |
 | `Member` | Avatar, name, status; Follow, Maps and History; notifications about them, last update, role, member ID |
 | `Following` | Nothing: the sheet goes down and a pill under the top bar says who, and stops following |
 
-- **The sheet collapses all the way**: down, only its drag handle shows and the map is free; the
-  sharing row is not kept in view. A new content (another member, back to the group) opens the
+- **The sheet collapses all the way**: down, only its drag handle shows and the map is free. A new content (another member, back to the group) opens the
   sheet on it, and following a member closes it. The my-location button shows only with the
   sheet down.
 - **The top bar** has the group's name in the middle and nothing under it, except a red
@@ -91,7 +89,7 @@ from the groups and the group on screen:
   when positions arrive, so "stopped sharing" is all it can tell.
 - **Times** read as people say them: "Today at 13:25", "Joined yesterday", "3 Nov at 18:40".
 - **Can't connect**: while the server can't be reached, a pill under the top bar says positions
-  may be old, with Retry, and the sharing row adds "Sends again once connected".
+  may be old, with Retry.
 - **Members are balloons**, like Life360: their avatar in a white balloon whose tip is the exact
   position, the name under the tip on a white label. A 36 dp avatar in a 44 dp balloon, small
   enough that two people a street apart don't overlap; the selected member grows to 44 dp in a
@@ -110,8 +108,28 @@ from the groups and the group on screen:
 - **Layers**, from the bottom: the edge of the place picked, the place pins, this phone's dot,
   the members. A balloon over a pin hides it rather than the other way round, since the people
   matter more than the places.
-- The ⋮ menu has Invite people, Places, Leave group and, for admins, Delete group; a group this
-  phone can no longer use only offers to remove it.
+- The ⋮ menu has Invite people, Places, History and Settings; a group this phone can no longer
+  use only offers to remove it.
+- **Sharing is not in the sheet.** It is set in the group's settings, with the other choices
+  about the group, so the sheet is only about the people.
+
+## Group settings
+
+Settings in the ⋮ menu opens "Group settings", with the group's name under the title. Every
+choice is this phone's, for this group only. One list of switches, the whole row toggles:
+
+- **Share my location**: whether this phone sends its positions to the group
+  ([Sending positions](sending.md)). Turning it on while a location permission is missing opens
+  Permissions; while the group shares and a permission is missing, the row says "Waiting for
+  location permission".
+- **Tell others about my places**: off, this phone still sends its positions but no place events
+  ([Places](places.md#geofencing-on-the-senders-phone)). The others still see the place we are in
+  on the map, since they work it out from our position; they just aren't notified.
+- **Notifications from the group**: off, nothing about the group is notified on this phone, place
+  events or sharing changes, whatever the bells of its places and members say.
+
+Under them, at the bottom: Leave group, and for admins Delete group ("For everyone · admins
+only"), each after the same confirmation as before. Once done, the page goes back to the map.
 
 ## Places
 
@@ -209,8 +227,8 @@ names the server. The pencil on a row opens the server screen, which has three m
   front; as soon as both location permissions are on it turns sharing on for that group and goes
   back to the map. "Not now" goes back without changing anything. From Settings → Permissions it
   only shows and asks.
-- While the group shares and a location permission is missing, the sharing row on the map says
-  "Waiting for location permission".
+- While the group shares and a location permission is missing, Share my location in the group's
+  settings says "Waiting for location permission".
 - **The sending service starts only with the location permission**: Android kills an app whose
   foreground service doesn't go to the foreground in time, and a location service can't without
   it. The map starts it again when the permissions come on.

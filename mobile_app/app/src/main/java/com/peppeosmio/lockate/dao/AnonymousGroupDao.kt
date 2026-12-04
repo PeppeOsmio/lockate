@@ -114,6 +114,16 @@ interface AnonymousGroupDao {
     suspend fun setAGSendLocation(anonymousGroupInternalId: Long, sendLocation: Boolean)
 
     @Query(
+        "UPDATE anonymous_group SET sendPlaceEvents = :sendPlaceEvents WHERE internalId = :anonymousGroupInternalId"
+    )
+    suspend fun setAGSendPlaceEvents(anonymousGroupInternalId: Long, sendPlaceEvents: Boolean)
+
+    @Query(
+        "UPDATE anonymous_group SET notificationsMuted = :notificationsMuted WHERE internalId = :anonymousGroupInternalId"
+    )
+    suspend fun setAGNotificationsMuted(anonymousGroupInternalId: Long, notificationsMuted: Boolean)
+
+    @Query(
         """
         SELECT * FROM anonymous_group
         WHERE isMember = 1 AND existsRemote = 1 AND sendLocation = 1

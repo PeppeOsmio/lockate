@@ -25,6 +25,8 @@ class SheetContentTest {
             isMember = isMember,
             existsRemote = existsRemote,
             sendLocation = true,
+            sendPlaceEvents = true,
+            notificationsMuted = false,
             key = ByteArray(0),
             connectionId = 1,
         )

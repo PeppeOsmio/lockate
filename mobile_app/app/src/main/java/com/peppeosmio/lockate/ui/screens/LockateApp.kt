@@ -18,6 +18,7 @@ import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.ui.routes.ConnectionSettingsRoute
 import com.peppeosmio.lockate.ui.routes.CreateAnonymousGroupRoute
 import com.peppeosmio.lockate.ui.routes.GroupHistoryRoute
+import com.peppeosmio.lockate.ui.routes.GroupSettingsRoute
 import com.peppeosmio.lockate.ui.routes.HomeRoute
 import com.peppeosmio.lockate.ui.routes.InviteRoute
 import com.peppeosmio.lockate.ui.routes.JoinAnonymousGroupRoute
@@ -31,6 +32,7 @@ import com.peppeosmio.lockate.ui.routes.ServerScreenMode
 import com.peppeosmio.lockate.ui.routes.SettingsRoute
 import com.peppeosmio.lockate.ui.screens.connection_settings.ConnectionSettingsScreen
 import com.peppeosmio.lockate.ui.screens.create_anonymous_group.CreateAnonymousGroupScreen
+import com.peppeosmio.lockate.ui.screens.group_settings.GroupSettingsScreen
 import com.peppeosmio.lockate.ui.screens.history.GroupHistoryScreen
 import com.peppeosmio.lockate.ui.screens.history.MemberHistoryScreen
 import com.peppeosmio.lockate.ui.screens.invite.InviteScreen
@@ -148,6 +150,10 @@ fun LockateApp(startLocationService: () -> Unit) {
                         if (!navBackStackEntry.isOnTop()) return@MapScreen
                         appNavController.navigate(GroupHistoryRoute(anonymousGroupInternalId))
                     },
+                    navigateToGroupSettings = { anonymousGroupInternalId ->
+                        if (!navBackStackEntry.isOnTop()) return@MapScreen
+                        appNavController.navigate(GroupSettingsRoute(anonymousGroupInternalId))
+                    },
                     navigateToHistory = { anonymousGroupInternalId, memberId ->
                         if (!navBackStackEntry.isOnTop()) return@MapScreen
                         appNavController.navigate(
@@ -262,6 +268,22 @@ fun LockateApp(startLocationService: () -> Unit) {
                             Coordinates(route.startLatitude, route.startLongitude)
                         } else null,
                     navigateBack = dropUnlessResumed { appNavController.popBackStack() },
+                )
+            }
+            composable<GroupSettingsRoute> { navBackStackEntry ->
+                val route = navBackStackEntry.toRoute<GroupSettingsRoute>()
+                GroupSettingsScreen(
+                    anonymousGroupInternalId = route.anonymousGroupInternalId,
+                    navigateBack = dropUnlessResumed { appNavController.popBackStack() },
+                    navigateToPermissions =
+                        dropUnlessResumed {
+                            appNavController.navigate(
+                                PermissionsRoute(route.anonymousGroupInternalId)
+                            )
+                        },
+                    navigateToMap = {
+                        appNavController.popBackStack<HomeRoute>(inclusive = false)
+                    },
                 )
             }
             composable<GroupHistoryRoute> { navBackStackEntry ->

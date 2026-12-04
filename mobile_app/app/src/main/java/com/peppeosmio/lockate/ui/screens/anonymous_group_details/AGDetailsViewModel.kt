@@ -553,14 +553,6 @@ class AGDetailsViewModel(
         _state.update { it.copy(adminPasswordText = text) }
     }
 
-    fun showDeleteAGDialog() {
-        _state.update { it.copy(showDeleteAGDialog = true) }
-    }
-
-    fun hideDeleteAGDialog() {
-        _state.update { it.copy(showDeleteAGDialog = false) }
-    }
-
     fun showMakeAdminDialog(agMemberId: String) {
         _state.update { it.copy(makeAdminDialogMemberId = agMemberId) }
     }
@@ -614,87 +606,6 @@ class AGDetailsViewModel(
                 _snackbarEvents.trySend(
                     SnackbarErrorMessage(
                         text = "Can't make member admin",
-                        errorInfo = ErrorInfo.fromException(e),
-                    )
-                )
-            }
-        }
-    }
-
-    fun showLeaveAGDialog() {
-        _state.update { it.copy(showLeaveAGDialog = true) }
-    }
-
-    fun hideLeaveAGDialog() {
-        _state.update { it.copy(showLeaveAGDialog = false) }
-    }
-
-    fun leaveAnonymousGroup() {
-        val connectionSettingsId = connectionId ?: return
-        val anonymousGroupInternalId = state.value.anonymousGroup?.internalId ?: return
-        viewModelScope.launch {
-            _state.update { it.copy(showLoadingOverlay = true) }
-            try {
-                anonymousGroupService.leaveAnonymousGroup(
-                    connectionSettingsId = connectionSettingsId,
-                    anonymousGroupInternalId = anonymousGroupInternalId,
-                )
-                _state.update { it.copy(showLoadingOverlay = false, showLeaveAGDialog = false) }
-            } catch (e: Exception) {
-                _state.update { it.copy(showLoadingOverlay = false, showLeaveAGDialog = false) }
-                _snackbarEvents.trySend(
-                    SnackbarErrorMessage(
-                        text = "Can't leave anonymous group",
-                        errorInfo = ErrorInfo.fromException(e),
-                    )
-                )
-            }
-        }
-    }
-
-    fun deleteAnonymousGroup() {
-        val connectionSettingsId = connectionId ?: return
-        val anonymousGroupInternalId = state.value.anonymousGroup?.internalId ?: return
-        viewModelScope.launch {
-            _state.update { it.copy(showLoadingOverlay = true) }
-            try {
-                anonymousGroupService.deleteAnonymousGroup(
-                    connectionSettingsId = connectionSettingsId,
-                    anonymousGroupInternalId = anonymousGroupInternalId,
-                )
-                _state.update { it.copy(showLoadingOverlay = false, showDeleteAGDialog = false) }
-            } catch (e: Exception) {
-                _state.update { it.copy(showLoadingOverlay = false, showDeleteAGDialog = false) }
-                _snackbarEvents.trySend(
-                    SnackbarErrorMessage(
-                        text = "Connection error",
-                        errorInfo = ErrorInfo.fromException(e),
-                    )
-                )
-            }
-        }
-    }
-
-    fun toggleAGShareLocation() {
-        viewModelScope.launch {
-            if (state.value.anonymousGroup == null) {
-                return@launch
-            }
-            val newSendLocation = !state.value.anonymousGroup!!.sendLocation
-            try {
-                anonymousGroupService.setAGSendLocation(
-                    anonymousGroup = state.value.anonymousGroup!!,
-                    sendLocation = newSendLocation,
-                )
-                _state.update {
-                    it.copy(
-                        anonymousGroup = it.anonymousGroup!!.copy(sendLocation = newSendLocation)
-                    )
-                }
-            } catch (e: Exception) {
-                _snackbarEvents.trySend(
-                    SnackbarErrorMessage(
-                        text = "Can't set location",
                         errorInfo = ErrorInfo.fromException(e),
                     )
                 )

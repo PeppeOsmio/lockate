@@ -1,12 +1,10 @@
 package com.peppeosmio.lockate.ui.screens.map
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
@@ -14,18 +12,16 @@ import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 
 /**
- * The ⋮ menu of the top bar. A group this phone can no longer use only offers to remove it; delete
- * is for admins only.
+ * The ⋮ menu of the top bar. A group this phone can no longer use only offers to remove it; leaving
+ * and deleting the group are in its settings.
  */
 @Composable
 fun GroupMenuItems(
     group: AnonymousGroup,
-    isAdmin: Boolean,
     onInvite: () -> Unit,
     onPlaces: () -> Unit,
     onHistory: () -> Unit,
-    onLeave: () -> Unit,
-    onDelete: () -> Unit,
+    onSettings: () -> Unit,
     onRemove: () -> Unit,
 ) {
     if (!group.isMember || !group.existsRemote) {
@@ -60,29 +56,9 @@ fun GroupMenuItems(
         text = { Text("History") },
         onClick = onHistory,
     )
-    HorizontalDivider()
     DropdownMenuItem(
-        leadingIcon = {
-            Icon(painterResource(R.drawable.outline_logout_24), contentDescription = null)
-        },
-        text = { Text("Leave group") },
-        onClick = onLeave,
+        leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
+        text = { Text("Settings") },
+        onClick = onSettings,
     )
-    if (isAdmin) {
-        val error = MaterialTheme.colorScheme.error
-        DropdownMenuItem(
-            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = error) },
-            text = {
-                Column {
-                    Text("Delete group", color = error)
-                    Text(
-                        "For everyone · admins only",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-            onClick = onDelete,
-        )
-    }
 }

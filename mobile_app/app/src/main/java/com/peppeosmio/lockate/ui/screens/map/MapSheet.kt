@@ -42,7 +42,6 @@ import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.ui.composables.MemberRow
-import com.peppeosmio.lockate.ui.composables.SharingRow
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.AGDetailsState
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.dotColor
@@ -51,7 +50,6 @@ import kotlin.time.Instant
 
 /** What the user can do from the sheet, whatever it shows */
 class MapSheetActions(
-    val onSharingChange: (Boolean) -> Unit,
     val onCreateGroup: () -> Unit,
     val onJoinGroup: () -> Unit,
     val onRemoveGroup: () -> Unit,
@@ -72,10 +70,7 @@ class MapSheetActions(
 // Keeps the last row clear of the gesture bar, where a tap can trigger the system gesture instead
 private val SHEET_BODY_BOTTOM_PADDING = 32.dp
 
-/**
- * The top of the sheet: sharing, or what this screen is about. [sharingSupporting] is the second
- * line of the sharing row, e.g. while the server can't be reached.
- */
+/** The top of the sheet: what this screen is about. The group alone has nothing up here. */
 @OptIn(ExperimentalTime::class)
 @Composable
 fun MapSheetHeader(
@@ -83,7 +78,6 @@ fun MapSheetHeader(
     selectedGroup: AnonymousGroup?,
     details: AGDetailsState,
     now: Instant,
-    sharingSupporting: String?,
     actions: MapSheetActions,
 ) {
     val group = details.anonymousGroup
@@ -94,20 +88,8 @@ fun MapSheetHeader(
             }
         SheetContent.NoGroups -> NoGroupsHeader(actions)
         SheetContent.GroupGone -> GroupGoneHeader(selectedGroup!!, actions)
-        SheetContent.Alone -> {
-            SharingRow(
-                sharing = group!!.sendLocation,
-                onSharingChange = actions.onSharingChange,
-                supporting = sharingSupporting,
-            )
-            AloneState(actions)
-        }
-        SheetContent.Group ->
-            SharingRow(
-                sharing = group!!.sendLocation,
-                onSharingChange = actions.onSharingChange,
-                supporting = sharingSupporting,
-            )
+        SheetContent.Alone -> AloneState(actions)
+        SheetContent.Group -> Unit
         is SheetContent.Member -> {
             val member = details.members!![content.memberId]!!
             MemberHeader(
@@ -154,7 +136,6 @@ fun MapSheetBody(
     when (content) {
         SheetContent.Group ->
             Column(scroll.padding(bottom = SHEET_BODY_BOTTOM_PADDING)) {
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                 MembersSection(group, details, now, actions)
             }
         is SheetContent.Spot ->
@@ -195,7 +176,7 @@ private fun statusOf(
 @Composable
 private fun SectionHeader(title: String, count: Int? = null, action: @Composable () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -352,7 +333,7 @@ private fun AloneState(actions: MapSheetActions) {
         Text("You're the only one here", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.size(8.dp))
         Text(
-            "Invite someone with a one-time code. Turn on sharing when you want them to see you.",
+            "Invite someone with a one-time code. Share your location from Settings when you want them to see you.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

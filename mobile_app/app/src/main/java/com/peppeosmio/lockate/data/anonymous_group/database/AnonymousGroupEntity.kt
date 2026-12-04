@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.data.anonymous_group.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -27,6 +28,8 @@ data class AnonymousGroupEntity(
     val isMember: Boolean,
     val existsRemote: Boolean,
     val sendLocation: Boolean,
+    @ColumnInfo(defaultValue = "1") val sendPlaceEvents: Boolean,
+    @ColumnInfo(defaultValue = "0") val notificationsMuted: Boolean,
     val connectionId: Long,
     val memberName: String,
     val memberId: String,
@@ -48,6 +51,8 @@ data class AnonymousGroupEntity(
         if (isMember != other.isMember) return false
         if (existsRemote != other.existsRemote) return false
         if (sendLocation != other.sendLocation) return false
+        if (sendPlaceEvents != other.sendPlaceEvents) return false
+        if (notificationsMuted != other.notificationsMuted) return false
         if (connectionId != other.connectionId) return false
         if (memberIsAGAdmin != other.memberIsAGAdmin) return false
         if (id != other.id) return false
@@ -69,6 +74,8 @@ data class AnonymousGroupEntity(
         result = 31 * result + isMember.hashCode()
         result = 31 * result + existsRemote.hashCode()
         result = 31 * result + sendLocation.hashCode()
+        result = 31 * result + sendPlaceEvents.hashCode()
+        result = 31 * result + notificationsMuted.hashCode()
         result = 31 * result + connectionId.hashCode()
         result = 31 * result + memberIsAGAdmin.hashCode()
         result = 31 * result + id.hashCode()

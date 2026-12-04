@@ -24,8 +24,6 @@ data class AGDetailsState(
     val selectedPlaceId: String? = null,
     val showLoadingOverlay: Boolean = false,
     val adminPasswordText: String = "",
-    val showDeleteAGDialog: Boolean = false,
-    val showLeaveAGDialog: Boolean = false,
     val dialogError: SnackbarErrorMessage? = null,
     val remoteDataLoadingState: LoadingState = LoadingState.IsLoading,
     val locationStreamState: LocationStreamState = LocationStreamState.Connecting,
