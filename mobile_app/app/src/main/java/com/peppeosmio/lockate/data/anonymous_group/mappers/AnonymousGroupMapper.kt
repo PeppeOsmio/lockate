@@ -27,6 +27,8 @@ object AnonymousGroupMapper {
             isMember = anonymousGroup.isMember,
             existsRemote = anonymousGroup.existsRemote,
             sendLocation = anonymousGroup.sendLocation,
+            sendPlaceEvents = anonymousGroup.sendPlaceEvents,
+            notificationsMuted = anonymousGroup.notificationsMuted,
             connectionId = anonymousGroup.connectionId,
             memberName = anonymousGroup.memberName,
             memberId = anonymousGroup.memberId,
@@ -71,6 +73,8 @@ object AnonymousGroupMapper {
             isMember = entity.isMember,
             existsRemote = entity.existsRemote,
             sendLocation = entity.sendLocation,
+            sendPlaceEvents = entity.sendPlaceEvents,
+            notificationsMuted = entity.notificationsMuted,
             key = key,
             connectionId = entity.connectionId,
         )

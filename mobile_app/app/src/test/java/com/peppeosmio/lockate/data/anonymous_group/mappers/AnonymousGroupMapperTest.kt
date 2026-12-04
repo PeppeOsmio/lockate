@@ -45,6 +45,8 @@ class AnonymousGroupMapperTest {
                 isMember = true,
                 existsRemote = true,
                 sendLocation = true,
+                sendPlaceEvents = false,
+                notificationsMuted = true,
                 key = key,
                 connectionId = 2L,
             )
@@ -80,6 +82,8 @@ class AnonymousGroupMapperTest {
                 isMember = true,
                 existsRemote = true,
                 sendLocation = true,
+                sendPlaceEvents = true,
+                notificationsMuted = false,
                 key = ByteArray(0),
                 connectionId = 2L,
             )

@@ -65,6 +65,8 @@ class PushRegistrationServiceTest {
             isMember = true,
             existsRemote = true,
             sendLocation = false,
+            sendPlaceEvents = true,
+            notificationsMuted = false,
             connectionId = 1,
             memberName = "me",
             memberId = "member-$id",

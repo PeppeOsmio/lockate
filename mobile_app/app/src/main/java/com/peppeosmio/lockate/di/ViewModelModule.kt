@@ -12,6 +12,7 @@ import com.peppeosmio.lockate.service.invite.InviteService
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.AGDetailsViewModel
 import com.peppeosmio.lockate.ui.screens.connection_settings.ConnectionSettingsViewModel
 import com.peppeosmio.lockate.ui.screens.create_anonymous_group.CreateAnonymousGroupViewModel
+import com.peppeosmio.lockate.ui.screens.group_settings.GroupSettingsViewModel
 import com.peppeosmio.lockate.ui.screens.history.GroupHistoryViewModel
 import com.peppeosmio.lockate.ui.screens.history.MemberHistoryViewModel
 import com.peppeosmio.lockate.ui.screens.invite.InviteViewModel
@@ -77,6 +78,13 @@ val viewModelModule = module {
             locationService = get<LocationService>(),
             mapStyleService = get<MapStyleService>(),
             placeSearchService = get<PlaceSearchService>(),
+        )
+    }
+
+    viewModel<GroupSettingsViewModel> {
+        GroupSettingsViewModel(
+            anonymousGroupService = get<AnonymousGroupService>(),
+            permissionsService = get<PermissionsService>(),
         )
     }
 

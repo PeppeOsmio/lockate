@@ -22,6 +22,8 @@ class GroupSelectionTest {
             isMember = true,
             existsRemote = true,
             sendLocation = true,
+            sendPlaceEvents = true,
+            notificationsMuted = false,
             key = ByteArray(0),
             connectionId = 1,
         )

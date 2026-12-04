@@ -2,7 +2,9 @@ package com.peppeosmio.lockate.ui.screens.map
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -98,34 +100,24 @@ fun MemberHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (!isMe) {
-            FilledTonalButton(onClick = actions.onFollow) {
-                Icon(
-                    painterResource(R.drawable.outline_navigation_24),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.size(8.dp))
-                Text("Follow")
-            }
+            SheetAction(R.drawable.outline_navigation_24, "Follow", actions.onFollow)
         }
-        FilledTonalButton(onClick = { actions.onOpenInMaps(member) }) {
-            Icon(
-                painterResource(R.drawable.outline_map_24),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.size(8.dp))
-            Text("Maps")
-        }
-        FilledTonalButton(onClick = { actions.onOpenHistory(member.id) }) {
-            Icon(
-                painterResource(R.drawable.outline_history_24),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.size(8.dp))
-            Text("History")
-        }
+        SheetAction(R.drawable.outline_map_24, "Maps") { actions.onOpenInMaps(member) }
+        SheetAction(R.drawable.outline_history_24, "History") { actions.onOpenHistory(member.id) }
+    }
+}
+
+/** One of the buttons under the member's name: they share the row's width equally */
+@Composable
+private fun RowScope.SheetAction(icon: Int, label: String, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = Modifier.weight(1f),
+        contentPadding = PaddingValues(horizontal = 12.dp),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.size(8.dp))
+        Text(label, maxLines = 1)
     }
 }
 

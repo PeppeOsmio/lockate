@@ -58,5 +58,7 @@ data class PlaceEditorRoute(
 
 @Serializable data class GroupHistoryRoute(val anonymousGroupInternalId: Long) : Route
 
+@Serializable data class GroupSettingsRoute(val anonymousGroupInternalId: Long) : Route
+
 @Serializable
 data class MemberHistoryRoute(val anonymousGroupInternalId: Long, val memberId: String) : Route

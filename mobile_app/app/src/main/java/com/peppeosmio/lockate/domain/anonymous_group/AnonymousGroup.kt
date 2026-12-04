@@ -17,6 +17,10 @@ data class AnonymousGroup(
     val isMember: Boolean,
     val existsRemote: Boolean,
     val sendLocation: Boolean,
+    /** Whether this phone tells the group when it arrives at or leaves a place */
+    val sendPlaceEvents: Boolean,
+    /** Whether this phone keeps quiet about the whole group */
+    val notificationsMuted: Boolean,
     val key: ByteArray,
     val connectionId: Long,
 ) {
@@ -31,6 +35,8 @@ data class AnonymousGroup(
         if (isMember != other.isMember) return false
         if (existsRemote != other.existsRemote) return false
         if (sendLocation != other.sendLocation) return false
+        if (sendPlaceEvents != other.sendPlaceEvents) return false
+        if (notificationsMuted != other.notificationsMuted) return false
         if (connectionId != other.connectionId) return false
         if (id != other.id) return false
         if (name != other.name) return false
@@ -50,6 +56,8 @@ data class AnonymousGroup(
         result = 31 * result + isMember.hashCode()
         result = 31 * result + existsRemote.hashCode()
         result = 31 * result + sendLocation.hashCode()
+        result = 31 * result + sendPlaceEvents.hashCode()
+        result = 31 * result + notificationsMuted.hashCode()
         result = 31 * result + connectionId.hashCode()
         result = 31 * result + id.hashCode()
         result = 31 * result + name.hashCode()
