@@ -85,7 +85,7 @@ import com.peppeosmio.lockate.ui.screens.map.resolveMapStyleUrl
 import com.peppeosmio.lockate.ui.screens.map.youFirst
 import com.peppeosmio.lockate.ui.screens.map.zoomToFitPlace
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
-import com.peppeosmio.lockate.ui.theme.memberColorSlots
+import com.peppeosmio.lockate.ui.theme.rememberMemberColorSlots
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
@@ -121,7 +121,7 @@ fun PlaceDetailScreen(
 ) {
     val state by viewModel.state.collectAsState()
     CompositionLocalProvider(
-        LocalMemberColorSlots provides remember(state.members) { memberColorSlots(state.members) }
+        LocalMemberColorSlots provides rememberMemberColorSlots(state.members)
     ) {
         val snackbarHostState = remember { SnackbarHostState() }
         var showDeleteDialog by remember { mutableStateOf(false) }

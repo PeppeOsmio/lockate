@@ -1,6 +1,7 @@
 package com.peppeosmio.lockate.ui.theme
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 
@@ -17,6 +18,16 @@ fun memberColorSlots(members: Collection<AGMember>): Map<String, Int> =
         (slot, member) ->
         member.id to slot
     }
+
+/**
+ * [memberColorSlots], worked out again only when someone joins or leaves, not at each position of a
+ * member, which is when the list of members is replaced.
+ */
+@Composable
+fun rememberMemberColorSlots(members: Collection<AGMember>): Map<String, Int> {
+    val joined = members.map { it.id to it.createdAt }
+    return remember(joined) { memberColorSlots(members) }
+}
 
 @Composable
 fun memberColor(memberId: String) =
