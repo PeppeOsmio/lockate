@@ -18,6 +18,7 @@ import com.peppeosmio.lockate.service.anonymous_group.PayloadCodec
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.lastSeenFreshness
+import com.peppeosmio.lockate.ui.theme.memberColorSlots
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
 import java.util.UUID
@@ -64,6 +65,7 @@ data class PlaceEditorState(
     val myLocation: Coordinates? = null,
     // the other members where they were last seen, to put a place where one of them is
     val members: List<MapPoint> = emptyList(),
+    val colorSlots: Map<String, Int> = emptyMap(),
 ) {
     val canSave
         get() =
@@ -202,6 +204,7 @@ class PlaceEditorViewModel(
                         myLocation = startLocation,
                         otherPlaces = places.filter { c -> c.id != place?.id },
                         members = memberPoints(members, group.memberId, Clock.System.now()),
+                        colorSlots = memberColorSlots(members),
                     )
                 }
                 if (place != null) {

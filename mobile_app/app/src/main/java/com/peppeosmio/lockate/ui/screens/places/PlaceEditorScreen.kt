@@ -55,6 +55,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -101,6 +102,7 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlaceStyle
 import com.peppeosmio.lockate.ui.screens.map.placeWidthFraction
 import com.peppeosmio.lockate.ui.screens.map.resolveMapStyleUrl
 import com.peppeosmio.lockate.ui.screens.map.zoomToFitPlace
+import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -149,7 +151,9 @@ fun PlaceEditorScreen(
             BackButton(navigateBack)
         }
     } else {
-        EditorContent(state = state, viewModel = viewModel, navigateBack = navigateBack)
+        CompositionLocalProvider(LocalMemberColorSlots provides state.colorSlots) {
+            EditorContent(state = state, viewModel = viewModel, navigateBack = navigateBack)
+        }
     }
 }
 
