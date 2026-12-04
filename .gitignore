@@ -19,3 +19,8 @@ mobile_app/local.properties
 *.jks
 *.keystore
 mobile_app/key/
+
+# Local agent tooling
+.atl/
+screenshots/
+design-screenshots/
