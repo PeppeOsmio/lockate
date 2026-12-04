@@ -1,7 +1,6 @@
 package com.peppeosmio.lockate.ui.composables
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -62,18 +62,17 @@ fun MemberAvatar(
             Box(
                 modifier =
                     Modifier.align(Alignment.BottomEnd)
-                        .offset(x = size * 0.1f, y = size * 0.1f)
-                        .size(size * 0.4f)
-                        .border(2.dp, scheme.surface, CircleShape)
-                        .clip(CircleShape)
-                        .background(LockateTheme.colors.activity(activity))
-                        .padding(2.dp),
+                        .offset(x = size * 0.2f, y = size * 0.15f)
+                        .size(size * 0.5f)
+                        .shadow(1.dp, CircleShape)
+                        .background(scheme.surface, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(badge),
                     contentDescription = null,
-                    tint = scheme.surface,
+                    modifier = Modifier.size(size * 0.35f),
+                    tint = LockateTheme.colors.activity(activity),
                 )
             }
         }
