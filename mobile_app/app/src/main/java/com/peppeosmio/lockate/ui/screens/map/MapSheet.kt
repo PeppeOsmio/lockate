@@ -14,8 +14,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -35,6 +35,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
@@ -248,41 +249,36 @@ private fun MemberRows(
             name = member.name,
             nameSuffix = if (isMe) "You" else null,
             memberId = member.id,
-            supporting = statusOf(member, details, now),
+            // the place is at the end of the row, so the status leaves it out
+            supporting = memberStatus(member, emptyList(), now),
             isMe = isMe,
             activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
             paused = freshness == LastSeenFreshness.Stale,
             statusColor = freshness.dotColor(),
             onClick = { actions.onSelectMember(member.id) },
             trailing =
-                when {
-                    member.isAGAdmin -> ({ AdminBadge() })
-                    !isMe -> ({
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                            )
-                        })
-                    else -> null
-                },
+                memberPlace(member, details.places)?.let { place -> { PlaceChip(place.name) } },
         )
     }
 }
 
+/** The place a member is in, at the end of their row */
 @Composable
-internal fun AdminBadge() {
+private fun PlaceChip(name: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
-            painterResource(R.drawable.baseline_security_24),
+            Icons.Filled.Place,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.size(4.dp))
         Text(
-            "Admin",
+            name,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

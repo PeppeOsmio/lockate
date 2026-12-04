@@ -67,6 +67,14 @@ class MemberStatusTest {
     }
 
     @Test
+    fun `the place of a member`() {
+        val away = Coordinates(latitude = 40.86, longitude = 14.25)
+        assertEquals("Home", memberPlace(member(), places)?.name)
+        assertEquals(null, memberPlace(member(coordinates = away), places))
+        assertEquals(null, memberPlace(member(coordinates = null), places))
+    }
+
+    @Test
     fun `who is in a place`() {
         val me = member(id = "giulia")
         val marco = member(id = "marco")

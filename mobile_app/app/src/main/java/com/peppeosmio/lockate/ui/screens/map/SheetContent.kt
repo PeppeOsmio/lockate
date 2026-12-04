@@ -90,6 +90,10 @@ fun memberStatus(
     return listOfNotNull(place, activity, ago).joinToString(" · ")
 }
 
+/** The place the member's last position is in, if any */
+fun memberPlace(member: AGMember, places: List<Place>): Place? =
+    member.lastLocationRecord?.let { places.nearestContaining(it.coordinates) }
+
 /** Whether the member counts as sharing now, for the dot next to their status */
 @OptIn(ExperimentalTime::class)
 fun memberFreshness(member: AGMember, now: Instant): LastSeenFreshness =

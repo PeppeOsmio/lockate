@@ -71,13 +71,15 @@ from the groups and the group on screen:
 - **The top bar** has the group's name in the middle and nothing under it, except a red
   "Removed" when this phone is no longer in the group. How many members there are is in the
   sheet, next to "Members".
-- **Places are not in the sheet**: each member's status already says the place they are in, and
-  the places have their own page in the ⋮ menu.
+- **Places are not in the sheet**: each member's row says the place they are in, and the places
+  have their own page in the ⋮ menu.
+- **A member's row** has no chevron and no Admin label: the place they are in (`memberPlace`) is
+  at the end, with a marker icon, and tapping the row opens their details, where the Admin role is.
 
 - **Tapping a member doesn't follow them.** The camera moves to them once and the sheet shows
   their details; following is the Follow button, and a drag of the map or ✕ on the pill stops it.
-- **A member's status** is one line built by `memberStatus`: the place they are in, how they move
-  and how long ago ("At Home · still · just now"). It doesn't say how far they are from this
+- **A member's status** is one line built by `memberStatus`: how they move and how long ago ("Still · just now"; the
+  member sheet puts the place first, "At Home · still · just now"). It doesn't say how far they are from this
   phone: the map already shows it. A position older than
   the sharing window ([Sharing](sharing.md)) reads like a fresh one, with its age ("Still · 42
   min ago"), and the grey dot and avatar say it is old. It doesn't say why: the server can't tell
