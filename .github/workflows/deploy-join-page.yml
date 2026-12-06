@@ -1,0 +1,31 @@
+name: Deploy join page
+
+on:
+  push:
+    branches: [main]
+    paths: ["join_page/**", ".github/workflows/deploy-join-page.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: join_page
+      - uses: actions/deploy-pages@v4
+        id: deployment

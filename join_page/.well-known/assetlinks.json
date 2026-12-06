@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.peppeosmio.lockate",
+      "sha256_cert_fingerprints": ["59:1B:6B:0D:0C:1D:40:07:C2:34:C9:26:64:EF:66:87:4C:98:D9:08:A6:E0:5C:E4:44:A7:53:7D:4A:EC:96:15"]
+    }
+  }
+]
