@@ -16,6 +16,10 @@ accept for now.
 - **Persisting the tracker's confirmed place state** in Room, so a transition pending when the
   process dies is still notified ([Places](architecture/places.md)).
 - **UnifiedPush** for phones without Google Play services, with the same encrypted payload.
+- **Link invites**, as [Invites](architecture/invites.md) describes them: designed, not built yet.
+- **Tappable invite links on `join.lockate.org`**: the page and its deploy are in `join_page/`
+  ([Invites](architecture/invites.md#tappable-links-the-join-page)). Left to do: the DNS record, the
+  custom domain in GitHub Pages, and the app side (the `autoVerify` intent filter, reading the `https` link).
 
 ## Accepted trade-offs
 

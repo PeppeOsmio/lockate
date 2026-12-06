@@ -46,7 +46,6 @@ flowchart LR
 | Backend (`backend/`) | Groups, members, places, invites, relays ciphertext, decides who is sharing, sends pushes. | Anyone's server, with PostgreSQL and Valkey |
 | Admin UI (`admin_ui/`) | An overview of the server's health and setup; lists and deletes groups and members, manages API keys. Sees only ids, counts and times. | Next to the backend |
 | Push relay (`push_relay/`) | Forwards a backend's sealed pushes to FCM with our Firebase credentials. | Us, once for every server |
-| `jpake` / `jpake-native` | EC-JPAKE (RFC 8236) for invites, Mbed TLS behind a Kotlin Multiplatform API. | Inside the app |
 
 A phone can be in groups on several servers at once; each server knows only its own groups.
 
@@ -91,12 +90,11 @@ sequenceDiagram
     participant BE as Backend
     participant J as Invitee
 
-    I->>BE: open invite (J-PAKE round 1) → nameplate
-    I-->>J: reads out "42-fog-dimly-old" (out of band)
-    J->>BE: rounds 1 and 2
-    I->>BE: round 2 + confirmation tag
-    J->>BE: confirmation tag
-    I->>BE: {groupId, groupKey, joinToken} encrypted with the J-PAKE key
+    I->>I: secret → lookupId + payload key
+    I->>BE: {groupId, groupKey, joinToken, names} encrypted with the payload key, under lookupId
+    I-->>J: lockate://join?server=…#secret (pasted in any chat, or a QR)
+    J->>BE: GET the payload by lookupId
+    J->>J: decrypt with the key derived from the secret
     J->>BE: join with the token
 ```
 
@@ -120,7 +118,7 @@ sequenceDiagram
 | [Encryption](architecture/encryption.md) | Group key, AES-GCM fields, AADs, fixed sizes, what the server learns, local storage |
 | [Groups and authentication](architecture/groups-and-auth.md) | Groups, members, admins, member tokens, client ids, API keys, retention |
 | [Administration](architecture/admin.md) | The admin API, the admin UI, what the admin sees |
-| [Invites](architecture/invites.md) | Invite codes, the J-PAKE exchange, the server mailbox |
+| [Invites](architecture/invites.md) | Invite links, the encrypted payload, opening a link, the server side |
 | [Places](architecture/places.md) | Places of a group, geofencing on the phone, place events |
 | [History](architecture/history.md) | A member's day from the saved positions: stays, moves, the map and the list; the group's day played back |
 | [Sending positions](architecture/sending.md) | Moving and still modes, the REST endpoint, Doze, rate limits, keeping the places current |
