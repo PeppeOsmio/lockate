@@ -37,6 +37,7 @@ object AGMemberMapper {
                     )
                 },
             isAGAdmin = entity.isAGAdmin,
+            invitedByMemberId = entity.invitedByMemberId,
         )
     }
 
@@ -60,6 +61,7 @@ object AGMemberMapper {
             lastActivity = (agMember.lastLocationRecord?.activity ?: UserActivity.Unknown).name,
             anonymousGroupInternalId = anonymousGroupInternalId,
             isAGAdmin = agMember.isAGAdmin,
+            invitedByMemberId = agMember.invitedByMemberId,
         )
     }
 
@@ -93,6 +95,7 @@ object AGMemberMapper {
             createdAt = encryptedAGMemberDto.createdAt,
             lastLocationRecord = lastLocation,
             isAGAdmin = encryptedAGMemberDto.isAGAdmin,
+            invitedByMemberId = encryptedAGMemberDto.invitedByMemberId,
         )
     }
 }

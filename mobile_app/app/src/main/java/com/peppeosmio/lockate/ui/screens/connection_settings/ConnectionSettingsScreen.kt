@@ -72,7 +72,7 @@ fun ConnectionSettingsScreen(
     connectionId: Long?,
     invite: NewServerInvite?,
     navigateToHome: () -> Unit,
-    navigateToJoin: (connectionId: Long, code: String) -> Unit,
+    navigateToJoin: (link: String) -> Unit,
     navigateBack: () -> Unit,
     viewModel: ConnectionSettingsViewModel = koinViewModel(),
 ) {
@@ -82,7 +82,7 @@ fun ConnectionSettingsScreen(
 
     LaunchedEffect(mode, connectionId) { viewModel.load(mode, connectionId, invite) }
     LaunchedEffect(true) {
-        viewModel.navigateToJoinEvents.collect { (id, code) -> navigateToJoin(id, code) }
+        viewModel.navigateToJoinEvents.collect { navigateToJoin(it) }
     }
     LaunchedEffect(true) {
         viewModel.navigateHomeEvents.collect { notice ->
@@ -150,7 +150,7 @@ fun ConnectionSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (mode == ServerScreenMode.FirstLaunch) FirstLaunchIntro()
-                if (state.inviteCode != null) {
+                if (state.inviteLink != null) {
                     Text(
                         "This invite is on a server you don't have yet. Add it to join.",
                         style = MaterialTheme.typography.bodyMedium,
@@ -256,9 +256,7 @@ private fun Fields(state: ConnectionSettingsState, viewModel: ConnectionSettings
         value = state.apiKey,
         onValueChange = viewModel::onApiKeyChanged,
         label = if (state.mode == ServerScreenMode.Edit) "API key" else "API key (optional)",
-        supportingText =
-            if (state.inviteCode != null && state.apiKey.isNotEmpty()) "From the invite"
-            else "Only if the server asks for one",
+        supportingText = "Only if the server asks for one",
         password = true,
         enabled = !state.isWorking,
     )
@@ -308,7 +306,7 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
             when (state.mode) {
                 ServerScreenMode.FirstLaunch -> "You can add more servers later from the menu"
                 ServerScreenMode.Add ->
-                    if (state.inviteCode != null) ""
+                    if (state.inviteLink != null) ""
                     else "It opens with no groups. Create or join one there."
                 ServerScreenMode.Edit -> removeConsequence(state.groups)
             }
@@ -337,7 +335,7 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
                 Text(
                     when {
                         state.isWorking -> "Connecting…"
-                        state.inviteCode != null -> "Connect and join"
+                        state.inviteLink != null -> "Connect and join"
                         else -> "Connect"
                     }
                 )

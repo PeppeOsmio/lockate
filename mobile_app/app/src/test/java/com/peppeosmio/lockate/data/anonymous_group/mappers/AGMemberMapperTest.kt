@@ -3,6 +3,7 @@ package com.peppeosmio.lockate.data.anonymous_group.mappers
 import com.peppeosmio.lockate.data.anonymous_group.database.AGMemberEntity
 import com.peppeosmio.lockate.data.anonymous_group.remote.EncryptedAGMemberDto
 import com.peppeosmio.lockate.data.anonymous_group.remote.EncryptedDataDto
+import com.peppeosmio.lockate.data.apiJson
 import com.peppeosmio.lockate.service.anonymous_group.PayloadCodec
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -86,5 +87,52 @@ class AGMemberMapperTest {
         assertEquals(createdAt, result.createdAt)
         assertNull(result.lastLocationRecord)
         assertEquals(true, result.isAGAdmin)
+    }
+
+    @Test
+    fun `the member who invited a member survives the dto, the domain and the entity`() = runTest {
+        val payloadCodec = mockk<PayloadCodec>()
+        coEvery { payloadCodec.decryptMemberName(any(), any(), any(), any()) } returns "Bob"
+        val dto =
+            EncryptedAGMemberDto(
+                id = "member-2",
+                encryptedName = EncryptedDataDto(cipherText = "", iv = ""),
+                createdAt = LocalDateTime(2026, 7, 12, 14, 30, 5),
+                encryptedLastLocationRecord = null,
+                isAGAdmin = false,
+                invitedByMemberId = "member-1",
+            )
+
+        val domain = AGMemberMapper.dtoToDomain(dto, payloadCodec, ByteArray(32), "group-1")
+        val entity = AGMemberMapper.domainToEntity(domain, anonymousGroupInternalId = 2L)
+
+        assertEquals("member-1", domain.invitedByMemberId)
+        assertEquals("member-1", entity.invitedByMemberId)
+        assertEquals("member-1", AGMemberMapper.entityToDomain(entity).invitedByMemberId)
+    }
+
+    @Test
+    fun `a member who didn't join through a link has no inviter`() = runTest {
+        val payloadCodec = mockk<PayloadCodec>()
+        coEvery { payloadCodec.decryptMemberName(any(), any(), any(), any()) } returns "Anna"
+        val dto =
+            apiJson.decodeFromString<EncryptedAGMemberDto>(
+                """{"id":"member-1","encryptedName":{"cipherText":"","iv":""},"createdAt":"2026-07-12T14:30:05","encryptedLastLocationRecord":null,"isAGAdmin":true}"""
+            )
+
+        val domain = AGMemberMapper.dtoToDomain(dto, payloadCodec, ByteArray(32), "group-1")
+
+        assertNull(dto.invitedByMemberId)
+        assertNull(domain.invitedByMemberId)
+    }
+
+    @Test
+    fun `the dto reads the inviter the server sends`() {
+        val dto =
+            apiJson.decodeFromString<EncryptedAGMemberDto>(
+                """{"id":"member-2","encryptedName":{"cipherText":"","iv":""},"createdAt":"2026-07-12T14:30:05","encryptedLastLocationRecord":null,"isAGAdmin":false,"invitedByMemberId":"member-1"}"""
+            )
+
+        assertEquals("member-1", dto.invitedByMemberId)
     }
 }

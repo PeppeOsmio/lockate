@@ -99,7 +99,7 @@ fun MapScreen(
     onMemberShown: () -> Unit,
     navigateToConnectionSettings: (route: ConnectionSettingsRoute) -> Unit,
     navigateToCreateAG: (connectionSettingsId: Long) -> Unit,
-    navigateToJoinAG: (connectionSettingsId: Long) -> Unit,
+    navigateToJoinAG: () -> Unit,
     navigateToInvite: (anonymousGroupInternalId: Long) -> Unit,
     navigateToPlaces: (anonymousGroupInternalId: Long) -> Unit,
     navigateToHistory: (anonymousGroupInternalId: Long, memberId: String) -> Unit,
@@ -380,7 +380,7 @@ fun MapScreen(
         val sheetActions =
             MapSheetActions(
                 onCreateGroup = { connectionId?.let(navigateToCreateAG) },
-                onJoinGroup = { connectionId?.let(navigateToJoinAG) },
+                onJoinGroup = navigateToJoinAG,
                 onRemoveGroup = viewModel::removeLocalGroup,
                 onInvite = { selectedGroup?.let { navigateToInvite(it.internalId) } },
                 onOpenPlaces = { selectedGroup?.let { navigateToPlaces(it.internalId) } },
@@ -522,7 +522,7 @@ fun MapScreen(
                             },
                             onJoinGroup = {
                                 viewModel.closeGroupPicker()
-                                connectionId?.let(navigateToJoinAG)
+                                navigateToJoinAG()
                             },
                             groupMenu = { dismiss ->
                                 selectedGroup?.let { group ->

@@ -39,8 +39,8 @@ class ConnectionSettingsViewModel(
     private val _navigateHomeEvents = Channel<String?>(Channel.BUFFERED)
     val navigateHomeEvents = _navigateHomeEvents.receiveAsFlow()
 
-    // after adding the server of an invite's QR code: the join goes on, on that server
-    private val _navigateToJoinEvents = Channel<Pair<Long, String>>(Channel.BUFFERED)
+    // after adding the server of an invite link: the join goes on with that link
+    private val _navigateToJoinEvents = Channel<String>(Channel.BUFFERED)
     val navigateToJoinEvents = _navigateToJoinEvents.receiveAsFlow()
 
     // after saving or removing the server being edited
@@ -60,8 +60,7 @@ class ConnectionSettingsViewModel(
                 it.copy(
                     url = from.server,
                     name = ServerUrl.host(from.server).orEmpty(),
-                    apiKey = from.apiKey.orEmpty(),
-                    inviteCode = from.code,
+                    inviteLink = from.link,
                 )
             }
         }
@@ -152,7 +151,7 @@ class ConnectionSettingsViewModel(
                 } else {
                     val saved = connectionService.saveConnectionSettings(connection)
                     connectionService.saveSelectedConnectionSettingsId(saved.id!!)
-                    current.inviteCode?.let { _navigateToJoinEvents.trySend(saved.id to it) }
+                    current.inviteLink?.let { _navigateToJoinEvents.trySend(it) }
                         ?: _navigateHomeEvents.trySend(null)
                 }
             } catch (e: ServerAlreadyAddedException) {
@@ -162,7 +161,7 @@ class ConnectionSettingsViewModel(
                     )
                 } else {
                     connectionService.saveSelectedConnectionSettingsId(e.connectionId)
-                    current.inviteCode?.let { _navigateToJoinEvents.trySend(e.connectionId to it) }
+                    current.inviteLink?.let { _navigateToJoinEvents.trySend(it) }
                         ?: _navigateHomeEvents.trySend("Already added")
                 }
             } catch (e: CancellationException) {

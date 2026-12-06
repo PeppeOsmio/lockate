@@ -37,4 +37,5 @@ data class AGMemberEntity(
     @ColumnInfo(defaultValue = "Unknown") val lastActivity: String,
     val isAGAdmin: Boolean,
     val anonymousGroupInternalId: Long,
-) {}
+    val invitedByMemberId: String? = null,
+)

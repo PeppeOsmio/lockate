@@ -139,6 +139,7 @@ fun MemberBody(
     isMe: Boolean,
     isMuted: Boolean,
     canMakeAdmin: Boolean,
+    joinedThrough: String?,
     now: Instant,
     actions: MapSheetActions,
     modifier: Modifier = Modifier,
@@ -186,7 +187,11 @@ fun MemberBody(
             },
             headlineContent = { Text(if (member.isAGAdmin) "Admin" else "Member") },
             supportingContent = {
-                Text("Joined " + friendlyDay(member.createdAt, now))
+                Text(
+                    "Joined " +
+                        friendlyDay(member.createdAt, now) +
+                        (joinedThrough?.let { " through $it" } ?: "")
+                )
             },
             trailingContent =
                 if (canMakeAdmin) {

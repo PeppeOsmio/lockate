@@ -5,7 +5,7 @@ all: format format-check lint test
 ci: format-check lint test
 
 test:
-	./gradlew testProdDebugUnitTest :jpake:jvmTest
+	./gradlew testProdDebugUnitTest
 
 format:
 	./gradlew spotlessApply

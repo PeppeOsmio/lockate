@@ -10,4 +10,6 @@ data class AGMember(
     val createdAt: LocalDateTime,
     val lastLocationRecord: LocationRecord?,
     val isAGAdmin: Boolean,
+    /** The member whose invite link this one joined with, if it joined through a link */
+    val invitedByMemberId: String? = null,
 )

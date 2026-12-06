@@ -13,7 +13,6 @@ maplibreNativeFfi = "0.202610.0"
 coreKtx = "1.19.1"
 junit = "4.13.2"
 kotlinxCoroutines = "1.11.0"
-jna = "5.17.0"
 mockk = "1.14.11"
 kotlinxDatetime = "0.8.0"
 kotlinxSerializationJson = "1.11.0"
@@ -44,7 +43,6 @@ insert-koin-koin-android = { module = "io.insert-koin:koin-android" }
 io-ktor-ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktorIo" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
-jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktorIo" }
