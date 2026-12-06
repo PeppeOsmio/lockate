@@ -20,13 +20,10 @@ import com.peppeosmio.lockate.common.dto.ErrorResponseDto;
 import com.peppeosmio.lockate.invite.InviteController;
 import com.peppeosmio.lockate.invite.InviteRecord;
 import com.peppeosmio.lockate.invite.SecuredInviteController;
-import com.peppeosmio.lockate.invite.dto.InviteClaimDto;
-import com.peppeosmio.lockate.invite.dto.InviteCreateReqDto;
-import com.peppeosmio.lockate.invite.dto.InviteCreateResDto;
-import com.peppeosmio.lockate.invite.dto.InviteeMessageDto;
-import com.peppeosmio.lockate.invite.dto.InviteeProgressDto;
-import com.peppeosmio.lockate.invite.dto.InviterFinalDto;
-import com.peppeosmio.lockate.invite.dto.InviterMessageDto;
+import com.peppeosmio.lockate.invite.dto.LinkInviteCreateReqDto;
+import com.peppeosmio.lockate.invite.dto.LinkInviteDto;
+import com.peppeosmio.lockate.invite.dto.LinkInviteLookupDto;
+import com.peppeosmio.lockate.invite.dto.LinkInvitesDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.annotation.ReflectiveRuntimeHintsRegistrar;
@@ -113,13 +110,13 @@ class NativeReflectionTest {
     register(SecuredAGController.class);
 
     var reflection = RuntimeHintsPredicates.reflection();
-    assertThat(reflection.onMethodInvocation(InviteCreateReqDto.class, "round1")).accepts(hints);
-    assertThat(reflection.onMethodInvocation(InviteCreateResDto.class, "joinToken")).accepts(hints);
-    assertThat(reflection.onMethodInvocation(InviteeMessageDto.class, "round2")).accepts(hints);
-    assertThat(reflection.onMethodInvocation(InviteClaimDto.class, "claimToken")).accepts(hints);
-    assertThat(reflection.onMethodInvocation(InviterMessageDto.class, "payload")).accepts(hints);
-    assertThat(reflection.onMethodInvocation(InviteeProgressDto.class, "tb")).accepts(hints);
-    assertThat(reflection.onMethodInvocation(InviterFinalDto.class, "payload")).accepts(hints);
+    assertThat(reflection.onMethodInvocation(LinkInviteCreateReqDto.class, "joinToken"))
+        .accepts(hints);
+    assertThat(reflection.onMethodInvocation(LinkInviteDto.class, "inviterMemberId"))
+        .accepts(hints);
+    assertThat(reflection.onMethodInvocation(LinkInvitesDto.class, "invites")).accepts(hints);
+    assertThat(reflection.onMethodInvocation(LinkInviteLookupDto.class, "anonymousGroupId"))
+        .accepts(hints);
     assertThat(reflection.onMethodInvocation(AGJoinReqDto.class, "joinToken")).accepts(hints);
     assertThat(reflection.onMethodInvocation(AGJoinResDto.class, "members")).accepts(hints);
     assertThat(reflection.onMethodInvocation(AGPostLocationReqDto.class, "placeEvents"))

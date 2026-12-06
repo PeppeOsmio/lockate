@@ -48,6 +48,10 @@ public class AGMemberEntity {
   @Column(name = "is_admin", nullable = false)
   private boolean isAGAdmin;
 
+  // The member whose link invite this one joined with: see docs/architecture/groups-and-auth.md
+  @Column(name = "invited_by_member_id")
+  private UUID invitedByMemberId;
+
   @ManyToOne(optional = false, fetch = FetchType.LAZY)
   @JoinColumn(name = "anonymous_group_id", nullable = false)
   @OnDelete(action = OnDeleteAction.CASCADE)

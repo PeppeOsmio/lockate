@@ -90,6 +90,51 @@ class ApiKeyAuthFilterTest {
   }
 
   @Test
+  void doFilterInternal_getLinkInvite_needsNoApiKey() throws Exception {
+    request.setMethod("GET");
+    request.setRequestURI("/api/v1/link-invites/" + "A".repeat(43));
+
+    filter.doFilterInternal(request, response, filterChain);
+
+    verify(filterChain).doFilter(request, response);
+    verify(apiKeyService, never()).verifyApiKey(any());
+  }
+
+  @Test
+  void doFilterInternal_linkInviteOtherThanAGet_needsTheApiKey() throws Exception {
+    request.setMethod("DELETE");
+    request.setRequestURI("/api/v1/link-invites/" + "A".repeat(43));
+
+    filter.doFilterInternal(request, response, filterChain);
+
+    assertThat(response.getStatus()).isEqualTo(401);
+    assertThat(response.getContentAsString()).contains("missing_api_key");
+    verify(filterChain, never()).doFilter(any(), any());
+  }
+
+  @Test
+  void doFilterInternal_groupLinkInvites_needTheApiKey() throws Exception {
+    request.setMethod("GET");
+    request.setRequestURI("/api/v1/anonymous-groups/" + UUID.randomUUID() + "/link-invites");
+
+    filter.doFilterInternal(request, response, filterChain);
+
+    assertThat(response.getStatus()).isEqualTo(401);
+    verify(filterChain, never()).doFilter(any(), any());
+  }
+
+  @Test
+  void doFilterInternal_linkInvitesBelowTheLookupId_needTheApiKey() throws Exception {
+    request.setMethod("GET");
+    request.setRequestURI("/api/v1/link-invites/" + "A".repeat(43) + "/more");
+
+    filter.doFilterInternal(request, response, filterChain);
+
+    assertThat(response.getStatus()).isEqualTo(401);
+    verify(filterChain, never()).doFilter(any(), any());
+  }
+
+  @Test
   void doFilterInternal_validKey_callsFilterChain() throws Exception {
     var header = UUID.randomUUID() + ":somesecret";
     request.setRequestURI("/api/v1/anonymous-groups");

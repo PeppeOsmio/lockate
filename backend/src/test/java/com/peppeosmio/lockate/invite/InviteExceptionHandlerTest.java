@@ -2,10 +2,8 @@ package com.peppeosmio.lockate.invite;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.peppeosmio.lockate.invite.exceptions.InvalidClaimTokenException;
 import com.peppeosmio.lockate.invite.exceptions.InvalidInviteMessageException;
 import com.peppeosmio.lockate.invite.exceptions.InvalidJoinTokenException;
-import com.peppeosmio.lockate.invite.exceptions.InviteAlreadyClaimedException;
 import com.peppeosmio.lockate.invite.exceptions.InviteConflictException;
 import com.peppeosmio.lockate.invite.exceptions.InviteNotFoundException;
 import com.peppeosmio.lockate.invite.exceptions.TooManyRequestsException;
@@ -25,14 +23,6 @@ class InviteExceptionHandlerTest {
   }
 
   @Test
-  void handleInviteAlreadyClaimed_returns409() {
-    var response = handler.handleInviteAlreadyClaimed(new InviteAlreadyClaimedException());
-
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-    assertThat(response.getBody().error()).isEqualTo("invite_already_claimed");
-  }
-
-  @Test
   void handleInviteConflict_returns409() {
     var response = handler.handleInviteConflict(new InviteConflictException());
 
@@ -46,14 +36,6 @@ class InviteExceptionHandlerTest {
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     assertThat(response.getBody().error()).isEqualTo("invalid_join_token");
-  }
-
-  @Test
-  void handleInvalidClaimToken_returns401() {
-    var response = handler.handleInvalidClaimToken(new InvalidClaimTokenException());
-
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-    assertThat(response.getBody().error()).isEqualTo("invalid_claim_token");
   }
 
   @Test

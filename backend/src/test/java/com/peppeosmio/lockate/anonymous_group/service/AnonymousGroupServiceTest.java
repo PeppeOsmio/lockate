@@ -295,6 +295,20 @@ class AnonymousGroupServiceTest {
   }
 
   @Test
+  void joinWithInvite_recordsTheMemberWhoMadeTheInvite() throws Exception {
+    var inviterId = UUID.randomUUID();
+    when(anonymousGroupRepository.findById(groupId)).thenReturn(Optional.of(groupEntity));
+    when(inviteService.consumeJoinToken(groupId, "token")).thenReturn(inviterId);
+    when(agMemberRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    service.joinWithInvite(groupId, joinReq("token"));
+
+    var memberCaptor = ArgumentCaptor.forClass(AGMemberEntity.class);
+    verify(agMemberRepository).save(memberCaptor.capture());
+    assertThat(memberCaptor.getValue().getInvitedByMemberId()).isEqualTo(inviterId);
+  }
+
+  @Test
   void joinWithInvite_memberIdTaken_throwsConflictWithoutConsumingTheToken() throws Exception {
     var memberId = UUID.randomUUID();
     when(anonymousGroupRepository.findById(groupId)).thenReturn(Optional.of(groupEntity));
@@ -411,7 +425,8 @@ class AnonymousGroupServiceTest {
             new com.peppeosmio.lockate.common.dto.EncryptedDataDto("cipher", "iv"),
             groupEntity.getCreatedAt(),
             false,
-            Optional.empty());
+            Optional.empty(),
+            null);
     when(agMemberMapper.toDto(member)).thenReturn(expectedDto);
     var authentication = new AGMemberAuthentication(UUID.randomUUID());
 
@@ -702,7 +717,7 @@ class AnonymousGroupServiceTest {
     var place = placeEntity(UUID.randomUUID(), groupEntity, LocalDateTime.now(ZoneOffset.UTC));
     var memberDto =
         new AGMemberDto(
-            UUID.randomUUID(), encryptedData(), null, false, Optional.of(locationRecord()));
+            UUID.randomUUID(), encryptedData(), null, false, Optional.of(locationRecord()), null);
     var member = newMember(memberDto.id(), "t".getBytes(), false, groupEntity);
     when(anonymousGroupRepository.findById(groupId)).thenReturn(Optional.of(groupEntity));
     when(agMemberRepository.findMembersWithLastLocation(groupId)).thenReturn(List.of(member));
@@ -721,7 +736,7 @@ class AnonymousGroupServiceTest {
   void getSnapshot_aLastLocationNewerThanTheSavedOne_replacesIt() throws Exception {
     var saved =
         new AGMemberDto(
-            UUID.randomUUID(), encryptedData(), null, false, Optional.of(locationRecord()));
+            UUID.randomUUID(), encryptedData(), null, false, Optional.of(locationRecord()), null);
     var member = newMember(saved.id(), "t".getBytes(), false, groupEntity);
     var newer =
         new LocationRecordDto(encryptedData(), encryptedData(), LocalDateTime.now(ZoneOffset.UTC));

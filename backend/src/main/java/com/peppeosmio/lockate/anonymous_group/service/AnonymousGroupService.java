@@ -199,13 +199,15 @@ public class AnonymousGroupService {
       UUID memberId,
       EncryptedString encryptedName,
       boolean isAGAdmin,
+      UUID invitedByMemberId,
       AnonymousGroupEntity anonymousGroupEntity) {
     var secureRandom = new SecureRandom();
     var token = new byte[32];
     secureRandom.nextBytes(token);
-    var agMemberEntity =
-        agMemberRepository.save(
-            new AGMemberEntity(memberId, encryptedName, token, isAGAdmin, anonymousGroupEntity));
+    var newMember =
+        new AGMemberEntity(memberId, encryptedName, token, isAGAdmin, anonymousGroupEntity);
+    newMember.setInvitedByMemberId(invitedByMemberId);
+    var agMemberEntity = agMemberRepository.save(newMember);
     var encoder = Base64.getEncoder();
     return new AGMemberWithTokenDto(
         agMemberMapper.toDto(agMemberEntity), encoder.encodeToString(token));
@@ -260,7 +262,8 @@ public class AnonymousGroupService {
                         member.encryptedName(),
                         member.createdAt(),
                         member.isAGAdmin(),
-                        Optional.of(lastLocations.get(member.id())))
+                        Optional.of(lastLocations.get(member.id())),
+                        member.invitedByMemberId())
                     : member)
         .toList();
   }
@@ -294,7 +297,7 @@ public class AnonymousGroupService {
     requireFreeMemberId(dto.memberId());
     var agEntity =
         anonymousGroupRepository.save(new AnonymousGroupEntity(dto.groupId(), groupName));
-    var agMemberWithTokenDto = createMember(dto.memberId(), memberName, true, agEntity);
+    var agMemberWithTokenDto = createMember(dto.memberId(), memberName, true, null, agEntity);
     return new AGCreateResDto(anonymousGroupMapper.toDto(agEntity), agMemberWithTokenDto);
   }
 
@@ -314,8 +317,9 @@ public class AnonymousGroupService {
             .findById(anonymousGroupId)
             .orElseThrow(() -> new AGNotFoundException(anonymousGroupId));
     requireFreeMemberId(dto.memberId());
-    inviteService.consumeJoinToken(anonymousGroupId, dto.joinToken());
-    var agMemberWithTokenDto = createMember(dto.memberId(), memberName, false, agEntity);
+    var inviterMemberId = inviteService.consumeJoinToken(anonymousGroupId, dto.joinToken());
+    var agMemberWithTokenDto =
+        createMember(dto.memberId(), memberName, false, inviterMemberId, agEntity);
     var snapshot = snapshotOf(agEntity);
     publishFrame(anonymousGroupId, AGFrameDto.memberJoined(agMemberWithTokenDto.member()));
     return new AGJoinResDto(

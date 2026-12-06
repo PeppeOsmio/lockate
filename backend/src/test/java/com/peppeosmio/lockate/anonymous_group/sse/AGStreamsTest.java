@@ -126,7 +126,8 @@ class AGStreamsTest {
             blob("n"),
             LocalDateTime.now(),
             false,
-            Optional.of(new LocationRecordDto(blob("c"), blob("a"), LocalDateTime.now())));
+            Optional.of(new LocationRecordDto(blob("c"), blob("a"), LocalDateTime.now())),
+            null);
     var snapshot = AGFrameDto.snapshot(List.of(member), List.of());
 
     var emitter = open(snapshot);

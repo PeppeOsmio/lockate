@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.task.SimpleAsyncTaskExecutor;
@@ -118,6 +119,21 @@ public class RedisService {
       redisTemplate.expire(key, window);
     }
     return count == null ? 0 : count;
+  }
+
+  /** Adds to the set and makes it expire ttl from now, so it outlives every member added so far */
+  public void addToSet(String key, String value, Duration ttl) {
+    redisTemplate.opsForSet().add(key, value);
+    redisTemplate.expire(key, ttl);
+  }
+
+  public void removeFromSet(String key, String value) {
+    redisTemplate.opsForSet().remove(key, value);
+  }
+
+  public Set<String> getSet(String key) {
+    var members = redisTemplate.opsForSet().members(key);
+    return members == null ? Set.of() : members;
   }
 
   public void publish(String channel, String message) {
