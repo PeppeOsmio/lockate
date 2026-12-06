@@ -5,7 +5,7 @@ Share your location with the people you choose, and nobody else. Not even the se
 <p>
   <img src="docs/screenshots/map.png" width="200" alt="Live map showing two group members near the Pantheon in Rome">
   <img src="docs/screenshots/members.png" width="200" alt="Group members with when each was last seen">
-  <img src="docs/screenshots/invite.png" width="200" alt="Invite screen showing a code like 6075-fog-dimly-old">
+  <img src="docs/screenshots/invite.png" width="200" alt="Invite screen with the invite link and its QR code">
   <img src="docs/screenshots/groups.png" width="200" alt="Group switcher with Create and Join buttons and three groups">
 </p>
 
@@ -19,8 +19,8 @@ Share your location with the people you choose, and nobody else. Not even the se
 ## How it works
 
 1. **Create a group.** Just pick a name.
-2. **Invite people.** Tap **Invite** and read out the code that appears, like `7-guitar-ocean-lamp`. Any member can invite.
-3. **They join.** Each person taps **Join**, enters the code and chooses the name the others will see.
+2. **Invite people.** Tap **Invite**, create a link and send it to them in any chat, or let them scan its QR code. Any member can invite.
+3. **They join.** Each person taps the link, confirms and chooses the name the others will see.
 4. **Everyone appears on a live map.** Tap a person to see their name and when they were last seen.
 
 There is no sign-up. No email, no phone number, no account.
@@ -31,7 +31,7 @@ Most location apps send your position to a company's server, which can read it. 
 
 Before anything leaves your phone, your location, your name and the group's name are locked with a random key that only the group's phones have. The server in the middle is like a mail carrier handling sealed envelopes: it delivers them to the right people but cannot open them.
 
-Inviting someone hands them that key without the server ever seeing it. The two phones use the invite code to agree on a secret lock of their own, and the key travels inside it. If someone else tries the code, or it's typed wrong, the inviter's phone notices and nothing is sent. Each code works once and expires after 10 minutes.
+Inviting someone hands them that key without the server ever seeing it. The invite link carries a long random secret: the server keeps only the group key locked with it, and only a phone that has the link can unlock it. Each link works once, expires after the time you chose, and can be revoked until it's used.
 
 What the server can tell is when your phone sends: every few seconds while you move, every 10 minutes while you stand still. So it can guess whether you are moving, but never where you are.
 
@@ -39,7 +39,7 @@ What the server can tell is when your phone sends: every few seconds while you m
 
 - It runs on Android only for now.
 - If every member leaves or uninstalls the app, the group can't be recovered. Nobody else has its key.
-- Whoever enters an invite code first gets in. Read it out only to the person you're inviting.
+- Whoever uses an invite link first gets in. Send it only to the person you're inviting.
 - It needs a Lockate server to connect through. That is usually one run by someone you know, or by you. See [self-hosting](#self-hosting) if that's you.
 
 ## Getting started
@@ -47,7 +47,7 @@ What the server can tell is when your phone sends: every few seconds while you m
 1. Download the latest APK from the [Releases page](../../releases). Pick `arm64-v8a` for most phones, `armeabi-v7a` for older 32-bit phones, or `universal` if you're not sure (it's larger but works everywhere). `x86_64` is for emulators.
 2. Open it on your phone. Android will ask you to allow installing apps from outside the Play Store. Allow it for this install.
 3. Open Lockate and enter the server address. If whoever runs the server gave you an access key, enter that too.
-4. Create a group, or join one with an invite code from one of its members.
+4. Create a group, or join one with an invite link from one of its members.
 5. When the app asks for location access, choose **Allow all the time**. Without it, sharing stops when your screen turns off.
 
 ## Questions
@@ -74,7 +74,7 @@ Yes. Lockate is open source under the MIT license.
 ## Under the hood
 
 - Group names, member names and coordinates are encrypted client-side with AES-256-GCM, with a random group key that never leaves the members' devices.
-- Invites use EC-JPAKE ([RFC 8236](https://www.rfc-editor.org/rfc/rfc8236)) keyed by the words of the invite code, from [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) (Apache-2.0), called from Kotlin through `mobile_app/jpake`, a generic Kotlin Multiplatform J-PAKE module with RFC 8236 key confirmation. The server relays the messages through a short-lived Redis mailbox. Both phones confirm they derived the same key before the inviter sends the group key and a single-use join token, encrypted with a key derived from the shared secret.
+- Invites are links carrying a 256-bit secret in their fragment, so no server sees it. HKDF turns the secret into a lookup id, under which the server keeps the invite in Redis, and a key that encrypts the group key and a single-use join token. Tapped links open the app through a verified Android App Link on `join.lockate.org`, a static page on GitHub Pages.
 - Members authenticate with a random 32-byte token that the server stores as a SHA-256 hash.
 - Phones post their encrypted position over REST: every ~2 s while moving, every 10 minutes while still. Arrivals and departures at places (places like home or school) are computed on the phone and sent encrypted with the position. The group on screen streams over SSE; everything else arrives as an end-to-end encrypted push, through a small relay that holds our Firebase credentials.
 

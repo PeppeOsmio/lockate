@@ -46,6 +46,7 @@ flowchart LR
 | Backend (`backend/`) | Groups, members, places, invites, relays ciphertext, decides who is sharing, sends pushes. | Anyone's server, with PostgreSQL and Valkey |
 | Admin UI (`admin_ui/`) | An overview of the server's health and setup; lists and deletes groups and members, manages API keys. Sees only ids, counts and times. | Next to the backend |
 | Push relay (`push_relay/`) | Forwards a backend's sealed pushes to FCM with our Firebase credentials. | Us, once for every server |
+| Join page (`join_page/`) | Proves to Android that invite links on `join.lockate.org` belong to the app, and tells phones without it to install it. Sees nothing of the link. | GitHub Pages, at `join.lockate.org` |
 
 A phone can be in groups on several servers at once; each server knows only its own groups.
 
@@ -92,7 +93,7 @@ sequenceDiagram
 
     I->>I: secret → lookupId + payload key
     I->>BE: {groupId, groupKey, joinToken, names} encrypted with the payload key, under lookupId
-    I-->>J: lockate://join?server=…#secret (pasted in any chat, or a QR)
+    I-->>J: https://join.lockate.org/#server=…&s=secret (any chat, or a QR)
     J->>BE: GET the payload by lookupId
     J->>J: decrypt with the key derived from the secret
     J->>BE: join with the token

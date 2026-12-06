@@ -13,7 +13,7 @@ The design lives in `docs/`, and it is the only place it is written down: `docs/
 | Anything encrypted (fields, AADs, sizes, keys on the phone) | `docs/architecture/encryption.md` |
 | Groups, members, member tokens, API keys, retention | `docs/architecture/groups-and-auth.md` |
 | The admin API or `admin_ui/` | `docs/architecture/admin.md` |
-| Invites, invite links | `docs/architecture/invites.md` |
+| Invites, invite links, `join_page/` | `docs/architecture/invites.md` |
 | Places, geofencing, place events, notifications | `docs/architecture/places.md` |
 | Sending positions: still/moving, wake locks, Doze, the locations endpoint | `docs/architecture/sending.md` |
 | Location history: the history endpoint, stays and moves, the history screens | `docs/architecture/history.md` |
@@ -39,7 +39,7 @@ The design lives in `docs/`, and it is the only place it is written down: `docs/
 | Module | What | Commands |
 |---|---|---|
 | `backend/` | Spring Boot API, PostgreSQL and Valkey (called Redis in the code) | `backend/CLAUDE.md` |
-| `mobile_app/` | Android app, plus the `jpake` / `jpake-native` J-PAKE library | `mobile_app/CLAUDE.md` |
+| `mobile_app/` | Android app | `mobile_app/CLAUDE.md` |
 | `admin_ui/` | React admin UI, served next to the backend | `admin_ui/CLAUDE.md` |
 | `push_relay/` | Quarkus native app that forwards sealed pushes to FCM | `push_relay/CLAUDE.md` |
 

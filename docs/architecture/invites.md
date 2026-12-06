@@ -3,10 +3,8 @@
 [← Architecture](../architecture.md)
 
 An invite moves the group key from a member's phone to a new one, through a server that must not
-learn it. It is a link holding a secret: whoever pastes it into Lockate or scans its QR gets in, at
-any time within its lifetime, whether or not the inviter's phone is online.
-
-Status: designed, not built yet ([Roadmap](../roadmap.md)).
+learn it. It is a link holding a secret: whoever taps it, pastes it into Lockate or scans its QR
+gets in, at any time within its lifetime, whether or not the inviter's phone is online.
 
 ## Why a link
 
@@ -15,7 +13,7 @@ encrypted payload is enough: no password-authenticated exchange, no round trips 
 phones, and the inviter's phone can be off by the time the invitee uses the link. The price is
 that the link is the key to the group: its safety is the safety of the channel it is sent through,
 and the invite screen says so. Shown as a QR in person, it is as safe as the people in the room.
-At about 43 characters it is meant to be copied, pasted or scanned, not read out or typed.
+It is meant to be tapped, pasted or scanned, not read out or typed.
 
 **Why not a public-key directory** (Olm/X3DH, as in Matrix). The server would hand out the
 members' public keys, so it could hand out its own and read the group key, unless members verify
@@ -25,17 +23,18 @@ in each group ([Groups and authentication](groups-and-auth.md)).
 
 ## The link
 
-`lockate://join?server=<server address>#<secret>`
+`https://join.lockate.org/#server=<server address>&s=<secret>`
 
 **The secret** is 32 random bytes the inviter's phone draws for this invite, written in base64url
 (letters, digits, `-` and `_`, so it fits in a link): about 43 characters. It is the only thing
 that matters in the link: whoever has it can join, nobody can guess it. The server address tells
 the invitee's phone which server the group is on.
 
-**It points at the app, not at a website.** `lockate://` is the app's own scheme, so no website is
-involved and nothing loads when the link is used: the app reads it from the clipboard or from the
-QR. The secret sits after the `#` (the fragment), the part of a link that is never sent to a server
-even when the link ends up in a browser.
+**Everything after the `#`.** The part of a link after `#` (the fragment) stays on the device that
+opens it: browsers and apps never send it to a server, and neither does a chat app fetching the link
+to show a preview. Both values sit there, so `join.lockate.org` learns neither the secret nor which
+server the group is on. The app reads the link by itself, so the same link works tapped, pasted or
+scanned.
 
 **Two values from one secret.** The invitee's phone has to ask the server for the invite, and then
 decrypt it. It can't use the secret for both: to ask, it would have to send the secret, and then
@@ -87,7 +86,7 @@ sequenceDiagram
 
     I->>I: secret, join token, encrypted payload
     I->>S: POST /anonymous-groups/{id}/link-invites (lookupId, payload, lifetime)
-    I-->>J: the link, pasted in any chat or shown as a QR
+    I-->>J: the link, through any chat or as a QR
     J->>S: GET /link-invites/{lookupId} → payload
     J->>J: decrypt {groupId, groupKey, joinToken, names}, confirm
     J->>S: POST /anonymous-groups/{id}/members/join (join token)
@@ -96,7 +95,7 @@ sequenceDiagram
 1. The inviter's phone draws the secret and the join token, encrypts the payload and calls
    🔒 `POST /anonymous-groups/{id}/link-invites` with `lookupId`, the payload, its IV and the
    lifetime: 1 hour, 24 hours (the default) or 7 days. It shares the link and is done.
-2. The invitee pastes the link into Lockate or scans its QR, and the phone calls
+2. The invitee taps the link, pastes it into Lockate or scans its QR, and the phone calls
    `GET /link-invites/{lookupId}`: the payload, or 404 when it doesn't exist, has expired, was used
    or was revoked. The phone decrypts it and asks for confirmation.
 3. The invitee calls `POST /anonymous-groups/{id}/members/join` with the join token. The token
@@ -106,46 +105,47 @@ sequenceDiagram
    (🔒 `DELETE /anonymous-groups/{id}/link-invites/{lookupId}`). The secret isn't kept on the
    phone, so a link can't be shown again: to share again, make a new one.
 
-A link lets one person in. The `GET` doesn't use it up, so pasting it twice does no harm; only the
+A link lets one person in. The `GET` doesn't use it up, so opening it twice does no harm; only the
 join does.
 
-## Sharing the link
+## Opening the link
 
-- **In a chat**: Share sends a short message with the link ("Join my group on Lockate:
-  lockate://join?…"). Chat apps make only `http(s)` links tappable, so the invitee long-presses the
-  message, copies it and taps Paste in Lockate. The app finds the link inside whatever text was
-  copied.
-- **In person**: the QR holds the same link, scanned with Scan QR code in the app.
+- **Tapped in a chat**: the link opens Lockate directly, on the confirmation.
+- **Scanned in person**: the QR holds the same link, scanned with Scan QR code in the app, or with
+  the phone's camera, which then opens Lockate the same way.
+- **Pasted**: Paste link in Lockate takes the link, or a whole copied message with the link in it.
+- **On a phone without Lockate**, the link opens a page saying to install it and open the link
+  again.
 
 **Choosing the server**: a server already saved (matched by its normalized address) becomes the one
 in use, with its own API key; one not saved yet opens Add server with the address filled in, and
 the join goes on once it is added.
 
-**Why not an `https` page on the server.** A page at `https://<server>/join#<secret>` would make
-the link tappable, but to hand the secret to the app the page needs a script that reads the
-fragment, and the server writes that script: a hostile server could serve one that sends the secret
-back, and read the group key. The app never runs code that comes from the server, and invites keep
-it that way.
+### join.lockate.org
 
-### Tappable links: the join page
-
-`join.lockate.org` is the project's own domain for invites, served as static files by GitHub Pages
-(`join_page/`, deployed by `.github/workflows/deploy-join-page.yml`). A tappable link is
-`https://join.lockate.org/#server=<server address>&s=<secret>`; both values sit in the fragment, so
-not even this domain learns which server a group is on, let alone the secret.
+`join.lockate.org` is the project's own domain for invites, a static site on GitHub Pages:
+`join_page/`, published by `.github/workflows/deploy-join-page.yml` whenever it changes on `main`.
 
 - **The app declares the host** with a verified Android App Link (`autoVerify`), and the domain
   proves it back with `/.well-known/assetlinks.json`: the app's package name and the SHA-256
-  fingerprint of its release signing certificate (the staging flavor needs its own entry). Tapping
-  the link in a chat then opens Lockate directly and no page loads.
-- **Phones without the app** get `index.html`: a static page with no script and no external
+  fingerprint of its release signing certificate. Android checks it when the app is installed, and
+  from then on a tapped link opens Lockate directly and no page loads.
+- **`index.html` is for phones without the app**: a static page with no script and no external
   resource, saying to install Lockate and open the link again, and where to paste the address if the
   app is already there. Whoever publishes the page is whoever publishes the app, so it adds nobody
   to trust, and without a script it can't read the fragment.
-- **If the domain is lost**, `lockate://` links and the QR keep working, since the app reads the
-  secret by itself: only the one-tap opening is gone.
-- **Why a subdomain of its own.** A script added to the commercial site (analytics, a banner) could
-  read the fragment of a link opened there. Invites live on a host that serves nothing else.
+- **The app doesn't need the domain to join.** It reads the secret from the link itself, so pasting
+  and scanning keep working even if the domain is down: only the one-tap opening depends on it.
+- **A subdomain of its own.** A script added to a commercial site (analytics, a banner) could read
+  the fragment of a link opened there. Invites live on a host that serves nothing else.
+- **`.well-known` must be published.** It starts with a dot, and `actions/upload-pages-artifact`
+  from v4 on leaves such folders out unless `include-hidden-files: true` is set.
+
+**Why not a page on each Lockate server.** A page at `https://<server>/join#<secret>` would make the
+link tappable without a project domain, but to hand the secret to the app the page needs a script
+that reads the fragment, and the server writes that script: a hostile server could serve one that
+sends the secret back, and read the group key. The app never runs code that comes from the server,
+and invites keep it that way.
 
 ## Screens
 
