@@ -27,14 +27,6 @@ make all
 
 Releases are published by the `release` job of `.github/workflows/release-mobile.yml` when a `mobile-v*` tag is pushed (e.g. `mobile-v1.4.3`).
 
-The EC-JPAKE native library (`jpake-native`, built from the Mbed TLS submodule in `third_party/mbedtls`) needs, once:
-
-```bash
-git submodule update --init --recursive
-```
-
-Android builds need the NDK and CMake 3.22.1 (Gradle installs them when the SDK licenses are accepted). `:jpake:jvmTest` and the app unit tests build the same C code for the host (`:jpake:buildJpakeHost`) with the system `cmake` and a C compiler.
-
 Always run these from `mobile_app/` (the Gradle wrapper lives here).
 
 Two flavors, `prod` (`com.peppeosmio.lockate`) and `staging` (`.staging`, named "Lockate Staging"), install side by side with separate data, Keystore keys and FCM tokens. Releases build `prod` only. Without the `lockate.firebase.*` properties (`lockate.firebase.staging.*` for staging) the app has no FCM token and gets no pushes; see `docs/architecture/environments.md`.

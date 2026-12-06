@@ -81,7 +81,6 @@ td.n { font-family: var(--mono); color: var(--accent); width: 2rem; }
 
 .ways { display: flex; flex-direction: column; gap: 14px; }
 .way { border-left: 3px solid var(--line); padding-left: 14px; }
-.way.later { border-left-style: dashed; }
 .risk { border-left: 3px solid var(--warn); padding-left: 14px; }
 </style>
 
@@ -95,11 +94,11 @@ td.n { font-family: var(--mono); color: var(--accent); width: 2rem; }
   <section>
     <h2>The link</h2>
     <div class="link">
-      <div class="link-text"><span class="seg-scheme">lockate://join?</span><span class="seg-server">server=lockate.example.org</span><span class="seg-secret">#Kq3vT0aXw9-pB2mR7yLcZ4hE1sN8uD6fJgQoV5iYtWk</span></div>
+      <div class="link-text"><span class="seg-scheme">https://join.lockate.org/#</span><span class="seg-server">server=lockate.example.org</span><span class="seg-secret">&amp;s=Kq3vT0aXw9-pB2mR7yLcZ4hE1sN8uD6fJgQoV5iYtWk</span></div>
       <div class="parts">
-        <div class="part"><b>lockate://join</b>The app's own scheme. It points at Lockate, not at a website, so nothing loads anywhere when it is used.</div>
+        <div class="part"><b>join.lockate.org/#</b>Lockate's own domain. Android opens the link straight in the app; everything after the <code>#</code> never leaves the phone.</div>
         <div class="part"><b class="k-server">server=…</b>Which server the group lives on. Not a secret.</div>
-        <div class="part"><b class="k-secret">#secret</b>32 random bytes, about 43 characters. Whoever has it can join; nobody can guess it.</div>
+        <div class="part"><b class="k-secret">s=…</b>32 random bytes, about 43 characters. Whoever has it can join; nobody can guess it.</div>
       </div>
     </div>
     <p>The secret is the whole invite. There are 2<sup>256</sup> possible secrets, a number with 77 digits, so trying them one by one never ends. That is also why it can't be shorter: a code short enough to read out loud could be guessed.</p>
@@ -155,8 +154,8 @@ td.n { font-family: var(--mono); color: var(--accent); width: 2rem; }
         <tbody>
           <tr><td class="n">1</td><td>The inviter's phone draws the secret and a single-use join token, derives the two values and encrypts the invite (group key, join token, group name, its own name) with <span class="k-phone mono">payloadKey</span>.</td><td>Nothing yet</td></tr>
           <tr><td class="n">2</td><td>It stores the encrypted invite on the server under <span class="k-server mono">lookupId</span>, with a lifetime of 1 hour, 24 hours or 7 days. Then it shares the link and is done: the phone can be switched off.</td><td><span class="mono">lookupId</span>, a sealed blob, the expiry</td></tr>
-          <tr><td class="n">3</td><td>The link reaches the invitee: pasted in a chat, or shown as a QR in person.</td><td>Nothing</td></tr>
-          <tr><td class="n">4</td><td>The invitee pastes it into Lockate or scans the QR. The phone derives the same two values, asks for <span class="k-server mono">lookupId</span> and opens the blob with <span class="k-phone mono">payloadKey</span>: "Join Family, invited by Anna?"</td><td>A request for <span class="mono">lookupId</span></td></tr>
+          <tr><td class="n">3</td><td>The link reaches the invitee: sent in any chat, or shown as a QR in person.</td><td>Nothing</td></tr>
+          <tr><td class="n">4</td><td>The invitee taps it, pastes it into Lockate or scans the QR. The phone derives the same two values, asks for <span class="k-server mono">lookupId</span> and opens the blob with <span class="k-phone mono">payloadKey</span>: "Join Family, invited by Anna?"</td><td>A request for <span class="mono">lookupId</span></td></tr>
           <tr><td class="n">5</td><td>The invitee joins with the token. The token works once, and the server deletes the invite.</td><td>A new member joined</td></tr>
         </tbody>
       </table>
@@ -170,11 +169,11 @@ td.n { font-family: var(--mono); color: var(--accent); width: 2rem; }
   <section>
     <h2>Sharing the link</h2>
     <div class="ways">
-      <div class="way"><h3>In a chat</h3><p>Share sends "Join my group on Lockate: lockate://join?…". Chat apps make only web links tappable, so the invitee long-presses the message, copies it and taps Paste in Lockate. The app finds the link inside whatever text was copied.</p></div>
-      <div class="way"><h3>In person</h3><p>The invite screen shows the same link as a QR, scanned with Scan QR code in the app.</p></div>
-      <div class="way later"><h3>Later: tappable links</h3><p>An <code>https</code> link on a domain of the project, verified as an Android App Link, opens Lockate directly from a chat. It lives on <code>join.lockate.org</code>, and the app keeps accepting <code>lockate://join</code> links.</p></div>
+      <div class="way"><h3>In a chat</h3><p>Share sends "Join my group on Lockate: https://join.lockate.org/#…". Tapping it opens Lockate on the confirmation. Pasting it, or the whole message, into Paste link works too.</p></div>
+      <div class="way"><h3>In person</h3><p>The invite screen shows the same link as a QR, scanned with Scan QR code in the app or with the phone's camera.</p></div>
+      <div class="way"><h3>Without the app</h3><p>The link opens a static page on <code>join.lockate.org</code>, with no script, saying to install Lockate and open the link again. Android trusts the domain because it lists the app's signing certificate in <code>assetlinks.json</code>.</p></div>
     </div>
-    <p><strong>Why not a web page on the server.</strong> A page at <code>https://server/join#secret</code> would make the link tappable, but it needs a script to hand the secret to the app, and the server writes that script. A hostile server could send the secret back to itself and read the group key. Lockate never runs code that comes from the server.</p>
+    <p><strong>Why not a web page on each Lockate server.</strong> A page at <code>https://server/join#secret</code> would make the link tappable without a project domain, but it needs a script to hand the secret to the app, and the server writes that script. A hostile server could send the secret back to itself and read the group key. Lockate never runs code that comes from the server.</p>
   </section>
 
   <section>

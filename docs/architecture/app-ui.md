@@ -56,6 +56,16 @@ The freshness dot (green, yellow, grey) is a separate thing, described in [Shari
 | `CollapsibleSheetScaffold` | The sheets of the map and the place editor: collapsed, only the drag handle shows. The handle is Material's 32 × 4 dp with 10 dp above and below, not the 22 dp of `BottomSheetDefaults.DragHandle`, which is a 48 dp strip of empty sheet over every content |
 | `ServerUnreachableBanner` | The pill under the top bar while the server can't be reached |
 
+## Actions on a screen
+
+- **The main button sits right under the content** of a short screen (a form, a confirmation),
+  never pinned to the bottom of the screen with empty space above it, so it stays next to what it
+  confirms.
+- **A long editor puts Save in its top bar**, where it doesn't scroll away: the place editor has it
+  in its sheet's header.
+- **Bottom sheets and dialogs keep their actions at their bottom**, which is the end of their
+  content.
+
 ## The map
 
 The map is the only starting point of the app, and a single route: what changes is the bottom
