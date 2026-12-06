@@ -206,13 +206,13 @@ names the server. The pencil on a row opens the server screen, which has three m
   members", "Not sharing · only you"), or why it can't be used anymore.
 - **New group** asks for the group's name and this member's name; the map then opens on the
   group, alone in it.
-- **Join a group**: Scan QR code, or the code typed in a monospace field ([Invites](invites.md)).
-  Joining is a full screen with its two steps and Cancel, not a dialog. Once in, the map opens
-  on the group, on whichever server it is.
-- **Invite**: the code on one line, as it is typed (`42-fog-dimly-old`, shrunk to fit), so the
-  number reads as part of it; Copy and Share, the
-  QR code (`QrCode`, always black on white, which scanners read best), a bar running down the
-  10 minutes, and the reminder that the first one who enters it gets in.
+- **Join a group**: Paste link and Scan QR code ([Invites](invites.md)). A link lands on a
+  confirmation ("Join *Family*, invited by *Anna*?") with the member name to use; joining is a
+  full screen with Cancel, not a dialog. Once in, the map opens on the group, on whichever server
+  it is.
+- **Invite**: "Create link" with its lifetime, then the link's QR code (`QrCode`, always black on
+  white, which scanners read best), Share and Copy, and the reminder that whoever gets the link
+  gets in. Below, the group's open invites with their expiry and Revoke.
 
 ## Permissions
 
