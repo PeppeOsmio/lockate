@@ -28,7 +28,8 @@ import com.peppeosmio.lockate.service.anonymous_group.PayloadCodec
 import com.peppeosmio.lockate.service.crypto.CryptoService
 import com.peppeosmio.lockate.service.dataStore
 import com.peppeosmio.lockate.service.health.HealthCheck
-import com.peppeosmio.lockate.service.invite.InviteService
+import com.peppeosmio.lockate.service.invite.LinkInviteCodec
+import com.peppeosmio.lockate.service.invite.LinkInviteService
 import com.peppeosmio.lockate.service.location.PositionProvider
 import com.peppeosmio.lockate.service.location.STILL_FIX_INTERVAL_MILLIS
 import com.peppeosmio.lockate.service.push.PushRegistrationService
@@ -274,7 +275,15 @@ val appModule = module {
         )
     }
 
-    single<InviteService> {
-        InviteService(anonymousGroupService = get(), connectionService = get(), httpClient = get())
+    single<LinkInviteCodec> { LinkInviteCodec(cryptoService = get()) }
+
+    single<LinkInviteService> {
+        LinkInviteService(
+            anonymousGroupService = get(),
+            connectionService = get(),
+            httpClient = get(),
+            cryptoService = get(),
+            codec = get(),
+        )
     }
 }

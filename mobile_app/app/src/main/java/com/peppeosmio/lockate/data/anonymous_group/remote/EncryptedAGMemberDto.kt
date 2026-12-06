@@ -10,6 +10,7 @@ data class EncryptedAGMemberDto(
     val createdAt: LocalDateTime,
     val encryptedLastLocationRecord: EncryptedLocationRecordDto?,
     val isAGAdmin: Boolean,
+    val invitedByMemberId: String? = null,
 ) {
     //    suspend fun toDecrypted(
     //        cryptoService: CryptoService, memberPassword: String

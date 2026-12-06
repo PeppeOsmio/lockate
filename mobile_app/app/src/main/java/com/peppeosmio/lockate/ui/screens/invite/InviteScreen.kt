@@ -10,30 +10,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,12 +40,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -55,19 +54,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.peppeosmio.lockate.R
-import com.peppeosmio.lockate.service.invite.InviteCode
-import com.peppeosmio.lockate.service.invite.InviteLink
-import com.peppeosmio.lockate.service.invite.InviteState
 import com.peppeosmio.lockate.ui.composables.InfoCard
-import com.peppeosmio.lockate.ui.composables.LabeledDivider
 import com.peppeosmio.lockate.ui.composables.QrCode
 import com.peppeosmio.lockate.ui.composables.SmallCircularProgressIndicator
 import com.peppeosmio.lockate.utils.ErrorInfo
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
@@ -86,30 +81,31 @@ fun InviteScreen(
     val coroutineScope = rememberCoroutineScope()
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
+    val now by
+        produceState(Clock.System.now()) {
+            while (true) {
+                delay(15.seconds)
+                value = Clock.System.now()
+            }
+        }
 
-    LaunchedEffect(anonymousGroupInternalId) {
-        viewModel.startInvite(anonymousGroupInternalId)
+    LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
+    LaunchedEffect(true) {
+        viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
     }
 
-    // The code is read out loud and the exchange polls while this is open
-    val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
-
-    fun copyCode(code: InviteCode) {
+    fun copyLink(link: String) {
         coroutineScope.launch {
-            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("invite code", code.toString())))
-            snackbarHostState.showSnackbar("Code copied to clipboard")
+            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("invite link", link)))
+            snackbarHostState.showSnackbar("Link copied to clipboard")
         }
     }
 
-    fun shareCode(code: InviteCode) {
+    fun shareLink(link: String) {
         val sendIntent =
             Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, code.toString())
+                putExtra(Intent.EXTRA_TEXT, "Join my group on Lockate: $link")
             }
         context.startActivity(Intent.createChooser(sendIntent, null))
     }
@@ -134,60 +130,52 @@ fun InviteScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            when (val inviteState = state.inviteState) {
-                InviteState.Creating -> Progress("Creating the invite")
+            when (val phase = state.phase) {
+                InvitePhase.Idle -> {
+                    CreateLink(onCreate = viewModel::createLink)
+                    if (state.openInvites.isNotEmpty()) {
+                        OpenInvites(state.openInvites, now, onRevoke = viewModel::revoke)
+                    }
+                }
 
-                is InviteState.WaitingForInvitee ->
-                    WaitingForInvitee(
-                        link = inviteState.link,
-                        expiresAt = inviteState.expiresAt,
-                        onCopy = { copyCode(inviteState.code) },
-                        onShare = { shareCode(inviteState.code) },
+                InvitePhase.Creating -> {
+                    SmallCircularProgressIndicator()
+                    Text("Creating the link", style = MaterialTheme.typography.bodyLarge)
+                }
+
+                is InvitePhase.Ready -> {
+                    val url = phase.link.toUrl()
+                    LinkReady(
+                        url = url,
+                        expiresAt = phase.expiresAt,
+                        onCopy = { copyLink(url) },
+                        onShare = { shareLink(url) },
                     )
+                }
 
-                InviteState.Verifying -> Progress("Checking the code")
-
-                InviteState.Sending -> Progress("Sending the group to them")
-
-                InviteState.Done ->
-                    Outcome(
-                        icon = Icons.Default.CheckCircle,
-                        title = "Invite sent",
-                        body = "They'll show up in the group as soon as their phone joins.",
-                        actionLabel = "Done",
-                        onAction = navigateBack,
+                is InvitePhase.Failed -> {
+                    val errorInfo = ErrorInfo.fromException(phase.exception)
+                    Icon(
+                        Icons.Default.Warning,
+                        contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                        tint = MaterialTheme.colorScheme.primary,
                     )
-
-                InviteState.WrongCode ->
-                    Outcome(
-                        icon = Icons.Default.Warning,
-                        title = "The code didn't match",
-                        body =
-                            "They entered different words, or someone else tried this code first. Nothing was shared, and this code no longer works.",
-                        actionLabel = "New code",
-                        onAction = { viewModel.startInvite(anonymousGroupInternalId) },
+                    Text(
+                        errorInfo.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        textAlign = TextAlign.Center,
                     )
-
-                InviteState.Expired ->
-                    Outcome(
-                        icon = Icons.Default.Warning,
-                        title = "The invite expired",
-                        body = "Nobody used the code in time.",
-                        actionLabel = "New code",
-                        onAction = { viewModel.startInvite(anonymousGroupInternalId) },
+                    Text(
+                        errorInfo.body,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                     )
-
-                is InviteState.Failed -> {
-                    val errorInfo = ErrorInfo.fromException(inviteState.exception)
-                    Outcome(
-                        icon = Icons.Default.Warning,
-                        title = errorInfo.title,
-                        body = errorInfo.body,
-                        actionLabel = "Try again",
-                        onAction = { viewModel.startInvite(anonymousGroupInternalId) },
-                    )
+                    Button(onClick = viewModel::createLink) { Text("Try again") }
+                    TextButton(onClick = viewModel::dismissFailure) { Text("Back") }
                 }
             }
         }
@@ -195,59 +183,37 @@ fun InviteScreen(
 }
 
 @Composable
-private fun Progress(text: String) {
-    SmallCircularProgressIndicator()
-    Text(text, style = MaterialTheme.typography.bodyLarge)
+private fun CreateLink(onCreate: () -> Unit) {
+    Text(
+        "Create a link and send it to the person you want to invite. They can use it within an " +
+            "hour, even if your phone is off.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Button(modifier = Modifier.fillMaxWidth(), onClick = onCreate) {
+        Icon(
+            painterResource(R.drawable.baseline_link_24),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Text("Create link", modifier = Modifier.padding(start = 8.dp))
+    }
 }
 
 @Composable
-private fun WaitingForInvitee(
-    link: InviteLink,
-    expiresAt: Instant,
-    onCopy: () -> Unit,
-    onShare: () -> Unit,
-) {
-    val remaining by
-        produceState(expiresAt - Clock.System.now(), expiresAt) {
-            while (value > Duration.ZERO) {
-                delay(1.seconds)
-                value = (expiresAt - Clock.System.now()).coerceAtLeast(Duration.ZERO)
-            }
-        }
+private fun LinkReady(url: String, expiresAt: Instant, onCopy: () -> Unit, onShare: () -> Unit) {
     Text(
-        text =
-            buildAnnotatedString {
-                append("On the other phone, tap ")
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Join") }
-                append(" and enter this code")
-            },
+        "Send this link to the person you're inviting",
         style = MaterialTheme.typography.bodyLarge,
         textAlign = TextAlign.Center,
     )
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // one piece, as it is typed: the number and the words belong together
-            BasicText(
-                text = link.code.toString(),
-                style =
-                    MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp),
-            )
-        }
-    }
+    LinkBox(url)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = onShare) {
+            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text("Share", modifier = Modifier.padding(start = 8.dp))
+        }
         FilledTonalButton(onClick = onCopy) {
             Icon(
                 painterResource(R.drawable.outline_content_copy_24),
@@ -256,59 +222,94 @@ private fun WaitingForInvitee(
             )
             Text("Copy", modifier = Modifier.padding(start = 8.dp))
         }
-        FilledTonalButton(onClick = onShare) {
-            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text("Share", modifier = Modifier.padding(start = 8.dp))
-        }
     }
-    LabeledDivider("or let them scan it")
-    QrCode(text = link.toUri(), description = "QR code of the invite")
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        LinearProgressIndicator(
-            progress = { (remaining / INVITE_LIFETIME).toFloat().coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        val seconds = remaining.inWholeSeconds
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        HorizontalDivider(Modifier.weight(1f))
         Text(
-            text = "Waiting for them · expires in ${seconds / 60}:${"%02d".format(seconds % 60)}",
-            style = MaterialTheme.typography.bodyMedium,
+            "or let them scan it",
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp),
         )
+        HorizontalDivider(Modifier.weight(1f))
     }
+    QrCode(text = url, description = "QR code of the invite link", size = 144.dp)
+    val at =
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+            .withZone(ZoneId.systemDefault())
+            .format(java.time.Instant.ofEpochMilli(expiresAt.toEpochMilliseconds()))
+    Text(
+        "Expires in an hour, at $at",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     InfoCard(
-        icon = Icons.Outlined.Lock,
+        icon = ImageVector.vectorResource(R.drawable.baseline_shield_24),
         text =
-            "Only share it with the person you're inviting: the first one who enters it gets in.",
+            buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                    append("Whoever gets this link can join. ")
+                }
+                append("Send it only to the person you're inviting")
+            },
+        modifier = Modifier.fillMaxWidth(),
     )
 }
 
-// how long the server keeps an invite, the length of the countdown bar
-private val INVITE_LIFETIME = 10.minutes
+/** The link in a tonal box, with the secret in the accent colour: it is the part that matters */
+@Composable
+private fun LinkBox(url: String) {
+    val secretStart = url.indexOf("&s=")
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Text(
+            text =
+                buildAnnotatedString {
+                    append(url.substring(0, secretStart))
+                    withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) {
+                        append(url.substring(secretStart))
+                    }
+                },
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+    }
+}
 
 @Composable
-private fun Outcome(
-    icon: ImageVector,
-    title: String,
-    body: String,
-    actionLabel: String,
-    onAction: () -> Unit,
-) {
-    Icon(
-        icon,
-        contentDescription = null,
-        modifier = Modifier.size(48.dp),
-        tint = MaterialTheme.colorScheme.primary,
-    )
-    Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-    Text(
-        body,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
-    Button(onClick = onAction) { Text(actionLabel) }
+private fun OpenInvites(invites: List<OpenInvite>, now: Instant, onRevoke: (String) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Open invites", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "${invites.size} not used yet",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column {
+            invites.forEachIndexed { index, invite ->
+                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    headlineContent = { Text(invite.madeBy) },
+                    supportingContent = { Text(expiresInText(invite.expiresAt - now)) },
+                    trailingContent = {
+                        TextButton(onClick = { onRevoke(invite.lookupId) }) { Text("Revoke") }
+                    },
+                )
+            }
+        }
+    }
 }

@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,12 +38,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -53,15 +55,18 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.peppeosmio.lockate.R
+import com.peppeosmio.lockate.domain.ServerUrl
+import com.peppeosmio.lockate.service.invite.LinkInvitePreview
 import com.peppeosmio.lockate.ui.composables.ErrorDialog
 import com.peppeosmio.lockate.ui.composables.FormField
-import com.peppeosmio.lockate.ui.composables.LabeledDivider
+import com.peppeosmio.lockate.ui.composables.InfoCard
+import com.peppeosmio.lockate.ui.composables.MemberAvatar
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun JoinAnonymousGroupScreen(
-    connectionId: Long,
-    code: String?,
+    link: String?,
     navigateBack: () -> Unit,
     navigateToHome: () -> Unit,
     navigateToAddServer: (NewServerInvite) -> Unit,
@@ -70,8 +75,10 @@ fun JoinAnonymousGroupScreen(
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(connectionId, code) { viewModel.load(connectionId, code) }
+    LaunchedEffect(link) { viewModel.load(link) }
     LaunchedEffect(true) {
         viewModel.snackbarEvents.collect { message ->
             if (message.errorInfo != null) {
@@ -92,33 +99,56 @@ fun JoinAnonymousGroupScreen(
             GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
         GmsBarcodeScanning.getClient(context, options)
             .startScan()
-            .addOnSuccessListener { barcode -> barcode.rawValue?.let(viewModel::onScanned) }
+            .addOnSuccessListener { barcode -> barcode.rawValue?.let(viewModel::onLinkText) }
             .addOnFailureListener { viewModel.onScanFailed() }
     }
 
-    val step = state.step
-    if (step != null) {
-        BackHandler { viewModel.cancelJoin() }
-        Joining(step, onCancel = viewModel::cancelJoin)
-        return
+    fun paste() {
+        scope.launch {
+            val text =
+                clipboard
+                    .getClipEntry()
+                    ?.clipData
+                    ?.takeIf { it.itemCount > 0 }
+                    ?.getItemAt(0)
+                    ?.coerceToText(context)
+                    ?.toString()
+            if (text.isNullOrBlank()) viewModel.onPasteFailed() else viewModel.onLinkText(text)
+        }
     }
-    JoinForm(
-        state = state,
-        snackbarHostState = snackbarHostState,
-        navigateBack = navigateBack,
-        onScan = ::scan,
-        viewModel = viewModel,
-    )
+
+    when (state.stage) {
+        JoinStage.Joining -> {
+            BackHandler { viewModel.cancelJoin() }
+            Joining(state.preview?.groupName.orEmpty(), onCancel = viewModel::cancelJoin)
+        }
+        JoinStage.Confirming ->
+            Confirm(
+                state = state,
+                preview = state.preview!!,
+                snackbarHostState = snackbarHostState,
+                navigateBack = navigateBack,
+                viewModel = viewModel,
+            )
+        else ->
+            PasteOrScan(
+                state = state,
+                snackbarHostState = snackbarHostState,
+                navigateBack = navigateBack,
+                onPaste = ::paste,
+                onScan = ::scan,
+            )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun JoinForm(
+private fun PasteOrScan(
     state: JoinAnonymousGroupState,
     snackbarHostState: SnackbarHostState,
     navigateBack: () -> Unit,
+    onPaste: () -> Unit,
     onScan: () -> Unit,
-    viewModel: JoinAnonymousGroupViewModel,
 ) {
     Scaffold(
         topBar = {
@@ -133,145 +163,184 @@ private fun JoinForm(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        // the scaffold already pads for the navigation bar, which the keyboard covers
-        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
-            Column(
-                modifier =
-                    Modifier.weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    buildAnnotatedString {
-                        append("Ask someone in the group to open ")
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Invite") }
-                        append(
-                            ". Scan the QR code on their phone, or type the number and three " +
-                                "words they read you."
-                        )
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = onScan) {
+        Column(
+            modifier =
+                Modifier.fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                "Ask someone in the group for an invite link and tap it. If it doesn't open " +
+                    "Lockate, copy their message and paste it here. If you're together, scan " +
+                    "the QR code on their phone.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (state.linkGone) LinkGoneCard()
+            val busy = state.stage == JoinStage.Reading
+            Button(modifier = Modifier.fillMaxWidth(), onClick = onPaste, enabled = !busy) {
+                if (busy) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.size(8.dp))
+                    Text("Reading the invite…")
+                } else {
                     Icon(
-                        painterResource(R.drawable.baseline_qr_code_scanner_24),
+                        painterResource(R.drawable.outline_content_copy_24),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.size(8.dp))
-                    Text("Scan QR code")
+                    Text("Paste link")
                 }
-                LabeledDivider("or type it")
-                FormField(
-                    value = state.codeText,
-                    onValueChange = viewModel::setCodeText,
-                    label = "Invite code",
-                    errorText = state.codeError,
-                    monospace = true,
-                )
-                FormField(
-                    value = state.memberNameText,
-                    onValueChange = viewModel::setUserNameText,
-                    label = "Your name in this group",
-                    errorText = state.memberNameError,
-                )
             }
-            Button(
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
-                onClick = viewModel::joinAnonymousGroup,
+            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = onScan, enabled = !busy) {
+                Icon(
+                    painterResource(R.drawable.baseline_qr_code_scanner_24),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.size(8.dp))
+                Text("Scan QR code")
+            }
+            ExampleCard()
+        }
+    }
+}
+
+@Composable
+private fun LinkGoneCard() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("This link doesn't work anymore", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Links last an hour and work once: this one has expired, was already used, or " +
+                    "was revoked. Ask for a new link.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExampleCard() {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "WHAT AN INVITE LOOKS LIKE",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ) {
-                Text("Join")
+                Text(
+                    "Join my group on Lockate: https://join.lockate.org/#server=lockate.example.org&s=Kq3vT0…",
+                    modifier = Modifier.padding(12.dp),
+                    style =
+                        MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                )
             }
         }
     }
 }
 
-/** The exchange with the inviter's phone, one step after the other, with a way out */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Joining(step: JoinStep, onCancel: () -> Unit) {
-    Surface(Modifier.fillMaxSize()) { JoiningContent(step, onCancel) }
-}
-
-@Composable
-private fun JoiningContent(step: JoinStep, onCancel: () -> Unit) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        IconButton(modifier = Modifier.padding(4.dp), onClick = onCancel) {
-            Icon(Icons.Default.Close, contentDescription = "Cancel joining")
-        }
+private fun Confirm(
+    state: JoinAnonymousGroupState,
+    preview: LinkInvitePreview,
+    snackbarHostState: SnackbarHostState,
+    navigateBack: () -> Unit,
+    viewModel: JoinAnonymousGroupViewModel,
+) {
+    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+        // the scaffold already pads for the navigation bar, which the keyboard covers
         Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp),
+            modifier =
+                Modifier.fillMaxSize()
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Spacer(Modifier.size(48.dp))
-            CircularProgressIndicator(modifier = Modifier.size(56.dp), strokeWidth = 5.dp)
-            Spacer(Modifier.size(32.dp))
+            MemberAvatar(name = preview.groupName, memberId = preview.groupId, size = 72.dp)
             Text(
-                "Waiting for the other phone",
+                buildAnnotatedString {
+                    append("Join ")
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(preview.groupName) }
+                    append("?")
+                },
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.size(12.dp))
             Text(
-                "Keep Invite open on their phone. It takes a few seconds once both phones are " +
-                    "online.",
+                "${preview.inviterName} invited you · on " +
+                    (ServerUrl.host(preview.server) ?: preview.server),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.size(40.dp))
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                StepRow(
-                    "Checking the code with their phone",
-                    done = step == JoinStep.ReceivingKey,
-                    current = step == JoinStep.CheckingCode,
-                )
-                StepRow(
-                    "Receiving the group's key",
-                    done = false,
-                    current = step == JoinStep.ReceivingKey,
-                )
+            FormField(
+                value = state.memberNameText,
+                onValueChange = viewModel::setUserNameText,
+                label = "Your name in this group",
+                supportingText = "The others see this name. Only the group can read it.",
+                errorText = state.memberNameError,
+            )
+            InfoCard(
+                icon = Icons.Outlined.LocationOn,
+                text =
+                    "Once you join, the members of ${preview.groupName} see where you are " +
+                        "whenever you share your location with them.",
+            )
+            Button(modifier = Modifier.fillMaxWidth(), onClick = viewModel::join) {
+                Text("Join ${preview.groupName}")
             }
-        }
-        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-            TextButton(onClick = onCancel) { Text("Cancel") }
+            TextButton(onClick = navigateBack) { Text("Not now") }
         }
     }
 }
 
+/** The phone is joining: a full screen with a way out */
 @Composable
-private fun StepRow(text: String, done: Boolean, current: Boolean) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-            when {
-                done ->
-                    Icon(
-                        Icons.Outlined.CheckCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                current -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 3.dp)
-                else ->
-                    Box(Modifier.size(16.dp)) {
-                        CircularProgressIndicator(
-                            progress = { 0f },
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    }
+private fun Joining(groupName: String, onCancel: () -> Unit) {
+    Surface(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            IconButton(modifier = Modifier.padding(4.dp), onClick = onCancel) {
+                Icon(Icons.Default.Close, contentDescription = "Cancel joining")
+            }
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(Modifier.size(48.dp))
+                CircularProgressIndicator(modifier = Modifier.size(56.dp), strokeWidth = 5.dp)
+                Spacer(Modifier.size(32.dp))
+                Text(
+                    "Joining $groupName",
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                TextButton(onClick = onCancel) { Text("Cancel") }
             }
         }
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (current) FontWeight.Medium else FontWeight.Normal,
-            color =
-                if (current || done) MaterialTheme.colorScheme.onSurface
-                else MaterialTheme.colorScheme.outline,
-        )
     }
 }

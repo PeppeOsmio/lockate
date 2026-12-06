@@ -8,8 +8,10 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.peppeosmio.lockate.domain.Coordinates
@@ -60,8 +62,14 @@ private const val SHOW_MEMBER_KEY = "showMember"
 private fun NavBackStackEntry.isOnTop() = lifecycle.currentState == Lifecycle.State.RESUMED
 
 @Composable
-fun LockateApp(startLocationService: () -> Unit) {
+fun LockateApp(
+    startLocationService: () -> Unit,
+    pendingInviteLink: String?,
+    onInviteLinkHandled: () -> Unit,
+) {
     val appNavController = rememberNavController()
+    val currentEntry by appNavController.currentBackStackEntryAsState()
+    val starting = currentEntry?.destination?.hasRoute<LoadingRoute>() ?: true
     val anonymousGroupService = koinInject<AnonymousGroupService>()
 
     // The service runs only while we share with some group and stops by itself when we don't, so
@@ -76,6 +84,15 @@ fun LockateApp(startLocationService: () -> Unit) {
                 else -> Unit
             }
         }
+    }
+
+    // A link opened from outside waits for the start-up screen to be gone: the map or the first
+    // server screen is then under the join screen
+    LaunchedEffect(pendingInviteLink, starting) {
+        val link = pendingInviteLink ?: return@LaunchedEffect
+        if (starting) return@LaunchedEffect
+        appNavController.navigate(JoinAnonymousGroupRoute(link))
+        onInviteLinkHandled()
     }
 
     LockateTheme {
@@ -134,9 +151,9 @@ fun LockateApp(startLocationService: () -> Unit) {
                         if (!navBackStackEntry.isOnTop()) return@MapScreen
                         appNavController.navigate(CreateAnonymousGroupRoute(connectionSettingsId))
                     },
-                    navigateToJoinAG = { connectionSettingsId ->
+                    navigateToJoinAG = {
                         if (!navBackStackEntry.isOnTop()) return@MapScreen
-                        appNavController.navigate(JoinAnonymousGroupRoute(connectionSettingsId))
+                        appNavController.navigate(JoinAnonymousGroupRoute())
                     },
                     navigateToInvite = { anonymousGroupInternalId ->
                         if (!navBackStackEntry.isOnTop()) return@MapScreen
@@ -192,8 +209,7 @@ fun LockateApp(startLocationService: () -> Unit) {
             composable<JoinAnonymousGroupRoute> { navBackStackEntry ->
                 val route = navBackStackEntry.toRoute<JoinAnonymousGroupRoute>()
                 JoinAnonymousGroupScreen(
-                    connectionId = route.connectionSettingsId,
-                    code = route.code,
+                    link = route.link,
                     navigateBack = dropUnlessResumed { appNavController.popBackStack() },
                     navigateToHome = {
                         appNavController.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
@@ -203,8 +219,7 @@ fun LockateApp(startLocationService: () -> Unit) {
                             ConnectionSettingsRoute(
                                 mode = ServerScreenMode.Add,
                                 inviteServer = invite.server,
-                                inviteApiKey = invite.apiKey,
-                                inviteCode = invite.code,
+                                inviteLink = invite.link,
                             )
                         )
                     },
@@ -321,19 +336,15 @@ fun LockateApp(startLocationService: () -> Unit) {
                     mode = route.mode,
                     connectionId = route.connectionId,
                     invite =
-                        if (route.inviteServer != null && route.inviteCode != null) {
-                            NewServerInvite(
-                                route.inviteServer,
-                                route.inviteApiKey,
-                                route.inviteCode,
-                            )
+                        if (route.inviteServer != null && route.inviteLink != null) {
+                            NewServerInvite(route.inviteServer, route.inviteLink)
                         } else null,
                     navigateBack = dropUnlessResumed { appNavController.popBackStack() },
                     navigateToHome = {
                         appNavController.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
                     },
-                    navigateToJoin = { connectionId, code ->
-                        appNavController.navigate(JoinAnonymousGroupRoute(connectionId, code)) {
+                    navigateToJoin = { link ->
+                        appNavController.navigate(JoinAnonymousGroupRoute(link)) {
                             popUpTo<HomeRoute>()
                         }
                     },

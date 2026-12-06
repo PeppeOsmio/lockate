@@ -15,16 +15,15 @@ enum class ServerScreenMode {
 }
 
 /**
- * The server screen. [inviteServer], [inviteApiKey] and [inviteCode] come from an invite's QR code
- * on a server this phone doesn't have yet: adding it then goes on to join.
+ * The server screen. [inviteServer] and [inviteLink] come from an invite link on a server this
+ * phone doesn't have yet: adding it then goes on to join.
  */
 @Serializable
 data class ConnectionSettingsRoute(
     val mode: ServerScreenMode,
     val connectionId: Long? = null,
     val inviteServer: String? = null,
-    val inviteApiKey: String? = null,
-    val inviteCode: String? = null,
+    val inviteLink: String? = null,
 ) : Route
 
 @Serializable data object HomeRoute : Route
@@ -36,9 +35,8 @@ data class ConnectionSettingsRoute(
 
 @Serializable data class CreateAnonymousGroupRoute(val connectionSettingsId: Long) : Route
 
-/** [code] is filled in when the join comes from an invite's QR code */
-@Serializable
-data class JoinAnonymousGroupRoute(val connectionSettingsId: Long, val code: String? = null) : Route
+/** [link] is an invite link already at hand: it was tapped, scanned, or its server just added */
+@Serializable data class JoinAnonymousGroupRoute(val link: String? = null) : Route
 
 @Serializable data class InviteRoute(val anonymousGroupInternalId: Long) : Route
 

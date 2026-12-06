@@ -153,6 +153,7 @@ fun MapSheetBody(
                 isMuted = member.id in details.mutedMemberIds,
                 canMakeAdmin =
                     group.memberIsAGAdmin && member.id != group.memberId && !member.isAGAdmin,
+                joinedThrough = joinedThrough(member, members),
                 now = now,
                 actions = actions,
             )
@@ -329,7 +330,7 @@ private fun AloneState(actions: MapSheetActions) {
         Text("You're the only one here", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.size(8.dp))
         Text(
-            "Invite someone with a one-time code. Share your location from Settings when you want them to see you.",
+            "Invite someone with a link. Share your location from Settings when you want them to see you.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -355,8 +356,8 @@ private fun NoGroupsHeader(actions: MapSheetActions) {
     ) {
         Text("Start a group", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Create one and invite the people you want to see, or join with a code someone " +
-                "gives you.",
+            "Create one and invite the people you want to see, or join with a link someone " +
+                "sends you.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -367,7 +368,7 @@ private fun NoGroupsHeader(actions: MapSheetActions) {
             Text("Create a group")
         }
         FilledTonalButton(modifier = Modifier.fillMaxWidth(), onClick = actions.onJoinGroup) {
-            Text("Join with a code")
+            Text("Join with a link")
         }
     }
 }

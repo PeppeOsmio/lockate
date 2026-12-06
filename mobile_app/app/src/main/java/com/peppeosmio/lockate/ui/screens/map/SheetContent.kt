@@ -184,3 +184,9 @@ internal fun whoIsHere(inside: List<AGMember>, myMemberId: String): String {
         else -> "${names[0]}, ${names[1]} and ${names.size - 2} more are here"
     }
 }
+
+/** Whose link a member joined through, as "Anna's link"; null when they didn't join through one */
+fun joinedThrough(member: AGMember, members: Map<String, AGMember>): String? {
+    val inviterId = member.invitedByMemberId ?: return null
+    return members[inviterId]?.let { "${it.name}'s link" } ?: "a link"
+}

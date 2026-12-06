@@ -2,17 +2,14 @@ package com.peppeosmio.lockate.ui.screens.join_anonymous_group
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.peppeosmio.lockate.exceptions.InviteAlreadyClaimedException
-import com.peppeosmio.lockate.exceptions.InviteExpiredException
 import com.peppeosmio.lockate.exceptions.InviteNotFoundException
-import com.peppeosmio.lockate.exceptions.InviteRejectedException
 import com.peppeosmio.lockate.exceptions.LocalAGExistsException
 import com.peppeosmio.lockate.exceptions.TooManyRequestsException
+import com.peppeosmio.lockate.exceptions.UnauthorizedException
 import com.peppeosmio.lockate.service.ConnectionService
 import com.peppeosmio.lockate.service.anonymous_group.PayloadCodec
-import com.peppeosmio.lockate.service.invite.InviteCode
 import com.peppeosmio.lockate.service.invite.InviteLink
-import com.peppeosmio.lockate.service.invite.InviteService
+import com.peppeosmio.lockate.service.invite.LinkInviteService
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
 import kotlinx.coroutines.CancellationException
@@ -24,11 +21,11 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** A server this phone doesn't have yet, from an invite's QR code: it is added before joining */
-data class NewServerInvite(val server: String, val apiKey: String?, val code: String)
+/** A server this phone doesn't have yet, from an invite link: it is added before joining */
+data class NewServerInvite(val server: String, val link: String)
 
 class JoinAnonymousGroupViewModel(
-    private val inviteService: InviteService,
+    private val linkInviteService: LinkInviteService,
     private val connectionService: ConnectionService,
 ) : ViewModel() {
     private val _state = MutableStateFlow(JoinAnonymousGroupState())
@@ -41,46 +38,56 @@ class JoinAnonymousGroupViewModel(
     val navigateHomeEvents = _navigateHomeEvents.receiveAsFlow()
     private val _addServerEvents = Channel<NewServerInvite>(Channel.BUFFERED)
     val addServerEvents = _addServerEvents.receiveAsFlow()
-    private var joinJob: Job? = null
+    private var job: Job? = null
+    private var link: InviteLink? = null
+    private var loaded = false
 
-    // the server to join on: the one in use, or the one of a scanned QR code
-    private var connectionId: Long? = null
-
-    fun load(connectionId: Long, code: String?) {
-        if (this.connectionId != null) return
-        this.connectionId = connectionId
-        code?.let { setCodeText(it) }
+    fun load(link: String?) {
+        if (loaded) return
+        loaded = true
+        link?.let(::onLinkText)
     }
 
-    /**
-     * Reads a scanned QR code: on a saved server, the code is filled in and the join will happen
-     * there (that server's own API key is kept); on a new server, that server is added first.
-     */
-    fun onScanned(text: String) {
-        val link = InviteLink.parse(text)
-        if (link == null) {
-            _snackbarEvents.trySend(SnackbarErrorMessage("This QR code isn't a Lockate invite"))
+    /** A link tapped, scanned, or pasted alone or inside the message it came in */
+    fun onLinkText(text: String) {
+        val parsed = InviteLink.parse(text)
+        if (parsed == null) {
+            _snackbarEvents.trySend(SnackbarErrorMessage("This isn't a Lockate invite link"))
             return
         }
-        viewModelScope.launch {
-            val saved = connectionService.findByUrl(link.server)
-            if (saved == null) {
-                _addServerEvents.trySend(
-                    NewServerInvite(link.server, link.apiKey, link.code.toString())
-                )
-                return@launch
-            }
-            connectionId = saved.id
-            setCodeText(link.code.toString())
-        }
+        read(parsed)
     }
 
     fun onScanFailed() {
         _snackbarEvents.trySend(SnackbarErrorMessage("Can't open the QR code scanner"))
     }
 
-    fun setCodeText(text: String) {
-        _state.update { it.copy(codeText = text, codeError = null) }
+    fun onPasteFailed() {
+        _snackbarEvents.trySend(SnackbarErrorMessage("There's no link to paste"))
+    }
+
+    private fun read(link: InviteLink) {
+        if (job?.isActive == true) return
+        this.link = link
+        job = viewModelScope.launch {
+            _state.update { it.copy(stage = JoinStage.Reading, linkGone = false) }
+            try {
+                val preview = linkInviteService.read(link)
+                _state.update { it.copy(stage = JoinStage.Confirming, preview = preview) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: InviteNotFoundException) {
+                _state.update { it.copy(stage = JoinStage.Entering, linkGone = true) }
+            } catch (e: Exception) {
+                _state.update { it.copy(stage = JoinStage.Entering) }
+                _snackbarEvents.trySend(
+                    SnackbarErrorMessage(
+                        text = "Can't read the invite",
+                        errorInfo = ErrorInfo.fromException(e),
+                    )
+                )
+            }
+        }
     }
 
     fun setUserNameText(text: String) {
@@ -89,78 +96,68 @@ class JoinAnonymousGroupViewModel(
         }
     }
 
-    fun joinAnonymousGroup() {
-        if (joinJob?.isActive == true) return
-        val connectionSettingsId = connectionId ?: return
-        val code = InviteCode.parse(state.value.codeText)
+    /**
+     * Joins on the saved server of the invite, or first adds that server when this phone doesn't
+     * have it
+     */
+    fun join() {
+        if (job?.isActive == true) return
+        val preview = state.value.preview ?: return
+        val link = link ?: return
         val memberName = state.value.memberNameText.trim()
-        _state.update {
-            it.copy(
-                codeError = if (code == null) "Enter a code like 7-word-word-word" else null,
-                memberNameError =
-                    if (memberName.isEmpty()) "Please enter your member name" else null,
-            )
+        if (memberName.isEmpty()) {
+            _state.update { it.copy(memberNameError = "Please enter your name") }
+            return
         }
-        if (code == null || memberName.isEmpty()) return
-        joinJob = viewModelScope.launch {
-            _state.update { it.copy(step = JoinStep.CheckingCode) }
+        job = viewModelScope.launch {
             try {
-                val group =
-                    inviteService.joinWithCode(
-                        connectionId = connectionSettingsId,
-                        code = code,
-                        memberName = memberName,
-                        onCodeConfirmed = {
-                            _state.update { it.copy(step = JoinStep.ReceivingKey) }
-                        },
-                    )
-                connectionService.saveSelectedConnectionSettingsId(connectionSettingsId)
-                connectionService.saveLastAGInternalId(connectionSettingsId, group.internalId)
+                val saved = connectionService.findByUrl(preview.server)
+                if (saved == null) {
+                    _addServerEvents.trySend(NewServerInvite(preview.server, link.toUrl()))
+                    return@launch
+                }
+                _state.update { it.copy(stage = JoinStage.Joining) }
+                val group = linkInviteService.join(saved.id!!, preview, memberName)
+                connectionService.saveSelectedConnectionSettingsId(saved.id)
+                connectionService.saveLastAGInternalId(saved.id, group.internalId)
                 _navigateHomeEvents.trySend(Unit)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _snackbarEvents.trySend(
-                    when (e) {
-                        is InviteNotFoundException ->
-                            SnackbarErrorMessage(
-                                "There's no invite with this number. It may have expired."
-                            )
+                when (e) {
+                    is UnauthorizedException ->
+                        _state.update {
+                            it.copy(stage = JoinStage.Entering, linkGone = true, preview = null)
+                        }
 
-                        is InviteAlreadyClaimedException ->
-                            SnackbarErrorMessage(
-                                "Someone else already used this code. Ask for a new one."
-                            )
-
-                        is InviteRejectedException ->
-                            SnackbarErrorMessage(
-                                "The code is wrong or the invite was cancelled. Ask for a new one."
-                            )
-
-                        is InviteExpiredException ->
-                            SnackbarErrorMessage("The invite expired. Ask for a new one.")
-
-                        is TooManyRequestsException ->
+                    is TooManyRequestsException ->
+                        _snackbarEvents.trySend(
                             SnackbarErrorMessage("Too many attempts. Try again in a minute.")
+                        )
 
-                        is LocalAGExistsException ->
+                    is LocalAGExistsException ->
+                        _snackbarEvents.trySend(
                             SnackbarErrorMessage("You already joined this anonymous group")
+                        )
 
-                        else ->
+                    else ->
+                        _snackbarEvents.trySend(
                             SnackbarErrorMessage(
                                 text = "Can't join anonymous group",
                                 errorInfo = ErrorInfo.fromException(e),
                             )
-                    }
-                )
+                        )
+                }
             } finally {
-                _state.update { it.copy(step = null) }
+                _state.update {
+                    if (it.stage == JoinStage.Joining) it.copy(stage = JoinStage.Confirming) else it
+                }
             }
         }
     }
 
     fun cancelJoin() {
-        joinJob?.cancel()
+        job?.cancel()
     }
 
     fun hideErrorDialog() {

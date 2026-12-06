@@ -5,6 +5,7 @@ import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.AGDetailsState
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SheetContentTest {
@@ -181,5 +182,25 @@ class SheetContentTest {
             SheetContent.Group,
             sheetContent(mapState(listOf(group())), details(selectedMemberId = "ghost")),
         )
+    }
+
+    @Test
+    fun `a member who joined through a link says whose it was`() {
+        val anna = member("anna").copy(name = "Anna")
+        val bob = member("bob").copy(invitedByMemberId = "anna")
+
+        assertEquals("Anna's link", joinedThrough(bob, mapOf("anna" to anna, "bob" to bob)))
+    }
+
+    @Test
+    fun `a link whose inviter left is still a link`() {
+        val bob = member("bob").copy(invitedByMemberId = "gone")
+
+        assertEquals("a link", joinedThrough(bob, mapOf("bob" to bob)))
+    }
+
+    @Test
+    fun `a member who didn't join through a link says nothing`() {
+        assertNull(joinedThrough(member("anna"), mapOf("anna" to member("anna"))))
     }
 }

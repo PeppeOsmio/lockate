@@ -62,8 +62,8 @@ class CreateAnonymousGroupViewModel(private val anonymousGroupService: Anonymous
             try {
                 anonymousGroupService.createAnonymousGroup(
                     connectionId = connectionSettingsId,
-                    groupName = state.value.groupNameText,
-                    memberName = state.value.userNameText,
+                    groupName = state.value.groupNameText.trim(),
+                    memberName = state.value.userNameText.trim(),
                 )
                 _state.update { it.copy(showLoadingOverlay = false) }
                 _navigateBackEvents.trySend(Unit)
