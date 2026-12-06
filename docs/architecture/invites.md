@@ -94,8 +94,9 @@ sequenceDiagram
 ```
 
 1. The inviter's phone draws the secret and the join token, encrypts the payload and calls
-   🔒 `POST /anonymous-groups/{id}/link-invites` with `lookupId`, the payload and its IV. The invite
-   lasts one hour. The phone shares the link and is done.
+   🔒 `POST /anonymous-groups/{id}/link-invites` with `lookupId`, the join token, the payload and
+   its IV. The invite lasts one hour. A `lookupId` already in use is a 409 that leaves the existing
+   invite untouched, so nobody can overwrite another invite. The phone shares the link and is done.
 2. The invitee taps the link, pastes it into Lockate or scans its QR, and the phone calls
    `GET /link-invites/{lookupId}`: the payload, or 404 when it doesn't exist, has expired, was used
    or was revoked. The phone decrypts it and asks for confirmation.
@@ -164,10 +165,11 @@ and invites keep it that way.
 
 ## Screens
 
-- **Invite**: "Create link", then the link's QR (`QrCode`, black on white), Share
-  (Android's share sheet) and Copy, and the reminder that whoever gets the link gets in. The
-  inviter can leave the screen at once. Below, the group's open invites with their expiry and
-  Revoke.
+- **Invite**: "Create link", with the group's open invites below it ("Made by you" or by
+  whoever made it, with their expiry and Revoke). Creating one shows the link, in a box with the
+  secret highlighted, Share and Copy, and "or let them scan it" with the QR (`QrCode`, black on
+  white), the expiry and the reminder that whoever gets the link can join. The inviter can leave
+  the screen at once; the invite is in the list when they come back.
 - **Join a group**: Paste link and Scan QR code. A link lands on a confirmation ("Join *Family*,
   invited by *Anna*?") with the member name to use, then one short wait while the phone joins.
   Errors: the link has expired, was already used or was revoked.
