@@ -220,7 +220,7 @@ names the server. The pencil on a row opens the server screen, which has three m
   confirmation ("Join *Family*, invited by *Anna*?") with the member name to use; joining is a
   full screen with Cancel, not a dialog. Once in, the map opens on the group, on whichever server
   it is.
-- **Invite**: "Create link" with its lifetime, then the link's QR code (`QrCode`, always black on
+- **Invite**: "Create link", then the link's QR code (`QrCode`, always black on
   white, which scanners read best), Share and Copy, and the reminder that whoever gets the link
   gets in. Below, the group's open invites with their expiry and Revoke.
 

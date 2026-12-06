@@ -153,10 +153,10 @@ td.n { font-family: var(--mono); color: var(--accent); width: 2rem; }
         <thead><tr><th></th><th>What happens</th><th>Server sees</th></tr></thead>
         <tbody>
           <tr><td class="n">1</td><td>The inviter's phone draws the secret and a single-use join token, derives the two values and encrypts the invite (group key, join token, group name, its own name) with <span class="k-phone mono">payloadKey</span>.</td><td>Nothing yet</td></tr>
-          <tr><td class="n">2</td><td>It stores the encrypted invite on the server under <span class="k-server mono">lookupId</span>, with a lifetime of 1 hour, 24 hours or 7 days. Then it shares the link and is done: the phone can be switched off.</td><td><span class="mono">lookupId</span>, a sealed blob, the expiry</td></tr>
+          <tr><td class="n">2</td><td>It stores the encrypted invite on the server under <span class="k-server mono">lookupId</span>, where it lasts one hour. Then it shares the link and is done: the phone can be switched off.</td><td><span class="mono">lookupId</span>, a sealed blob, the expiry</td></tr>
           <tr><td class="n">3</td><td>The link reaches the invitee: sent in any chat, or shown as a QR in person.</td><td>Nothing</td></tr>
           <tr><td class="n">4</td><td>The invitee taps it, pastes it into Lockate or scans the QR. The phone derives the same two values, asks for <span class="k-server mono">lookupId</span> and opens the blob with <span class="k-phone mono">payloadKey</span>: "Join Family, invited by Anna?"</td><td>A request for <span class="mono">lookupId</span></td></tr>
-          <tr><td class="n">5</td><td>The invitee joins with the token. The token works once, and the server deletes the invite.</td><td>A new member joined</td></tr>
+          <tr><td class="n">5</td><td>The invitee joins with the token. The token works once, and the server deletes the invite.</td><td>A new member joined, and who invited them</td></tr>
         </tbody>
       </table>
     </div>
@@ -178,7 +178,7 @@ td.n { font-family: var(--mono); color: var(--accent); width: 2rem; }
 
   <section>
     <h2>What stays on you</h2>
-    <div class="risk"><p><strong>The link is the key to the group.</strong> Whoever gets it first gets in. Send it only to the person you are inviting, through a chat you trust, and keep the lifetime short.</p></div>
+    <div class="risk"><p><strong>The link is the key to the group.</strong> Whoever gets it first gets in. Send it only to the person you are inviting, through a chat you trust. It stops working after an hour.</p></div>
     <div class="risk"><p><strong>You can take it back.</strong> Until it is used, any member sees the group's open invites and can revoke one. A link can't be shown again: to share again, make a new one.</p></div>
   </section>
 </main>

@@ -7,7 +7,7 @@
 | Entity | Stores |
 |---|---|
 | `AnonymousGroup` | Id, encrypted name. |
-| `AGMember` | Id, group, encrypted name, admin flag, SHA-256 of its token, push registration. |
+| `AGMember` | Id, group, encrypted name, admin flag, SHA-256 of its token, push registration, the member whose invite it joined with. |
 | `AGMemberLocation` | A member's saved position: encrypted coordinates and activity, IVs, time. |
 | `AGPlace` | A group's place: encrypted centre, radius and name ([Places](places.md)). |
 
@@ -22,6 +22,7 @@ All under `/api/v1/anonymous-groups`; `🔒` = `@SecuredAGMember`.
 |---|---|
 | `POST /` | Create a group; the creator is its first member and admin. |
 | `POST /{id}/members/join` | Join with an invite's single-use join token. |
+| 🔒 `POST\|GET /{id}/link-invites`, `DELETE /{id}/link-invites/{lookupId}` | Make, list and revoke invites: [Invites](invites.md). |
 | 🔒 `GET /{id}/members/auth/verify` | Is this member still valid. |
 | 🔒 `GET /{id}/members`, `…/members/count` | Members, with their last position. |
 | 🔒 `POST /{id}/members/leave` | Leave. |
@@ -66,7 +67,9 @@ registration is keyed by the authenticated member.
   secret, compared in constant time, an optional label set by the admin and an optional expiry,
   from which the key is refused like a wrong one. When a key was last used is written at most every
   10 minutes, so checking a key isn't a database write on every request. The filter leaves
-  `/api/v1/admin/**` alone: the admin key comes in the same header and is checked there.
+  `/api/v1/admin/**` alone: the admin key comes in the same header and is checked there. It also
+  lets `GET /api/v1/link-invites/{lookupId}` through, which is useless without the invite's secret,
+  so an invitee can see an invite before they have the key ([Invites](invites.md)).
 - **Admin** (`X-API-KEY` = `ADMIN_API_KEY`, `@SecuredAdmin`): the admin API and the admin UI on top
   of it manage groups, members and API keys. → [Administration](admin.md)
 
