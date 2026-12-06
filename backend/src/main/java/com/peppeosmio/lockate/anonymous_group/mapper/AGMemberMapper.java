@@ -29,6 +29,7 @@ public class AGMemberMapper {
             encoder.encodeToString(entity.getNameIv())),
         entity.getCreatedAt(),
         entity.isAGAdmin(),
-        Optional.ofNullable(lastLocationRecord));
+        Optional.ofNullable(lastLocationRecord),
+        entity.getInvitedByMemberId());
   }
 }

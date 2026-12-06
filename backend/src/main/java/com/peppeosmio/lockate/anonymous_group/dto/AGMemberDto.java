@@ -10,4 +10,5 @@ public record AGMemberDto(
     EncryptedDataDto encryptedName,
     LocalDateTime createdAt,
     boolean isAGAdmin,
-    Optional<LocationRecordDto> encryptedLastLocationRecord) {}
+    Optional<LocationRecordDto> encryptedLastLocationRecord,
+    UUID invitedByMemberId) {}

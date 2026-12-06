@@ -17,12 +17,21 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 @ConditionalOnProperty(name = "lockate.require-api-key", havingValue = "true")
 public class ApiKeyAuthFilter extends OncePerRequestFilter {
+  private static final String LINK_INVITES_PATH = "/api/v1/link-invites/";
+
   private final ApiKeyService apiKeyService;
   private final ObjectMapper objectMapper;
 
   public ApiKeyAuthFilter(ApiKeyService apiKeyService, ObjectMapper objectMapper) {
     this.apiKeyService = apiKeyService;
     this.objectMapper = objectMapper;
+  }
+
+  // An invitee may not have the server's API key yet: see docs/architecture/invites.md
+  private static boolean isLinkInviteLookup(String method, String path) {
+    return "GET".equals(method)
+        && path.startsWith(LINK_INVITES_PATH)
+        && path.indexOf('/', LINK_INVITES_PATH.length()) == -1;
   }
 
   @Override
@@ -32,7 +41,9 @@ public class ApiKeyAuthFilter extends OncePerRequestFilter {
     var path = request.getRequestURI();
     var whitelistPaths = List.of("/api/v1/api-key/required", "/api/v1/health", "/api/version");
     // The admin API has its own key in the same header, checked by AdminAuthInterceptor
-    if (whitelistPaths.contains(path) || path.startsWith("/api/v1/admin/")) {
+    if (whitelistPaths.contains(path)
+        || path.startsWith("/api/v1/admin/")
+        || isLinkInviteLookup(request.getMethod(), path)) {
       filterChain.doFilter(request, response);
       return;
     }

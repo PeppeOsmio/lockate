@@ -48,6 +48,22 @@ class AGMemberMapperTest {
   }
 
   @Test
+  void toDto_mapsTheMemberWhoInvitedIt() {
+    var inviterId = UUID.randomUUID();
+    var entity =
+        new AGMemberEntity(
+            UUID.randomUUID(),
+            new EncryptedString("name-cipher".getBytes(), "name-iv".getBytes()),
+            "token".getBytes(),
+            false,
+            anonymousGroupEntity);
+
+    assertThat(mapper.toDto(entity).invitedByMemberId()).isNull();
+    entity.setInvitedByMemberId(inviterId);
+    assertThat(mapper.toDto(entity).invitedByMemberId()).isEqualTo(inviterId);
+  }
+
+  @Test
   void toDto_withLastLocation_returnsPresentOptional() {
     var entity =
         new AGMemberEntity(

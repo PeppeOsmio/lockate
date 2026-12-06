@@ -1,10 +1,8 @@
 package com.peppeosmio.lockate.invite;
 
 import com.peppeosmio.lockate.common.dto.ErrorResponseDto;
-import com.peppeosmio.lockate.invite.exceptions.InvalidClaimTokenException;
 import com.peppeosmio.lockate.invite.exceptions.InvalidInviteMessageException;
 import com.peppeosmio.lockate.invite.exceptions.InvalidJoinTokenException;
-import com.peppeosmio.lockate.invite.exceptions.InviteAlreadyClaimedException;
 import com.peppeosmio.lockate.invite.exceptions.InviteConflictException;
 import com.peppeosmio.lockate.invite.exceptions.InviteNotFoundException;
 import com.peppeosmio.lockate.invite.exceptions.TooManyRequestsException;
@@ -25,12 +23,6 @@ public class InviteExceptionHandler {
     return error(HttpStatus.NOT_FOUND, "invite_not_found");
   }
 
-  @ExceptionHandler(InviteAlreadyClaimedException.class)
-  public ResponseEntity<ErrorResponseDto> handleInviteAlreadyClaimed(
-      InviteAlreadyClaimedException e) {
-    return error(HttpStatus.CONFLICT, "invite_already_claimed");
-  }
-
   @ExceptionHandler(InviteConflictException.class)
   public ResponseEntity<ErrorResponseDto> handleInviteConflict(InviteConflictException e) {
     return error(HttpStatus.CONFLICT, "invite_conflict");
@@ -39,11 +31,6 @@ public class InviteExceptionHandler {
   @ExceptionHandler(InvalidJoinTokenException.class)
   public ResponseEntity<ErrorResponseDto> handleInvalidJoinToken(InvalidJoinTokenException e) {
     return error(HttpStatus.UNAUTHORIZED, "invalid_join_token");
-  }
-
-  @ExceptionHandler(InvalidClaimTokenException.class)
-  public ResponseEntity<ErrorResponseDto> handleInvalidClaimToken(InvalidClaimTokenException e) {
-    return error(HttpStatus.UNAUTHORIZED, "invalid_claim_token");
   }
 
   @ExceptionHandler(TooManyRequestsException.class)
