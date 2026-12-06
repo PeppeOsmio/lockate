@@ -4,7 +4,7 @@
 
 An invite moves the group key from a member's phone to a new one, through a server that must not
 learn it. It is a link holding a secret: whoever taps it, pastes it into Lockate or scans its QR
-gets in, at any time within its lifetime, whether or not the inviter's phone is online.
+gets in, at any time within the hour it lasts, whether or not the inviter's phone is online.
 
 ## Why a link
 
@@ -57,8 +57,9 @@ group key with `payloadKey` and stores it on the server under `lookupId`. The in
 the secret from the link, derives the same two values (same secret, same labels, same results),
 asks the server for what is stored under `lookupId` and decrypts it with `payloadKey`.
 
-The link carries no API key: it is shared through chats, where the key would spread. An invitee
-whose phone doesn't have the server yet adds it and asks for the key, as for any server.
+The link carries no API key: it is shared through chats, where the key would spread. Reading an
+invite needs none, so an invitee whose phone doesn't have the server yet still sees what they are
+invited to; joining does, so they add the server with its key, as for any server.
 
 ## The payload
 
@@ -85,7 +86,7 @@ sequenceDiagram
     participant J as Invitee
 
     I->>I: secret, join token, encrypted payload
-    I->>S: POST /anonymous-groups/{id}/link-invites (lookupId, payload, lifetime)
+    I->>S: POST /anonymous-groups/{id}/link-invites (lookupId, payload)
     I-->>J: the link, through any chat or as a QR
     J->>S: GET /link-invites/{lookupId} → payload
     J->>J: decrypt {groupId, groupKey, joinToken, names}, confirm
@@ -93,13 +94,13 @@ sequenceDiagram
 ```
 
 1. The inviter's phone draws the secret and the join token, encrypts the payload and calls
-   🔒 `POST /anonymous-groups/{id}/link-invites` with `lookupId`, the payload, its IV and the
-   lifetime: 1 hour, 24 hours (the default) or 7 days. It shares the link and is done.
+   🔒 `POST /anonymous-groups/{id}/link-invites` with `lookupId`, the payload and its IV. The invite
+   lasts one hour. The phone shares the link and is done.
 2. The invitee taps the link, pastes it into Lockate or scans its QR, and the phone calls
    `GET /link-invites/{lookupId}`: the payload, or 404 when it doesn't exist, has expired, was used
    or was revoked. The phone decrypts it and asks for confirmation.
 3. The invitee calls `POST /anonymous-groups/{id}/members/join` with the join token. The token
-   works once; using it also deletes the invite.
+   works once; using it also deletes the invite, and the new member records who made it.
 4. Until then any member can see the group's open invites
    (🔒 `GET /anonymous-groups/{id}/link-invites`: who made each and when it expires) and revoke one
    (🔒 `DELETE /anonymous-groups/{id}/link-invites/{lookupId}`). The secret isn't kept on the
@@ -107,6 +108,16 @@ sequenceDiagram
 
 A link lets one person in. The `GET` doesn't use it up, so opening it twice does no harm; only the
 join does.
+
+**One hour, ten an hour.** Every invite lasts one hour, with no choice to make: long enough to send
+a link and have it opened, short enough that a link forwarded or found later no longer works. A
+member can make at most ten invites an hour (429 beyond), so the server holds at most ten open
+invites per member.
+
+**No API key to read an invite.** `GET /link-invites/{lookupId}` is the one endpoint the API key
+filter lets through. Without the secret it is useless: `lookupId` can't be guessed and the payload
+can't be read, so it gives a stranger nothing, and it lets the invitee see the invite before they
+have the server's key.
 
 ## Opening the link
 
@@ -127,9 +138,13 @@ the join goes on once it is added.
 `join_page/`, published by `.github/workflows/deploy-join-page.yml` whenever it changes on `main`.
 
 - **The app declares the host** with a verified Android App Link (`autoVerify`), and the domain
-  proves it back with `/.well-known/assetlinks.json`: the app's package name and the SHA-256
-  fingerprint of its release signing certificate. Android checks it when the app is installed, and
-  from then on a tapped link opens Lockate directly and no page loads.
+  proves it back with `/.well-known/assetlinks.json`: the prod package with the SHA-256 fingerprint
+  of the release certificate. Android checks it when the app is installed, and from then on a tapped
+  link opens Lockate directly and no page loads.
+- **Only the prod app is listed.** The staging app is signed with a machine's debug key, which is
+  kept with far less care than the release key; listing it would let anyone holding that key ship
+  an app that receives the links, and with them the group secret. In staging an invite is opened by
+  pasting the link or scanning its QR code.
 - **`index.html` is for phones without the app**: a static page with no script and no external
   resource, saying to install Lockate and open the link again, and where to paste the address if the
   app is already there. Whoever publishes the page is whoever publishes the app, so it adds nobody
@@ -149,7 +164,7 @@ and invites keep it that way.
 
 ## Screens
 
-- **Invite**: "Create link" with the lifetime, then the link's QR (`QrCode`, black on white), Share
+- **Invite**: "Create link", then the link's QR (`QrCode`, black on white), Share
   (Android's share sheet) and Copy, and the reminder that whoever gets the link gets in. The
   inviter can leave the screen at once. Below, the group's open invites with their expiry and
   Revoke.
@@ -161,9 +176,10 @@ and invites keep it that way.
 
 ## Server side
 
-The backend keeps the invites in Redis, with the invite's lifetime as TTL:
-`link-invite:{lookupId}` (group, inviter member, payload, IV, expiry), `link-invites:{groupId}` (the
-group's open invites) and `invite-join:{groupId}:{tokenHash}`, consumed by the join. It stores only
-opaque blobs and SHA-256 hashes of the tokens. The server learns that a member made an invite,
-when, and when it was used; never the key or the names. Since `lookupId` is 256 bits, `GET` needs
+The backend keeps the invites in Redis for their hour: `link-invite:{lookupId}` (group, inviter
+member, payload, IV, expiry), `link-invites:{groupId}` (the group's open invites) and
+`invite-join:{groupId}:{tokenHash}`, consumed by the join. It stores only opaque blobs and SHA-256
+hashes of the tokens. The member who joins keeps the id of the member who invited them
+([Groups and authentication](groups-and-auth.md)). The server learns that a member made an invite,
+when, and who joined with it; never the key or the names. Since `lookupId` is 256 bits, `GET` needs
 no rate limit against guessing.

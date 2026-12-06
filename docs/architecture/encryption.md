@@ -44,7 +44,7 @@ On the phone all crypto goes through `CryptoService` (the `whyoleg/cryptography`
 The server stores and relays only ciphertext, IVs, ids and hashes. It still learns, and can't
 avoid learning:
 
-- which members are in which group, when they joined and left, who is admin;
+- which members are in which group, when they joined and left, who is admin, who invited whom;
 - when each member sends, and therefore whether it is moving (a post every ~2 s) or still (one every
   10 min, see [Sending positions](sending.md));
 - that a request carries place events, and how many, not which place or whether in or out;

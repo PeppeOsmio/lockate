@@ -31,7 +31,7 @@ Most location apps send your position to a company's server, which can read it. 
 
 Before anything leaves your phone, your location, your name and the group's name are locked with a random key that only the group's phones have. The server in the middle is like a mail carrier handling sealed envelopes: it delivers them to the right people but cannot open them.
 
-Inviting someone hands them that key without the server ever seeing it. The invite link carries a long random secret: the server keeps only the group key locked with it, and only a phone that has the link can unlock it. Each link works once, expires after the time you chose, and can be revoked until it's used.
+Inviting someone hands them that key without the server ever seeing it. The invite link carries a long random secret: the server keeps only the group key locked with it, and only a phone that has the link can unlock it. Each link works once, expires after an hour, and can be revoked until it's used.
 
 What the server can tell is when your phone sends: every few seconds while you move, every 10 minutes while you stand still. So it can guess whether you are moving, but never where you are.
 
