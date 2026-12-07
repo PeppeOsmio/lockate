@@ -20,6 +20,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -185,5 +192,68 @@ internal fun HourLabels(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.CenterEnd),
         )
+    }
+}
+
+/** An unbroken stretch of a route, either reached by the selected time or after it */
+internal data class RouteRun(val points: List<Offset>, val isReached: Boolean)
+
+/**
+ * [points] cut into [RouteRun]s at [time] and wherever [isBreak] holds between two points in a row,
+ * which aren't joined. Each run is drawn as one line, so it has no seams where its points meet.
+ */
+@OptIn(ExperimentalTime::class)
+internal fun routeRuns(
+    points: List<Pair<Instant, Offset>>,
+    time: Instant,
+    isBreak: (Instant, Instant) -> Boolean,
+): List<RouteRun> {
+    val runs = mutableListOf<RouteRun>()
+    val current = mutableListOf<Offset>()
+    var currentReached = false
+    fun close() {
+        if (current.size >= 2) runs += RouteRun(current.toList(), currentReached)
+        current.clear()
+    }
+    points.zipWithNext().forEach { (a, b) ->
+        if (isBreak(a.first, b.first)) {
+            close()
+            return@forEach
+        }
+        val reached = b.first <= time
+        if (current.isNotEmpty() && reached != currentReached) close()
+        if (current.isEmpty()) current += a.second
+        current += b.second
+        currentReached = reached
+    }
+    close()
+    return runs
+}
+
+/** A run of a route in [color]: faded after the selected time */
+internal class RouteStroke(val run: RouteRun, val color: Color)
+
+/**
+ * [strokes] on a [halo] that keeps them readable on any map. Every halo goes under every line, so a
+ * line's halo never cuts into the end of the one before it.
+ */
+internal fun DrawScope.drawRoutes(strokes: List<RouteStroke>, halo: Color, width: Dp) {
+    val paths = strokes.map { stroke ->
+        val path =
+            Path().apply {
+                stroke.run.points.forEachIndexed { i, point ->
+                    if (i == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
+                }
+            }
+        Triple(path, stroke.color, if (stroke.run.isReached) 1f else FUTURE_ALPHA)
+    }
+    val haloStyle =
+        Stroke(width.toPx() + 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val lineStyle = Stroke(width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    paths.forEach { (path, _, alpha) ->
+        drawPath(path, halo.copy(alpha = alpha), style = haloStyle)
+    }
+    paths.forEach { (path, color, alpha) ->
+        drawPath(path, color.copy(alpha = alpha), style = lineStyle)
     }
 }

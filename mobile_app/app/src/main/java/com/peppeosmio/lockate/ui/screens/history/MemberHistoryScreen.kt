@@ -194,6 +194,8 @@ private fun HistoryMap(
                                     ?: UserActivity.Still,
                         ),
                     onClick = {},
+                    // the top bar names them, and a label would cover the places' names
+                    showName = false,
                 )
             }
         }
@@ -280,43 +282,27 @@ private fun RouteOverlay(mapState: MapState, timeline: DayTimeline, selectedTime
             }
         }
     Canvas(Modifier.fillMaxSize()) {
-        timeline.entries.zip(projected).forEach { (entry, points) ->
-            val offsets = points.map { (time, dp) -> time to Offset(dp.x.toPx(), dp.y.toPx()) }
-            when (entry) {
-                is Move -> {
-                    if (offsets.size < 2) return@forEach
-                    val color = colors.activity(entry.activity)
-                    offsets.zipWithNext().forEach { (a, b) ->
-                        val alpha = if (b.first <= selectedTime) 1f else FUTURE_ALPHA
-                        drawLine(
-                            halo.copy(alpha = alpha),
-                            a.second,
-                            b.second,
-                            9.dp.toPx(),
-                            StrokeCap.Round,
-                        )
-                        drawLine(
-                            color.copy(alpha = alpha),
-                            a.second,
-                            b.second,
-                            5.dp.toPx(),
-                            StrokeCap.Round,
-                        )
-                    }
-                }
-                is Stay -> {
-                    if (entry.place != null) return@forEach
-                    val center = offsets.firstOrNull()?.second ?: return@forEach
-                    val alpha = if (entry.start <= selectedTime) 1f else FUTURE_ALPHA
-                    drawCircle(halo.copy(alpha = alpha), 7.dp.toPx(), center)
-                    drawCircle(
-                        colors.still.copy(alpha = alpha),
-                        7.dp.toPx(),
-                        center,
-                        style = Stroke(3.dp.toPx()),
-                    )
-                }
+        val offsets = projected.map { points ->
+            points.map { (time, dp) -> time to Offset(dp.x.toPx(), dp.y.toPx()) }
+        }
+        val strokes =
+            timeline.entries.zip(offsets).flatMap { (entry, points) ->
+                if (entry !is Move) return@flatMap emptyList()
+                val color = colors.activity(entry.activity)
+                routeRuns(points, selectedTime) { _, _ -> false }.map { RouteStroke(it, color) }
             }
+        drawRoutes(strokes, halo, 5.dp)
+        timeline.entries.zip(offsets).forEach { (entry, points) ->
+            if (entry !is Stay || entry.place != null) return@forEach
+            val center = points.firstOrNull()?.second ?: return@forEach
+            val alpha = if (entry.start <= selectedTime) 1f else FUTURE_ALPHA
+            drawCircle(halo.copy(alpha = alpha), 7.dp.toPx(), center)
+            drawCircle(
+                colors.still.copy(alpha = alpha),
+                7.dp.toPx(),
+                center,
+                style = Stroke(3.dp.toPx()),
+            )
         }
     }
 }

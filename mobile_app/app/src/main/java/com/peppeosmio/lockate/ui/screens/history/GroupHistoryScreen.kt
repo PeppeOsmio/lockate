@@ -213,17 +213,14 @@ private fun GroupRoutes(mapState: MapState, members: List<MemberDay>, selectedTi
             }
         }
     Canvas(Modifier.fillMaxSize()) {
-        members.zip(projected).forEach { (member, points) ->
-            val color = colors.member(member.id, slots).color
-            points.zipWithNext().forEach { (a, b) ->
-                if (b.first - a.first > SHARING_TIMEOUT) return@forEach
-                val alpha = if (b.first <= selectedTime) 0.9f else FUTURE_ALPHA
-                val from = Offset(a.second.x.toPx(), a.second.y.toPx())
-                val to = Offset(b.second.x.toPx(), b.second.y.toPx())
-                drawLine(halo.copy(alpha = alpha), from, to, 8.dp.toPx(), StrokeCap.Round)
-                drawLine(color.copy(alpha = alpha), from, to, 4.dp.toPx(), StrokeCap.Round)
+        val strokes =
+            members.zip(projected).flatMap { (member, points) ->
+                val color = colors.member(member.id, slots).color
+                val offsets = points.map { (time, dp) -> time to Offset(dp.x.toPx(), dp.y.toPx()) }
+                routeRuns(offsets, selectedTime) { a, b -> b - a > SHARING_TIMEOUT }
+                    .map { RouteStroke(it, color) }
             }
-        }
+        drawRoutes(strokes, halo, 4.dp)
     }
 }
 
@@ -254,6 +251,9 @@ private fun MemberAtTime(mapState: MapState, member: MemberDay, time: Instant) {
                         (member.timeline.entryAt(time) as? Move)?.activity ?: UserActivity.Still,
                 ),
             onClick = {},
+            // the avatars and the colours of the time sheet say who is who, and labels would cover
+            // each other and the places' names
+            showName = false,
         )
     }
 }

@@ -206,10 +206,16 @@ private fun MarkerLabel(tip: DpOffset, text: String, isOld: Boolean, onClick: ()
 /**
  * A member as a white balloon holding their avatar, like Life360: the tip of the balloon is the
  * exact position. The selected member's balloon is bigger, with a halo in their colour; the name
- * sits under the tip. An old position is greyed, with no age: the member's details have it.
+ * sits under the tip unless [showName] is false. An old position is greyed, with no age: the
+ * member's details have it.
  */
 @Composable
-fun MemberMarker(tip: DpOffset, member: MapPoint, onClick: () -> Unit) {
+fun MemberMarker(
+    tip: DpOffset,
+    member: MapPoint,
+    onClick: () -> Unit,
+    showName: Boolean = true,
+) {
     val avatarSize = if (member.isSelected) SELECTED_AVATAR_SIZE else AVATAR_SIZE
     val diameter = avatarSize + BALLOON_PADDING * 2
     val height = diameter + BALLOON_TAIL
@@ -244,7 +250,7 @@ fun MemberMarker(tip: DpOffset, member: MapPoint, onClick: () -> Unit) {
             }
         }
     }
-    MarkerLabel(tip, member.name, member.isOld, onClick)
+    if (showName) MarkerLabel(tip, member.name, member.isOld, onClick)
 }
 
 /**

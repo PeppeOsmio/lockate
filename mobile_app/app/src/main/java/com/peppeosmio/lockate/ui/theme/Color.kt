@@ -133,11 +133,18 @@ private fun turnedHue(primary: Color, degrees: Float, saturation: Float, lightne
 }
 
 /**
- * Builds the colours from the scheme. Members: five colours, the primary's hue turned by 60° steps,
- * muted enough for a filled avatar with a white (light) or dark (dark theme) initial. Activities:
- * the primary's hue turned by 180° (on foot), 90° (bike) and 240° (vehicle), more vivid so a route
- * stands out on the map; with the orange primary they are blue, green and violet. Still is the
- * scheme's outline, the neutral case.
+ * How far each member colour turns the primary's hue, by slot. The first three are a third of the
+ * wheel apart, so a group of two or three never gets two colours of the same family; the last two
+ * fill the gaps between them.
+ */
+internal val MEMBER_HUE_TURNS = listOf(180f, 60f, 300f, 120f, 240f)
+
+/**
+ * Builds the colours from the scheme. Members: five colours, the primary's hue turned by 60° steps
+ * in the order of [MEMBER_HUE_TURNS], muted enough for a filled avatar with a white (light) or dark
+ * (dark theme) initial. Activities: the primary's hue turned by 180° (on foot), 90° (bike) and 240°
+ * (vehicle), more vivid so a route stands out on the map; with the orange primary they are blue,
+ * green and violet. Still is the scheme's outline, the neutral case.
  */
 internal fun lockateColors(scheme: ColorScheme, dark: Boolean): LockateColors {
     val primary = scheme.primary
@@ -152,9 +159,9 @@ internal fun lockateColors(scheme: ColorScheme, dark: Boolean): LockateColors {
         onBicycle = route(90f),
         inVehicle = route(240f),
         members =
-            (1..5).map { step ->
+            MEMBER_HUE_TURNS.map { degrees ->
                 ColorPair(
-                    turnedHue(primary, step * 60f, memberSaturation, memberLightness),
+                    turnedHue(primary, degrees, memberSaturation, memberLightness),
                     if (dark) Color(0xFF1F1F1F) else Color.White,
                 )
             },
