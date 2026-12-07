@@ -140,9 +140,10 @@ class LinkInviteService(
             } catch (_: CryptoException) {
                 throw InviteNotFoundException()
             }
+        if (dto.anonymousGroupId != payload.groupId) throw InviteNotFoundException()
         return LinkInvitePreview(
             server = link.server,
-            groupId = dto.anonymousGroupId,
+            groupId = payload.groupId,
             groupKey = payload.groupKey,
             joinToken = payload.joinToken,
             groupName = payload.groupName,
