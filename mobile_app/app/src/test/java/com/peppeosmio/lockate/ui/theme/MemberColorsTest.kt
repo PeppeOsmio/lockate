@@ -35,4 +35,20 @@ class MemberColorsTest {
         val slots = memberColorSlots(listOf(member("b", 1), member("a", 1)))
         assertEquals(mapOf("a" to 0, "b" to 1), slots)
     }
+
+    @Test
+    fun `the first three members get hues a third of the wheel apart`() {
+        val (a, b, c) = MEMBER_HUE_TURNS
+        assertEquals(setOf(120f), setOf(hueGap(a, b), hueGap(b, c), hueGap(a, c)))
+    }
+
+    @Test
+    fun `the five colours are five different hues`() {
+        assertEquals(5, MEMBER_HUE_TURNS.map { it % 360f }.toSet().size)
+    }
+
+    private fun hueGap(a: Float, b: Float): Float {
+        val gap = Math.floorMod((a - b).toInt(), 360).toFloat()
+        return minOf(gap, 360f - gap)
+    }
 }

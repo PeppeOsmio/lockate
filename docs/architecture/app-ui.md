@@ -22,15 +22,18 @@ the screens are made of.
 Every colour with a meaning comes from the scheme, so it follows the accent:
 
 - **Places** use the `tertiary` role (`tertiaryContainer` for their icon).
-- **Members** get one of five colours made from the primary's hue turned by 60° steps, with
-  saturation and lightness fixed per theme so a filled avatar always reads with a white (light) or
-  dark (dark theme) initial. The colour comes from the member's position in the group, in the order
-  they joined (`memberColorSlots`): every phone sees the same members, so every phone shows the
-  same colours, up to five members get different ones, and a new member never changes the colour
-  of the others (only someone leaving moves the ones who joined after them). It was the hash of the
-  member id before, which gave two members the same colour one time in five. The screens of a group
-  provide the slots (`LocalMemberColorSlots`); an id without one (a group's avatar) falls back to
-  its hash. This phone's member is the primary itself.
+- **Members** get one of five colours made from the primary's hue turned by 60° steps, with the
+  first three slots a third of the wheel apart (180°, 60°, 300°, then 120° and 240°,
+  `MEMBER_HUE_TURNS`), so the two or three members of a small group never get two shades of one
+  colour: in plain 60° order the first two were (two greens with the orange primary). Saturation and
+  lightness are fixed per theme so a filled avatar always reads with a white (light) or dark (dark
+  theme) initial. The colour comes from the member's position in the group, in the order they joined
+  (`memberColorSlots`): every phone sees the same members, so every phone shows the same colours, up
+  to five members get different ones, and a new member never changes the colour of the others (only
+  someone leaving moves the ones who joined after them). It was the hash of the member id before,
+  which gave two members the same colour one time in five. The screens of a group provide the slots
+  (`LocalMemberColorSlots`); an id without one (a group's avatar) falls back to its hash. This
+  phone's member is the primary itself.
 - **Activities** follow the accent too: still is the scheme's `outline`, the neutral case; on
   foot, by bike and in a vehicle are the primary's hue turned by 180°, 90° and 240°, more vivid
   than the members so a route stands out on the map. With the orange primary they are blue,
@@ -51,7 +54,7 @@ The freshness dot (green, yellow, grey) is a separate thing, described in [Shari
 | `MemberAvatar` | Initials on the member's colour, activity badge, greyed when paused |
 | `MemberRow`, `PlaceRow` | List rows for members and places: a name with an optional suffix ("You"), a status line after the freshness dot, an optional trailing slot |
 | `FormField` | Single-line outlined field; `password` adds the eye toggle, `monospace` is for codes |
-| `DayChips` | One filter chip per day of the 7 days of history |
+| `DayChips` | One filter chip per day of the 7 days of history, filled (`surfaceContainerHigh`) so they read on a map and on the list; the selected one has a check, as in the mockups, which widens it |
 | `InfoCard` | Tonal box with an icon, for a note about what a screen does |
 | `CollapsibleSheetScaffold` | The sheets of the map and the place editor: collapsed, only the drag handle shows. The handle is Material's 32 × 4 dp with 10 dp above and below, not the 22 dp of `BottomSheetDefaults.DragHandle`, which is a 48 dp strip of empty sheet over every content |
 | `ServerUnreachableBanner` | The pill under the top bar while the server can't be reached |

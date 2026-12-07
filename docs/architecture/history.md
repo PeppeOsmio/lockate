@@ -71,7 +71,16 @@ app asks for each member's day in parallel, with the same endpoint, so no new re
 server. A member who left since the phone last heard of them has none (404
 `ag_member_not_found`); any other failure, or the group itself gone, fails the whole day with an
 error, rather than show members who couldn't be asked about as not sharing. Each route is drawn in its
-member's colour, with each member where they were at the selected time.
+member's colour, with each member where they were at the selected time. The pins carry no name:
+with several members the names covered each other and the places' names, and the avatars and
+colours of the time sheet say who is who.
+
+Every route, here and in a member's history, is drawn as unbroken lines (`routeRuns`), each on a
+halo in the surface colour that keeps it readable on any map: one solid line up to the selected
+time, one faded after it, a new one after a gap. All the halos go under all the lines. Drawn one
+piece between two points at a time, each piece's halo cut into the end of the one before, and the
+route looked dashed. In a member's history the stops away from a place are drawn over the routes,
+so a route never hides one.
 
 Under the map, a bar per member on one time line: their colour while moving, a faint one while
 still, hatched while not sharing. The server doesn't keep when someone paused sharing, so the
