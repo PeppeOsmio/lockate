@@ -318,6 +318,9 @@ public class AnonymousGroupService {
             .orElseThrow(() -> new AGNotFoundException(anonymousGroupId));
     requireFreeMemberId(dto.memberId());
     var inviterMemberId = inviteService.consumeJoinToken(anonymousGroupId, dto.joinToken());
+    if (!agMemberRepository.existsByIdAndAnonymousGroupId(inviterMemberId, anonymousGroupId)) {
+      throw new InvalidJoinTokenException();
+    }
     var agMemberWithTokenDto =
         createMember(dto.memberId(), memberName, false, inviterMemberId, agEntity);
     var snapshot = snapshotOf(agEntity);
@@ -343,6 +346,7 @@ public class AnonymousGroupService {
       throw new UnauthorizedException();
     }
     agMemberRepository.deleteById(agMemberAuthentication.getId());
+    inviteService.revokeInvitesMadeBy(anonymousGroupId, agMemberAuthentication.getId());
     presenceService.forget(anonymousGroupId, agMemberAuthentication.getId());
     lastLocationService.forget(anonymousGroupId, agMemberAuthentication.getId());
     publishFrame(anonymousGroupId, AGFrameDto.memberLeft(agMemberAuthentication.getId()));
@@ -438,6 +442,7 @@ public class AnonymousGroupService {
             .orElseThrow(() -> new AGMemberNotFoundException(agMemberId));
     pushService.notifyMember(agMemberEntity, AGFrameDto.memberLeft(agMemberId));
     agMemberRepository.deleteById(agMemberEntity.getId());
+    inviteService.revokeInvitesMadeBy(anonymousGroupId, agMemberId);
     presenceService.forget(anonymousGroupId, agMemberId);
     lastLocationService.forget(anonymousGroupId, agMemberId);
     publishFrame(anonymousGroupId, AGFrameDto.memberLeft(agMemberId));

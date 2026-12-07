@@ -20,6 +20,8 @@ public interface AGMemberRepository extends JpaRepository<AGMemberEntity, UUID> 
 
   Optional<AGMemberEntity> findByIdAndAnonymousGroupId(UUID id, UUID anonymousGroupId);
 
+  boolean existsByIdAndAnonymousGroupId(UUID id, UUID anonymousGroupId);
+
   List<AGMemberEntity> findByAnonymousGroupIdAndPushTokenIsNotNull(UUID anonymousGroupId);
 
   /** Only if the member hasn't registered again meanwhile. */

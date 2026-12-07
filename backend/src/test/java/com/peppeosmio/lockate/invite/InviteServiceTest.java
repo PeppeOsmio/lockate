@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 
 import com.peppeosmio.lockate.anonymous_group.exceptions.Base64Exception;
@@ -167,6 +168,19 @@ class InviteServiceTest {
   }
 
   @Test
+  void createInvite_aFailedWriteLeavesNoHalfInvite() {
+    var request = req((byte) 1);
+    doThrow(new IllegalStateException("redis down"))
+        .when(redisService)
+        .addToSet(anyString(), anyString(), any());
+
+    assertThatThrownBy(() -> service.createInvite(groupId, member, request))
+        .isInstanceOf(IllegalStateException.class);
+
+    assertThat(store).isEmpty();
+  }
+
+  @Test
   void createInvite_neverStoresTheJoinTokenInClear() throws Exception {
     var request = req((byte) 1);
 
@@ -307,6 +321,31 @@ class InviteServiceTest {
         .isInstanceOf(InviteNotFoundException.class);
 
     assertThat(service.getInvite(request.lookupId()).anonymousGroupId()).isEqualTo(groupId);
+  }
+
+  // ---------- revokeInvitesMadeBy ----------
+
+  @Test
+  void revokeInvitesMadeBy_deletesTheThreeKeysOfThatMembersInvitesOnly() throws Exception {
+    var other = new AGMemberAuthentication(UUID.randomUUID());
+    var first = req((byte) 1);
+    var second = req((byte) 2);
+    var othersRequest = req((byte) 3);
+    service.createInvite(groupId, member, first);
+    service.createInvite(groupId, member, second);
+    service.createInvite(groupId, other, othersRequest);
+
+    service.revokeInvitesMadeBy(groupId, member.getId());
+
+    assertThat(store)
+        .containsOnlyKeys(
+            "link-invite:" + othersRequest.lookupId(),
+            "invite-join:" + groupId + ":" + tokenHashOf(othersRequest));
+    assertThat(sets.get("link-invites:" + groupId)).containsExactly(othersRequest.lookupId());
+    assertThatThrownBy(() -> service.consumeJoinToken(groupId, first.joinToken()))
+        .isInstanceOf(InvalidJoinTokenException.class);
+    assertThat(service.consumeJoinToken(groupId, othersRequest.joinToken()))
+        .isEqualTo(other.getId());
   }
 
   // ---------- consumeJoinToken ----------

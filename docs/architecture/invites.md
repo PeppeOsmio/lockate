@@ -108,7 +108,8 @@ sequenceDiagram
    phone, so a link can't be shown again: to share again, make a new one.
 
 A link lets one person in. The `GET` doesn't use it up, so opening it twice does no harm; only the
-join does.
+join does. A link works only while the member who made it is in the group: leaving or being
+removed deletes the open invites that member made, so removing a member also cancels their links.
 
 **One hour, ten an hour.** Every invite lasts one hour, with no choice to make: long enough to send
 a link and have it opened, short enough that a link forwarded or found later no longer works. A

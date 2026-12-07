@@ -281,10 +281,17 @@ class AnonymousGroupServiceTest {
     return new AGJoinReqDto(joinToken, UUID.randomUUID(), validName());
   }
 
+  private void givenInviterInGroup() throws Exception {
+    var inviterId = UUID.randomUUID();
+    when(inviteService.consumeJoinToken(groupId, "token")).thenReturn(inviterId);
+    when(agMemberRepository.existsByIdAndAnonymousGroupId(inviterId, groupId)).thenReturn(true);
+  }
+
   @Test
   void joinWithInvite_storesTheMemberIdTheClientChose() throws Exception {
     when(anonymousGroupRepository.findById(groupId)).thenReturn(Optional.of(groupEntity));
     when(agMemberRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    givenInviterInGroup();
     var memberId = UUID.randomUUID();
 
     service.joinWithInvite(groupId, new AGJoinReqDto("token", memberId, validName()));
@@ -299,6 +306,7 @@ class AnonymousGroupServiceTest {
     var inviterId = UUID.randomUUID();
     when(anonymousGroupRepository.findById(groupId)).thenReturn(Optional.of(groupEntity));
     when(inviteService.consumeJoinToken(groupId, "token")).thenReturn(inviterId);
+    when(agMemberRepository.existsByIdAndAnonymousGroupId(inviterId, groupId)).thenReturn(true);
     when(agMemberRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
     service.joinWithInvite(groupId, joinReq("token"));
@@ -335,6 +343,7 @@ class AnonymousGroupServiceTest {
   @Test
   void joinWithInvite_validToken_createsNonAdminMemberAndReturnsMembers() throws Exception {
     when(anonymousGroupRepository.findById(groupId)).thenReturn(Optional.of(groupEntity));
+    givenInviterInGroup();
     when(agMemberRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     when(agMemberRepository.findMembersWithLastLocation(groupId)).thenReturn(List.of());
 
@@ -352,6 +361,7 @@ class AnonymousGroupServiceTest {
   void joinWithInvite_returnsTheGroupsPlaces() throws Exception {
     var place = placeEntity(UUID.randomUUID(), groupEntity, LocalDateTime.now(ZoneOffset.UTC));
     when(anonymousGroupRepository.findById(groupId)).thenReturn(Optional.of(groupEntity));
+    givenInviterInGroup();
     when(agMemberRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     when(agPlaceRepository.findByAnonymousGroupIdOrderByCreatedAtAscIdAsc(groupId))
         .thenReturn(List.of(place));
@@ -359,6 +369,19 @@ class AnonymousGroupServiceTest {
     var result = service.joinWithInvite(groupId, joinReq("token"));
 
     assertThat(result.places()).extracting(PlaceDto::id).containsExactly(place.getId());
+  }
+
+  @Test
+  void joinWithInvite_inviterNoLongerInTheGroup_throwsInvalidTokenAndCreatesNoMember()
+      throws Exception {
+    var inviterId = UUID.randomUUID();
+    when(anonymousGroupRepository.findById(groupId)).thenReturn(Optional.of(groupEntity));
+    when(inviteService.consumeJoinToken(groupId, "token")).thenReturn(inviterId);
+    when(agMemberRepository.existsByIdAndAnonymousGroupId(inviterId, groupId)).thenReturn(false);
+
+    assertThatThrownBy(() -> service.joinWithInvite(groupId, joinReq("token")))
+        .isInstanceOf(InvalidJoinTokenException.class);
+    verify(agMemberRepository, never()).save(any());
   }
 
   @Test
@@ -394,6 +417,7 @@ class AnonymousGroupServiceTest {
     verify(agMemberRepository).deleteById(memberId);
     verify(presenceService).forget(groupId, memberId);
     verify(lastLocationService).forget(groupId, memberId);
+    verify(inviteService).revokeInvitesMadeBy(groupId, memberId);
   }
 
   @Test
@@ -1014,6 +1038,7 @@ class AnonymousGroupServiceTest {
     order.verify(agMemberRepository).deleteById(memberId);
     verify(presenceService).forget(groupId, memberId);
     verify(lastLocationService).forget(groupId, memberId);
+    verify(inviteService).revokeInvitesMadeBy(groupId, memberId);
   }
 
   @Test
