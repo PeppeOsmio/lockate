@@ -148,8 +148,8 @@ the join goes on once it is added.
   an app that receives the links, and with them the group secret. In staging an invite is opened by
   pasting the link or scanning its QR code.
 - **`index.html` is for phones without the app**: a static page with no script and no external
-  resource, saying to install Lockate and open the link again, and where to paste the address if the
-  app is already there. Whoever publishes the page is whoever publishes the app, so it adds nobody
+  resource (its icon, `favicon.svg`, comes from the same host), saying to install Lockate and open
+  the link again, and where to paste the address if the app is already there. Whoever publishes the page is whoever publishes the app, so it adds nobody
   to trust, and without a script it can't read the fragment.
 - **The app doesn't need the domain to join.** It reads the secret from the link itself, so pasting
   and scanning keep working even if the domain is down: only the one-tap opening depends on it.

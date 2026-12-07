@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Lockate mark as the notification icon: the path of ic_launcher_foreground scaled into the 20dp live area of a 24dp icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.22"
+        android:scaleY="0.22"
+        android:translateX="1"
+        android:translateY="0.45">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M27.02,57.28C36.02,68.01 49,84 50,97C51,84 63.98,68.01 72.98,57.28A30,30 0,1 0,27.02 57.28ZM46.2,43.71A9.5,9.5 0,1 1,53.8 43.71L56,56H44Z" />
+    </group>
+</vector>
