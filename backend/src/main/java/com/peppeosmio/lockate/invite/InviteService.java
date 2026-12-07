@@ -94,8 +94,15 @@ public class InviteService {
         inviteKey(lookupId), objectMapper.writeValueAsString(invite), INVITE_TTL)) {
       throw new InviteConflictException();
     }
-    redisService.saveValue(joinKey(anonymousGroupId, invite.joinTokenHash()), lookupId, INVITE_TTL);
-    redisService.addToSet(groupInvitesKey(anonymousGroupId), lookupId, INVITE_TTL);
+    try {
+      redisService.saveValue(
+          joinKey(anonymousGroupId, invite.joinTokenHash()), lookupId, INVITE_TTL);
+      redisService.addToSet(groupInvitesKey(anonymousGroupId), lookupId, INVITE_TTL);
+    } catch (RuntimeException e) {
+      // Without this an invite could be readable but never joinable, or joinable but unlisted
+      delete(invite);
+      throw e;
+    }
     return toDto(invite);
   }
 
@@ -128,6 +135,19 @@ public class InviteService {
             .filter(found -> found.anonymousGroupId().equals(anonymousGroupId))
             .orElseThrow(InviteNotFoundException::new);
     delete(invite);
+  }
+
+  /** A link works only while the member who made it is in the group. */
+  public void revokeInvitesMadeBy(UUID anonymousGroupId, UUID memberId) {
+    var key = groupInvitesKey(anonymousGroupId);
+    for (var lookupId : redisService.getSet(key)) {
+      var invite = load(lookupId);
+      if (invite.isEmpty()) {
+        redisService.removeFromSet(key, lookupId);
+      } else if (invite.get().inviterMemberId().equals(memberId)) {
+        delete(invite.get());
+      }
+    }
   }
 
   /**
