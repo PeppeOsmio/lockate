@@ -2,8 +2,8 @@
 
 [← Architecture](../architecture.md)
 
-The Android app follows Material 3. This page records the theme and the shared building blocks
-the screens are made of.
+The Android app follows Material 3. This page records the theme, the app icon and the shared
+building blocks the screens are made of.
 
 ## Theme
 
@@ -43,6 +43,33 @@ Every colour with a meaning comes from the scheme, so it follows the accent:
 built from the scheme by `lockateColors`.
 
 The freshness dot (green, yellow, grey) is a separate thing, described in [Sharing](sharing.md).
+
+## App icon
+
+The mark is a map pin with a keyhole where its dot would be: the place is there, and only the key
+opens it. The sides of the pin curve in to a needle point, so the outline is Lockate's own rather
+than the pin every map app uses.
+
+- **One shape in one colour.** The mark is a single path with the keyhole cut out of it
+  (`evenOdd`), so the same drawing serves as the foreground of the adaptive icon, as its
+  `monochrome` layer (Android 13 and later tint it for themed icons) and as the notification icon,
+  which Android shows as a white silhouette.
+- `drawable/ic_launcher_foreground.xml` draws the path in a 100-unit box scaled by 0.55 into the
+  108 dp adaptive icon. It fits in a circle of 24.5 dp radius, inside the 33 dp safe zone that every
+  launcher mask keeps. The mark is white on an orange disc, the same in both themes, so the icon
+  stands out among the launcher's many white discs.
+- **The icon's orange is `#C26F00`, lighter than the primary** (`values/ic_launcher_background.xml`).
+  The primary `#8B5000` is dark so that small white text on buttons stays readable, and on a whole
+  disc it reads as brown. The icon carries only one large white mark, which needs 3:1 against its
+  background, and it gets 3.8:1.
+- `drawable/ic_notification.xml` is the same path in the 20 dp live area of a 24 dp icon. The
+  needle point holds at that size (24 dp is more than 60 pixels on today's phones), so there is no
+  simplified version.
+- **Only the adaptive icon.** The minimum is Android 12, so every phone takes the icon from
+  `mipmap-anydpi`, and there are no PNG icons per density.
+- **The same mark on the web.** The favicons of the admin UI (`admin_ui/public/favicon.svg`) and
+  of the join page (`join_page/favicon.svg`) are the mark in white on the icon's orange, in a
+  rounded square, as a launcher shows it.
 
 ## Shared components
 

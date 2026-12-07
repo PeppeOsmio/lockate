@@ -134,7 +134,7 @@ class AndroidSendLocationService : Service() {
         return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
             .setContentTitle("Lockate")
             .setContentText("Loading...")
-            .setSmallIcon(R.drawable.ic_launcher_background)
+            .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
             .addAction(
                 R.drawable.outline_stop_24,

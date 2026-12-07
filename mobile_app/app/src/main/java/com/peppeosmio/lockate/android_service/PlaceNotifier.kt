@@ -81,7 +81,7 @@ class PlaceNotifier(private val context: Context) {
             )
             .setContentTitle(notification.title)
             .setContentText(notification.text)
-            .setSmallIcon(R.drawable.ic_launcher_background)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(openIntent)
             .setGroup(notification.groupKey)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
