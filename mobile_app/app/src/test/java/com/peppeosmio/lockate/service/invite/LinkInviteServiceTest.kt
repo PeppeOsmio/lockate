@@ -209,7 +209,7 @@ class LinkInviteServiceTest {
         service.revoke(group, "abc")
     }
 
-    private suspend fun sealedFor(link: InviteLink): String {
+    private suspend fun sealedFor(link: InviteLink, serverGroupId: String = groupId): String {
         val keys = codec.deriveKeys(link.secret)
         val sealed =
             codec.seal(
@@ -223,7 +223,7 @@ class LinkInviteServiceTest {
                 keys,
             )
         val expires = Clock.System.now().plus(1.hours).toLocalDateTime(TimeZone.UTC)
-        return """{"anonymousGroupId":"$groupId","encryptedPayload":{"cipherText":"${Base64.encode(sealed.cipherText)}","iv":"${Base64.encode(sealed.iv)}"},"expiresAt":"$expires"}"""
+        return """{"anonymousGroupId":"$serverGroupId","encryptedPayload":{"cipherText":"${Base64.encode(sealed.cipherText)}","iv":"${Base64.encode(sealed.iv)}"},"expiresAt":"$expires"}"""
     }
 
     @Test
@@ -248,6 +248,17 @@ class LinkInviteServiceTest {
         assertArrayEquals(group.key, preview.groupKey)
         assertArrayEquals(ByteArray(32) { 3 }, preview.joinToken)
         assertEquals("https://lockate.example.org", preview.server)
+    }
+
+    @Test
+    fun `an invite whose server group id differs from the sealed one is not found`() = runTest {
+        val link = InviteLink("https://lockate.example.org", cryptoService.generateInviteSecret())
+        body = sealedFor(link, serverGroupId = UUID.randomUUID().toString())
+
+        try {
+            service.read(link)
+            fail("Expected InviteNotFoundException")
+        } catch (_: InviteNotFoundException) {}
     }
 
     @Test

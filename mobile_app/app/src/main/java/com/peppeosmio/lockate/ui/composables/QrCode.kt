@@ -74,7 +74,8 @@ private fun QrCodePreview() {
     PreviewSurface {
         QrCode(
             text =
-                "lockate://invite?server=https%3A%2F%2Flockate.example.com&code=42-acid-acorn-acre",
+                "https://join.lockate.org/#server=lockate.example.org" +
+                    "&s=Kq3vT0aXw9-pB2mR7yLcZ4hE1sN8uD6fJgQoV5iYtWk",
             description = "Invite QR code",
             modifier = Modifier.padding(16.dp),
         )

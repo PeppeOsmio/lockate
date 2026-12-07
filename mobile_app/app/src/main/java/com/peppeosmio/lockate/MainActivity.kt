@@ -25,7 +25,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) pendingInviteLink = inviteLinkOf(intent)
+        // a link not opened yet survives a recreation, e.g. a rotation during the start-up screen
+        pendingInviteLink =
+            if (savedInstanceState == null) inviteLinkOf(intent)
+            else savedInstanceState.getString(PENDING_INVITE_LINK)
 
         setContent {
             LockateApp(
@@ -55,8 +58,17 @@ class MainActivity : ComponentActivity() {
         inviteLinkOf(intent)?.let { pendingInviteLink = it }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PENDING_INVITE_LINK, pendingInviteLink)
+    }
+
     private fun inviteLinkOf(intent: Intent): String? =
         if (intent.action == Intent.ACTION_VIEW) intent.dataString else null
+
+    private companion object {
+        const val PENDING_INVITE_LINK = "pending_invite_link"
+    }
 
     // the permission may have been granted in the system dialog or in the settings
     override fun onResume() {

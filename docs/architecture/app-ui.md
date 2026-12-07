@@ -74,7 +74,7 @@ from the groups and the group on screen:
 
 | Content | The sheet shows |
 |---|---|
-| `NoGroups` | "Start a group": create, or join with a code |
+| `NoGroups` | "Start a group": create, or join with a link |
 | `GroupGone` | The group was deleted or this phone's member removed; remove it from this phone |
 | `Alone` | "You're the only one here" with an invite button |
 | `Group` | "Members · 3" and one row per member |
