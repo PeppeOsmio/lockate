@@ -21,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -100,24 +101,35 @@ fun MemberHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (!isMe) {
-            SheetAction(R.drawable.outline_navigation_24, "Follow", actions.onFollow)
+            SheetAction(R.drawable.outline_navigation_24, "Follow", main = true, actions.onFollow)
         }
         SheetAction(R.drawable.outline_map_24, "Maps") { actions.onOpenInMaps(member) }
         SheetAction(R.drawable.outline_history_24, "History") { actions.onOpenHistory(member.id) }
     }
 }
 
-/** One of the buttons under the member's name: they share the row's width equally */
+/**
+ * One of the buttons under the member's name: they share the row's width equally. Only the [main]
+ * one, Follow, is tonal, so the accent marks one action and not the whole row
+ */
 @Composable
-private fun RowScope.SheetAction(icon: Int, label: String, onClick: () -> Unit) {
-    FilledTonalButton(
-        onClick = onClick,
-        modifier = Modifier.weight(1f),
-        contentPadding = PaddingValues(horizontal = 12.dp),
-    ) {
+private fun RowScope.SheetAction(
+    icon: Int,
+    label: String,
+    main: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val content: @Composable RowScope.() -> Unit = {
         Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(8.dp))
         Text(label, maxLines = 1)
+    }
+    val modifier = Modifier.weight(1f)
+    val padding = PaddingValues(horizontal = 12.dp)
+    if (main) {
+        FilledTonalButton(onClick, modifier, contentPadding = padding, content = content)
+    } else {
+        OutlinedButton(onClick, modifier, contentPadding = padding, content = content)
     }
 }
 

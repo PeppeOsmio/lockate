@@ -330,7 +330,7 @@ private fun Details(
             colors = transparent,
             leadingContent = { Icon(Icons.Outlined.Notifications, contentDescription = null) },
             headlineContent = { Text("Notifications") },
-            supportingContent = { Text("When someone arrives or leaves. Only on this phone.") },
+            supportingContent = { Text("When someone arrives or leaves, only on this phone") },
             trailingContent = { Switch(checked = !isMuted, onCheckedChange = null) },
         )
         HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
