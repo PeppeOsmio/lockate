@@ -7,8 +7,16 @@ building blocks the screens are made of.
 
 ## Theme
 
-`ui/theme/`: one orange colour scheme, light and dark following the system. The primary is
-`#8B5000` (container `#FFDCBE`), the dark primary `#FFB870`.
+`ui/theme/`: one orange colour scheme, light and dark following the system, made from the app
+icon's orange `#E07000`. The primary is `#964900` (container `#FFDCC7`), the dark primary
+`#FFB787`.
+
+- **The scheme comes from the icon.** The primary palette is the icon orange at its own chroma
+  (Material's `TonalPalette.fromInt`); secondary and tertiary are Material's tonal-spot palettes
+  from the same seed. Each role keeps the Material tone it has always had (primary 40, container
+  90, dark primary 80 and so on), so changing the seed only shifts the hue. Neutrals and errors stay
+  as they were: their hue moves by a few degrees with the seed, which no one can see, and keeping
+  them keeps the designs and the app on the same greys.
 
 - **No dynamic colour.** The app's minimum is Android 12, where dynamic colour is always
   available, so keeping it on would mean nobody ever sees the orange scheme. The orange scheme is
@@ -58,10 +66,13 @@ than the pin every map app uses.
   108 dp adaptive icon. It fits in a circle of 24.5 dp radius, inside the 33 dp safe zone that every
   launcher mask keeps. The mark is white on an orange disc, the same in both themes, so the icon
   stands out among the launcher's many white discs.
-- **The icon's orange is `#C26F00`, lighter than the primary** (`values/ic_launcher_background.xml`).
-  The primary `#8B5000` is dark so that small white text on buttons stays readable, and on a whole
-  disc it reads as brown. The icon carries only one large white mark, which needs 3:1 against its
-  background, and it gets 3.8:1.
+- **The icon's orange is `#E07000`, brighter than the primary** (`values/ic_launcher_background.xml`).
+  The primary `#964900` is the same hue made dark, so that small white text on buttons stays
+  readable; on a whole disc it would read as brown. The icon carries only one large white mark,
+  which needs 3:1 against its background. At hue 34° an orange can't get much brighter before
+  white drops under 3:1, so the icon sits a little towards red (30°), where an orange can be
+  brighter at the same contrast: it gets 3.2:1. Redder still would read as an alert. The theme is
+  built from this orange, so the icon and the screens share one hue.
 - `drawable/ic_notification.xml` is the same path in the 20 dp live area of a 24 dp icon. The
   needle point holds at that size (24 dp is more than 60 pixels on today's phones), so there is no
   simplified version.

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Lighter than the theme's primary (#8B5000): see "App icon" in docs/architecture/app-ui.md -->
-    <color name="ic_launcher_background">#C26F00</color>
+    <!-- The seed of the theme, lighter than its primary (#964900): see "App icon" in docs/architecture/app-ui.md -->
+    <color name="ic_launcher_background">#E07000</color>
 </resources>
