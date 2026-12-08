@@ -17,7 +17,6 @@ icon's orange `#E07000`. The primary is `#964900` (container `#FFDCC7`), the dar
   90, dark primary 80 and so on), so changing the seed only shifts the hue. Neutrals and errors stay
   as they were: their hue moves by a few degrees with the seed, which no one can see, and keeping
   them keeps the designs and the app on the same greys.
-
 - **No dynamic colour.** The app's minimum is Android 12, where dynamic colour is always
   available, so keeping it on would mean nobody ever sees the orange scheme. The orange scheme is
   the app's identity on every phone.
@@ -69,10 +68,10 @@ than the pin every map app uses.
 - **The icon's orange is `#E07000`, brighter than the primary** (`values/ic_launcher_background.xml`).
   The primary `#964900` is the same hue made dark, so that small white text on buttons stays
   readable; on a whole disc it would read as brown. The icon carries only one large white mark,
-  which needs 3:1 against its background. At hue 34° an orange can't get much brighter before
-  white drops under 3:1, so the icon sits a little towards red (30°), where an orange can be
-  brighter at the same contrast: it gets 3.2:1. Redder still would read as an alert. The theme is
-  built from this orange, so the icon and the screens share one hue.
+  which needs 3:1 against its background. The orange is hue 30°: the earlier icon sat at 34°,
+  where an orange can't get much brighter before white drops under 3:1, while a little towards
+  red it can be brighter at the same contrast, and `#E07000` gets 3.2:1. Redder still would read
+  as an alert. The theme is built from this orange, so the icon and the screens share one hue.
 - `drawable/ic_notification.xml` is the same path in the 20 dp live area of a 24 dp icon. The
   needle point holds at that size (24 dp is more than 60 pixels on today's phones), so there is no
   simplified version.
