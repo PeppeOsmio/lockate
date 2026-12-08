@@ -101,6 +101,10 @@ than the pin every map app uses.
 - **The main button sits right under the content** of a short screen (a form, a confirmation),
   never pinned to the bottom of the screen with empty space above it, so it stays next to what it
   confirms.
+- **A line that explains the main button sits above it**, between the last field and the button,
+  so it is read before the tap: "You can add more servers later from the menu" on the first
+  launch. Only what follows an action that a dialog confirms first may sit under its button, like
+  the groups a server's removal leaves.
 - **A long editor puts Save in its top bar**, where it doesn't scroll away: the place editor has it
   in its sheet's header.
 - **Bottom sheets and dialogs keep their actions at their bottom**, which is the end of their
