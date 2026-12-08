@@ -325,7 +325,7 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
                 Text("Remove from this phone")
             }
         }
-        if (state.mode == ServerScreenMode.Add && hint.isNotEmpty()) Hint(hint)
+        if (state.mode != ServerScreenMode.Edit && hint.isNotEmpty()) Hint(hint)
         if (state.mode != ServerScreenMode.Edit) {
             Button(
                 modifier = Modifier.fillMaxWidth(),
@@ -341,7 +341,7 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
                 )
             }
         }
-        if (state.mode != ServerScreenMode.Add) Hint(hint)
+        if (state.mode == ServerScreenMode.Edit) Hint(hint)
     }
 }
 
