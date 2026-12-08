@@ -161,7 +161,7 @@ fun InviteScreen(
                         Icons.Default.Warning,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.error,
                     )
                     Text(
                         errorInfo.title,

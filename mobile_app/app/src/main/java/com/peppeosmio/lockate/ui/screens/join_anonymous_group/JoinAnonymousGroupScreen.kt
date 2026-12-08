@@ -237,8 +237,8 @@ private fun ExampleCard() {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "WHAT AN INVITE LOOKS LIKE",
-                style = MaterialTheme.typography.labelSmall,
+                "What an invite looks like",
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Surface(

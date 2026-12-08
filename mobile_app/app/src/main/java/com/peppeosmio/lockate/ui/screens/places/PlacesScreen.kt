@@ -27,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -325,19 +326,16 @@ private fun PlaceListRow(
                             },
                     )
                 }
-                if (isMuted) {
-                    IconButton(onClick = { onMutedChange(false) }) {
+                IconToggleButton(checked = !isMuted, onCheckedChange = { onMutedChange(!it) }) {
+                    if (isMuted) {
                         Icon(
                             painterResource(R.drawable.outline_notifications_off_24),
-                            contentDescription = "Notify about ${place.name}",
+                            contentDescription = "Notifications about ${place.name}",
                         )
-                    }
-                } else {
-                    IconButton(onClick = { onMutedChange(true) }) {
+                    } else {
                         Icon(
                             Icons.Default.Notifications,
-                            contentDescription = "Mute ${place.name}",
-                            tint = MaterialTheme.colorScheme.primary,
+                            contentDescription = "Notifications about ${place.name}",
                         )
                     }
                 }

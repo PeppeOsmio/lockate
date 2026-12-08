@@ -13,7 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalTextStyle
@@ -149,8 +149,11 @@ private fun ListRowsPreview() {
                 supporting = "250 m · Sara",
                 onClick = {},
                 trailing = {
-                    IconButton(onClick = {}) {
-                        Icon(Icons.Filled.Notifications, contentDescription = "Mute Home")
+                    IconToggleButton(checked = true, onCheckedChange = {}) {
+                        Icon(
+                            Icons.Filled.Notifications,
+                            contentDescription = "Notifications about Home",
+                        )
                     }
                 },
             )
