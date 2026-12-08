@@ -9,10 +9,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ElevatedFilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -43,8 +42,8 @@ fun DayChips(
         for (daysAgo in 0 until HISTORY_DAYS) {
             val day = today.minus(DatePeriod(days = daysAgo))
             val isSelected = day == selected
-            // filled, so they read on a map; a step above the surface, so they read on the list too
-            FilterChip(
+            // elevated, so they read on a map as well as on the list
+            ElevatedFilterChip(
                 selected = isSelected,
                 onClick = { onSelect(day) },
                 label = { Text(dayLabel(day, daysAgo)) },
@@ -58,12 +57,6 @@ fun DayChips(
                             )
                         }
                     } else null,
-                colors =
-                    FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    ),
-                border = null,
             )
         }
     }

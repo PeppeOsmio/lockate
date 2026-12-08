@@ -24,9 +24,13 @@ Every colour with a meaning comes from the scheme, so it follows the accent:
 - **Places** use the `tertiary` role: their pin on the map, and `tertiaryContainer` for a stay at
   a place in the history. In the Places list every row is a place, so the row has a plain pin in
   `onSurfaceVariant` and no tinted circle.
-- **The accent marks state and the main action, not every row**: a place's bell is a plain icon
-  button, in `primary` while it notifies; under a member's name only Follow is tonal, Maps and
+- **The accent marks state and the main action, not every row**: a place's bell is an
+  `IconToggleButton`, which M3 draws in `primary` while it is on and `onSurfaceVariant` while it is
+  off, and TalkBack reads it as a switch; under a member's name only Follow is tonal, Maps and
   History are outlined.
+- **A component's states come from Material 3, not from colours we set**: a toggle is a toggle
+  component, an error icon is `error`, chips over the map are the elevated kind. Labels are
+  sentence case: M3 has no uppercase overline.
 - **Members** get one of five colours made from the primary's hue turned by 60° steps, with the
   first three slots a third of the wheel apart (180°, 60°, 300°, then 120° and 240°,
   `MEMBER_HUE_TURNS`), so the two or three members of a small group never get two shades of one
@@ -86,7 +90,7 @@ than the pin every map app uses.
 | `MemberAvatar` | Initials on the member's colour, activity badge, greyed when paused |
 | `MemberRow`, `PlaceRow` | List rows for members and places: a name with an optional suffix ("You"), a status line after the freshness dot, an optional trailing slot |
 | `FormField` | Single-line outlined field; `password` adds the eye toggle, `monospace` is for codes |
-| `DayChips` | One filter chip per day of the 7 days of history, filled (`surfaceContainerHigh`) so they read on a map and on the list; the selected one has a check, as in the mockups, which widens it |
+| `DayChips` | One elevated filter chip per day of the 7 days of history, so they read on a map and on the list; the selected one has a check, as in the mockups, which widens it |
 | `InfoCard` | Tonal box with an icon, for a note about what a screen does |
 | `CollapsibleSheetScaffold` | The sheets of the map and the place editor: collapsed, only the drag handle shows. The handle is Material's 32 × 4 dp with 10 dp above and below, not the 22 dp of `BottomSheetDefaults.DragHandle`, which is a 48 dp strip of empty sheet over every content |
 | `ServerUnreachableBanner` | The pill under the top bar while the server can't be reached |
