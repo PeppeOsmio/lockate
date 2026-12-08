@@ -21,7 +21,12 @@ building blocks the screens are made of.
 
 Every colour with a meaning comes from the scheme, so it follows the accent:
 
-- **Places** use the `tertiary` role (`tertiaryContainer` for their icon).
+- **Places** use the `tertiary` role: their pin on the map, and `tertiaryContainer` for a stay at
+  a place in the history. In the Places list every row is a place, so the row has a plain pin in
+  `onSurfaceVariant` and no tinted circle.
+- **The accent marks state and the main action, not every row**: a place's bell is a plain icon
+  button, in `primary` while it notifies; under a member's name only Follow is tonal, Maps and
+  History are outlined.
 - **Members** get one of five colours made from the primary's hue turned by 60° steps, with the
   first three slots a third of the wheel apart (180°, 60°, 300°, then 120° and 240°,
   `MEMBER_HUE_TURNS`), so the two or three members of a small group never get two shades of one
@@ -295,5 +300,6 @@ names the server. The pencil on a row opens the server screen, which has three m
   with the URL; Save first checks it answers like the service it replaces ("Checking…"), and an
   empty field goes back to the default. A card reminds that tiles and searches go straight from
   the phone to these services, which can tell which area the user looks at.
+  Under the card, **Reset map and search to defaults** forgets the three URLs: it belongs to this
+  section, so it sits in it and not at the bottom of the screen.
 - **This phone**: Permissions, with a summary ("Location all the time · notifications on").
-- **Reset map and search to defaults** at the bottom forgets the three URLs.

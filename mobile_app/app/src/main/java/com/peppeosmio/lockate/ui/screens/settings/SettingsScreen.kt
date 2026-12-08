@@ -128,6 +128,9 @@ private fun SettingsContent(
                             "They can tell which area you look at.",
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )
+                TextButton(onClick = onReset, modifier = Modifier.padding(horizontal = 4.dp)) {
+                    Text("Reset map and search to defaults")
+                }
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 SectionTitle("This phone")
                 ListItem(
@@ -143,9 +146,6 @@ private fun SettingsContent(
                         )
                     },
                 )
-            }
-            TextButton(onClick = onReset, modifier = Modifier.padding(8.dp)) {
-                Text("Reset map and search to defaults")
             }
         }
     }
