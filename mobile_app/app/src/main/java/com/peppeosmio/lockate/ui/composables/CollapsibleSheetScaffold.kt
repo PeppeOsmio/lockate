@@ -33,8 +33,9 @@ import androidx.compose.ui.unit.dp
 /**
  * A [BottomSheetScaffold] that collapses all the way down: collapsed, only the drag handle shows,
  * above the gesture bar, and dragging it up reveals [sheetContent]. [content] receives the
- * collapsed height, e.g. to keep a floating button above the handle. The handle is Material's,
- * whose 22 dp under it keep it clear of the gesture bar.
+ * collapsed height, e.g. to keep a floating button above the handle. [sheetMaxHeight] caps
+ * [sheetContent], not the handle above it. The handle is Material's, whose 22 dp under it keep it
+ * clear of the gesture bar.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,3 +98,6 @@ fun CollapsibleSheetScaffold(
 }
 
 private val CONTENT_FADE_DISTANCE = 48.dp
+
+/** How tall the sheet's drag handle is: Material's 4 dp bar with 22 dp above and below */
+val SHEET_DRAG_HANDLE_HEIGHT = 48.dp
