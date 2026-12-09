@@ -365,7 +365,7 @@ private fun AppIconRow(appearance: Appearance, onIconFollowsAccent: (Boolean) ->
                 colors = transparent,
                 leadingContent = icon,
                 headlineContent = { Text("App icon in this colour") },
-                supportingContent = { Text("On the home screen and app list") },
+                supportingContent = { Text("Changes on the home screen when you leave the app") },
                 trailingContent = {
                     Switch(checked = appearance.iconFollowsAccent, onCheckedChange = null)
                 },

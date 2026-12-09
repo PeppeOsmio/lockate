@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.peppeosmio.lockate.android_service.AndroidSendLocationService
 import com.peppeosmio.lockate.platform_service.ActivityService
+import com.peppeosmio.lockate.platform_service.AppIconService
 import com.peppeosmio.lockate.service.AppearanceService
 import com.peppeosmio.lockate.service.PermissionsService
 import com.peppeosmio.lockate.ui.screens.LockateApp
@@ -25,6 +26,7 @@ class MainActivity : ComponentActivity() {
     private val activityService: ActivityService by inject()
     private val permissionsService: PermissionsService by inject()
     private val appearanceService: AppearanceService by inject()
+    private val appIconService: AppIconService by inject()
 
     // an invite link tapped outside the app, until the app has opened it
     private var pendingInviteLink by mutableStateOf<String?>(null)
@@ -95,6 +97,12 @@ class MainActivity : ComponentActivity() {
     }
 
     // the permission may have been granted in the system dialog or in the settings
+    override fun onStop() {
+        super.onStop()
+        // a rotation stops the activity too, but the app is still on screen
+        if (!isChangingConfigurations) appIconService.applyRequested()
+    }
+
     override fun onResume() {
         super.onResume()
         activityService.onPermissionsChanged()
