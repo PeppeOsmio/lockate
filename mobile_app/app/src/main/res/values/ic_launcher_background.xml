@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The seed of the theme, lighter than its primary (#964900): see "App icon" in docs/architecture/app-ui.md -->
+    <!-- One per accent preset, the seed of its theme (AccentPreset). Orange is the default, the seed of the theme, lighter than its primary (#964900): see "App icon" in docs/architecture/app-ui.md -->
     <color name="ic_launcher_background">#E07000</color>
+    <color name="ic_launcher_background_red">#D32F2F</color>
+    <color name="ic_launcher_background_pink">#D81B60</color>
+    <color name="ic_launcher_background_purple">#7E57C2</color>
+    <color name="ic_launcher_background_blue">#1E88E5</color>
+    <color name="ic_launcher_background_teal">#00897B</color>
+    <color name="ic_launcher_background_green">#43A047</color>
 </resources>

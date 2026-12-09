@@ -3,7 +3,6 @@ package com.peppeosmio.lockate.ui.screens.places
 import android.content.ClipData
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -103,6 +102,7 @@ import com.peppeosmio.lockate.ui.screens.map.placeWidthFraction
 import com.peppeosmio.lockate.ui.screens.map.resolveMapStyleUrl
 import com.peppeosmio.lockate.ui.screens.map.zoomToFitPlace
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
+import com.peppeosmio.lockate.ui.theme.LockateTheme
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -203,7 +203,7 @@ private fun EditorContent(
             baseStyle =
                 BaseStyle.Uri(
                     resolveMapStyleUrl(
-                        isSystemInDarkTheme(),
+                        LockateTheme.isDark,
                         state.mapStyleUrls.light,
                         state.mapStyleUrls.dark,
                     )

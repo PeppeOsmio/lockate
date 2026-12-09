@@ -1,5 +1,7 @@
 package com.peppeosmio.lockate.ui.screens.settings
 
+import com.peppeosmio.lockate.domain.Accent
+import com.peppeosmio.lockate.domain.Appearance
 import com.peppeosmio.lockate.utils.LockatePermission
 
 /** A URL the user can point at another service */
@@ -19,6 +21,7 @@ data class UrlDraft(
 
 /** Saved URLs: null means the default */
 data class SettingsState(
+    val appearance: Appearance = Appearance(),
     val urls: Map<SettingsUrl, String?> = emptyMap(),
     val draft: UrlDraft? = null,
     val permissions: Map<LockatePermission, Boolean> = emptyMap(),
@@ -46,4 +49,15 @@ fun permissionsSummary(granted: Map<LockatePermission, Boolean>): String {
             if (it) "notifications on" else "notifications off"
         }
     return listOfNotNull(location, notifications).joinToString(" · ")
+}
+
+/** The Appearance row: "System theme · Orange" */
+fun appearanceSummary(appearance: Appearance): String {
+    val accent =
+        when (val accent = appearance.accent) {
+            is Accent.Preset -> accent.preset.name
+            Accent.Wallpaper -> "wallpaper colours"
+            is Accent.Custom -> "custom colour"
+        }
+    return "${appearance.themeMode.name} theme · $accent"
 }

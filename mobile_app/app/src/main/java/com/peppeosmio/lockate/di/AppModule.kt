@@ -12,6 +12,7 @@ import com.peppeosmio.lockate.dao.AnonymousGroupDao
 import com.peppeosmio.lockate.dao.ConnectionDao
 import com.peppeosmio.lockate.data.apiJson
 import com.peppeosmio.lockate.platform_service.ActivityService
+import com.peppeosmio.lockate.platform_service.AppIconService
 import com.peppeosmio.lockate.platform_service.ConnectivityService
 import com.peppeosmio.lockate.platform_service.DeviceOrientationService
 import com.peppeosmio.lockate.platform_service.FirebasePushTokenSource
@@ -19,6 +20,7 @@ import com.peppeosmio.lockate.platform_service.KeyStoreService
 import com.peppeosmio.lockate.platform_service.LocationService
 import com.peppeosmio.lockate.platform_service.PushTokenSource
 import com.peppeosmio.lockate.platform_service.WakeLockService
+import com.peppeosmio.lockate.service.AppearanceService
 import com.peppeosmio.lockate.service.ConnectionService
 import com.peppeosmio.lockate.service.MapStyleService
 import com.peppeosmio.lockate.service.PermissionsService
@@ -115,6 +117,12 @@ val appModule = module {
 
     single<MapStyleService> {
         MapStyleService(context = androidContext(), httpClient = get())
+    }
+
+    single<AppIconService> { AppIconService(androidContext()) }
+
+    single<AppearanceService> {
+        AppearanceService(context = androidContext(), appIconService = get())
     }
 
     single<PlaceSearchService> {

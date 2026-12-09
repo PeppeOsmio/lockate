@@ -7,8 +7,8 @@ building blocks the screens are made of.
 
 ## Theme
 
-`ui/theme/`: one orange colour scheme, light and dark following the system, made from the app
-icon's orange `#E07000`. The primary is `#964900` (container `#FFDCC7`), the dark primary
+`ui/theme/`: by default one orange colour scheme, light and dark following the system, made from
+the app icon's orange `#E07000`; the Appearance screen (below) can change both. The primary is `#964900` (container `#FFDCC7`), the dark primary
 `#FFB787`.
 
 - **The scheme comes from the icon.** The primary palette is the icon orange at its own chroma
@@ -17,12 +17,36 @@ icon's orange `#E07000`. The primary is `#964900` (container `#FFDCC7`), the dar
   90, dark primary 80 and so on), so changing the seed only shifts the hue. Neutrals and errors stay
   as they were: their hue moves by a few degrees with the seed, which no one can see, and keeping
   them keeps the designs and the app on the same greys.
-- **No dynamic colour.** The app's minimum is Android 12, where dynamic colour is always
-  available, so keeping it on would mean nobody ever sees the orange scheme. The orange scheme is
-  the app's identity on every phone.
+- **Dynamic colour only when asked for.** The app's minimum is Android 12, where dynamic colour is
+  always available, so turning it on by default would mean nobody ever sees the orange scheme.
+  Orange stays the default on every phone; wallpaper colours are one choice among the others.
 - **Typography and shapes are Material's own.** The default `Typography()` and shapes already are
   the M3 scale (Roboto on Android; 28 dp corners for sheets and the floating bar, 16 dp for FABs
   and cards), so the app doesn't redeclare them.
+
+### Appearance
+
+Settings → Appearance (`ui/screens/appearance/`) sets the theme mode and the accent, kept in
+`AppearanceService` (DataStore) and read by `MainActivity` before anything is drawn, so the
+default never flashes.
+
+- **Theme**: System, Light or Dark. The map styles and the status and navigation bar icons follow
+  this choice (`LockateTheme.isDark`), not the system's.
+- **Colour**: Wallpaper (Android's dynamic colour), seven presets (Orange, Red, Pink, Purple,
+  Blue, Teal, Green, `AccentPreset`) and Custom. Orange keeps the fixed schemes above. Every other
+  seed goes through the same recipe as the orange (`seedColorScheme`): Material's tonal spot for
+  everything, then the primary roles from the seed's own palette at their usual tones, because
+  tonal spot alone mutes the seed, and its own primary choice shifts the dark container.
+  Tertiary differs a little from the orange constants, which nobody compares.
+- **Custom** opens a dialog with two M3 sliders, Hue and Vividness (HCT hue and chroma), and a
+  hex field. There is no lightness slider: the scheme sets every role's tone itself, so the seed's
+  tone wouldn't change anything. A typed code is saved as typed. The last custom colour is kept
+  while another accent is in use, so the dialog opens on it.
+- The swatches are one colour each, five to a row; the selected one has a ring 2 dp outside it,
+  in a box the same size either way so nothing moves. Custom is a thin ring of every hue around a
+  plain disc with a +, so it doesn't outshine the colours.
+- A preview card at the top shows a member row, the three button kinds and a switch in the
+  chosen colours.
 
 ### Colours with a meaning
 
@@ -81,6 +105,14 @@ than the pin every map app uses.
   where an orange can't get much brighter before white drops under 3:1, while a little towards
   red it can be brighter at the same contrast, and `#E07000` gets 3.2:1. Redder still would read
   as an alert. The theme is built from this orange, so the icon and the screens share one hue.
+- **The icon follows a preset accent.** Android can't recolour a launcher icon, so each preset has
+  its own launcher entry: an `activity-alias` of `MainActivity` (`.LauncherOrange`,
+  `.LauncherBlue`…) with an adaptive icon whose disc is the seed (`mipmap-anydpi/ic_launcher_<preset>.xml`).
+  Only one is enabled; `AppIconService` enables the new one before disabling the old, so the app
+  never has none. White on every seed stays above 3:1. "App icon in this colour" can keep it
+  orange. With Wallpaper or Custom the icon stays orange: Android 13 and later themed icons match
+  the wallpaper, and a custom colour has no icon. Switching the alias removes a home screen
+  shortcut to the old one, which the launcher can't move.
 - `drawable/ic_notification.xml` is the same path in the 20 dp live area of a 24 dp icon. The
   needle point holds at that size (24 dp is more than 60 pixels on today's phones), so there is no
   simplified version.
@@ -316,4 +348,5 @@ names the server. The pencil on a row opens the server screen, which has three m
   the phone to these services, which can tell which area the user looks at.
   Under the card, **Reset map and search to defaults** forgets the three URLs: it belongs to this
   section, so it sits in it and not at the bottom of the screen.
-- **This phone**: Permissions, with a summary ("Location all the time · notifications on").
+- **This phone**, first on the screen: Appearance ("System theme · Orange") and Permissions, with
+  a summary ("Location all the time · notifications on").

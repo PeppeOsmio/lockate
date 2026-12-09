@@ -6,7 +6,6 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -72,6 +71,7 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MembersMap
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.lastSeenFreshness
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
+import com.peppeosmio.lockate.ui.theme.LockateTheme
 import com.peppeosmio.lockate.ui.theme.rememberMemberColorSlots
 import com.peppeosmio.lockate.utils.LoadingState
 import kotlin.time.Clock
@@ -213,7 +213,7 @@ fun MapScreen(
                 baseStyle =
                     BaseStyle.Uri(
                         resolveMapStyleUrl(
-                            isSystemInDarkTheme(),
+                            LockateTheme.isDark,
                             state.mapStyleUrls.light,
                             state.mapStyleUrls.dark,
                         )
