@@ -9,10 +9,22 @@ import com.peppeosmio.lockate.domain.AccentPreset
 /**
  * Android has no API to recolour a launcher icon: each preset has its own launcher entry in the
  * manifest (an activity-alias of MainActivity with its icon), and only one is enabled.
+ *
+ * Disabling the entry the app was opened from closes its task, so a new icon is only requested
+ * while the app is in use and applied when it leaves the screen.
  */
 class AppIconService(private val context: Context) {
 
-    fun show(preset: AccentPreset) {
+    @Volatile private var requested: AccentPreset? = null
+
+    fun request(preset: AccentPreset) {
+        requested = preset
+    }
+
+    /** Called when the app leaves the screen */
+    fun applyRequested() {
+        val preset = requested ?: return
+        requested = null
         // the new entry comes first, so the app is never without one in the launcher
         setEnabled(preset, true)
         AccentPreset.entries.filter { it != preset }.forEach { setEnabled(it, false) }

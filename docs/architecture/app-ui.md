@@ -109,7 +109,9 @@ than the pin every map app uses.
   its own launcher entry: an `activity-alias` of `MainActivity` (`.LauncherOrange`,
   `.LauncherBlue`…) with an adaptive icon whose disc is the seed (`mipmap-anydpi/ic_launcher_<preset>.xml`).
   Only one is enabled; `AppIconService` enables the new one before disabling the old, so the app
-  never has none. White on every seed stays above 3:1. "App icon in this colour" can keep it
+  never has none. Android closes the task opened from an entry the moment that entry is disabled,
+  so the switch waits until the app leaves the screen (`MainActivity.onStop`), and the row says the
+  icon "changes on the home screen when you leave the app". White on every seed stays above 3:1. "App icon in this colour" can keep it
   orange. With Wallpaper or Custom the icon stays orange: Android 13 and later themed icons match
   the wallpaper, and a custom colour has no icon. Switching the alias removes a home screen
   shortcut to the old one, which the launcher can't move.
