@@ -56,7 +56,7 @@ fun appearanceSummary(appearance: Appearance): String {
     val accent =
         when (val accent = appearance.accent) {
             is Accent.Preset -> accent.preset.name
-            Accent.Wallpaper -> "wallpaper colours"
+            Accent.System -> "system colours"
             is Accent.Custom -> "custom colour"
         }
     return "${appearance.themeMode.name} theme · $accent"

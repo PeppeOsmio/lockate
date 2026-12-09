@@ -17,8 +17,8 @@ class SettingsSummaryTest {
             appearanceSummary(Appearance(ThemeMode.Dark, Accent.Preset(AccentPreset.Blue))),
         )
         assertEquals(
-            "Light theme · wallpaper colours",
-            appearanceSummary(Appearance(ThemeMode.Light, Accent.Wallpaper)),
+            "Light theme · system colours",
+            appearanceSummary(Appearance(ThemeMode.Light, Accent.System)),
         )
         assertEquals(
             "System theme · custom colour",
