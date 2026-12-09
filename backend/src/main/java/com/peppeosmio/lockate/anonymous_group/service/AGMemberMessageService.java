@@ -41,7 +41,7 @@ public class AGMemberMessageService {
     this.redisService = redisService;
   }
 
-  /** Everything is checked before anything is relayed, so a bad request relays nothing. */
+  /** Everything is checked before anything is published, so a bad request publishes nothing. */
   public AGPostLocationResDto postLocation(
       UUID anonymousGroupId, AGMemberAuthentication authentication, AGPostLocationReqDto dto)
       throws TooManyRequestsException,
@@ -64,20 +64,20 @@ public class AGMemberMessageService {
       }
       placeEvent.toEncryptedStringOfLength(AnonymousGroupService.PLACE_EVENT_CIPHER_BYTES);
     }
-    // read before anything is relayed: a place change committed after it is caught by the next
+    // read before anything is published: a place change committed after it is caught by the next
     // post
     var placesVersion = anonymousGroupService.getPlacesVersion(anonymousGroupId);
     if (!placeEvents.isEmpty()
         && (dto.placesVersion() == null || dto.placesVersion() != placesVersion)) {
       throw new PlacesChangedException(placesVersion);
     }
-    anonymousGroupService.relayMemberMessage(
+    anonymousGroupService.publishLocation(
         anonymousGroupId,
         authentication,
         new AGMemberMessageReqDto(dto.encryptedCoordinates(), dto.encryptedActivity()));
     presenceService.onLocation(anonymousGroupId, memberId);
     for (var placeEvent : placeEvents) {
-      anonymousGroupService.relayPlaceEvent(
+      anonymousGroupService.publishPlaceEvent(
           anonymousGroupId, authentication, new AGPlaceEventReqDto(placeEvent));
     }
     return new AGPostLocationResDto(placesVersion);
