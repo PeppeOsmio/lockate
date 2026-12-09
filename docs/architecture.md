@@ -75,7 +75,7 @@ sequenceDiagram
     participant B as Bob's phone
 
     A->>A: fix inside "Home" place → encrypt position + event
-    A->>BE: POST /locations {coords, activity, placeEvents}
+    A->>BE: POST /locations {coords, activity, battery, placeEvents}
     BE->>BE: refresh Alice's sharing timer
     BE-->>B: SSE location + place.event (if Bob has the map open)
     BE->>BE: seal place.event with Bob's push key

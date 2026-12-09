@@ -137,6 +137,7 @@ than the pin every map app uses.
 | `FloatingTopBar` | The 56 dp pill over the map: navigation, title and subtitle, actions |
 | `MemberAvatar` | Initials on the member's colour, activity badge, greyed when paused |
 | `MemberRow`, `PlaceRow` | List rows for members and places: a name with an optional suffix ("You"), a status line after the freshness dot, an optional trailing slot |
+| `BatteryIcon` | A battery outline filled up to the level, with a bolt while charging |
 | `FormField` | Single-line outlined field; `password` adds the eye toggle, `monospace` is for codes |
 | `DayChips` | One elevated filter chip per day of the 7 days of history, so they read on a map and on the list; the selected one has a check, as in the mockups, which widens it |
 | `InfoCard` | Tonal box with an icon, for a note about what a screen does |
@@ -191,6 +192,12 @@ from the groups and the group on screen:
   the sharing window ([Sharing](sharing.md)) reads like a fresh one, with its age ("Still · 42
   min ago"), and the grey dot and avatar say it is old. It doesn't say why: the server can't tell
   a member who turned sharing off from a phone that is off or offline.
+- **A member's battery** ends their status line, in the list and in their details ("On foot ·
+  1 min ago · 62%"): `BatteryIcon`, an outline whose fill rises with the level and touches it, a
+  bolt beside it while charging, then the percentage. It is as old as the position it came with,
+  which the line already says. It keeps the line's muted colour, and turns to the error colour at
+  15% or less, Android's own low-battery mark; there is no green, since a full battery needs no
+  attention. A member whose battery isn't known (an older app, a position from before) shows none.
 - **Notifications about a member** are switched off per member on this phone only, in the same
   Room table as the muted places ([Places](places.md)). One switch covers both what is notified
   about them: arriving at or leaving a place, and starting or stopping sharing

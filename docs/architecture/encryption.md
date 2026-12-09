@@ -23,6 +23,7 @@ group, member, place or field:
 | Member name | same | `lockate-member-name-v1\|groupId\|memberId` | 144 |
 | Member coordinates | two big-endian `Int32` microdegrees | `lockate-member-coords-v1\|groupId\|memberId` | 24 |
 | Member activity | 1 byte: still / foot / bike / vehicle | `lockate-member-activity-v1\|groupId\|memberId` | 17 |
+| Member battery | 2 bytes: level 0–100, charging 0/1 | `lockate-member-battery-v1\|groupId\|memberId` | 18 |
 | Place centre | like a member's coordinates | `lockate-circle-coords-v1\|groupId\|placeId` | 24 |
 | Place radius | big-endian `Float64` | `lockate-circle-radius-v1\|groupId\|placeId` | 24 |
 | Place name | like a group name | `lockate-circle-name-v1\|groupId\|placeId` | 144 |
@@ -33,6 +34,10 @@ servers stay readable. Changing an AAD would need every phone to re-encrypt them
 
 The server accepts each field only at its exact size with a 12-byte IV. Fixed sizes mean the length
 of a field says nothing: not the length of a name, not which activity, not enter or exit.
+
+The battery is a field of its own rather than a second byte of the activity: each value keeps its
+AAD, so neither can be swapped for the other, and the history, which keeps the activity, never
+keeps a battery level.
 
 Push payloads add one layer on top, with a per-member key: see [Push notifications](push.md).
 

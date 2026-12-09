@@ -75,9 +75,14 @@ movement the GPS runs every 2 s again. It is one constant. The map colours are b
 `POST /api/v1/anonymous-groups/{id}/locations` (`AGMemberMessageService`):
 
 ```json
-{ "encryptedCoordinates": {…}, "encryptedActivity": {…},
+{ "encryptedCoordinates": {…}, "encryptedActivity": {…}, "encryptedBattery": {…},
   "placeEvents": [{ "cipherText": "…", "iv": "…" }], "placesVersion": 7 }
 ```
+
+`encryptedBattery` is the phone's battery level and whether it is charging, read when the post is
+built (`BatteryService`, from `BatteryManager`, no permission needed). It only rides on posts the
+send loop makes anyway: a change of level never causes a post, so it costs no wake-up, and a
+still member's level is up to 10 minutes old, like its position.
 
 - Everything is checked before anything is relayed: at most 16 place events, every field at its
   exact size ([Encryption](encryption.md)). A bad request is a 400 and relays nothing.
@@ -85,7 +90,7 @@ movement the GPS runs every 2 s again. It is one constant. The map colours are b
   `placesVersion` other than the group's (or none) is a **409 `{placesVersion}`** that relays
   nothing ([below](#keeping-the-places-current)).
 - Then the position is relayed to the group's SSE streams, kept as the member's last position
-  (saved at most every 2 min, [Retention](groups-and-auth.md#retention)), refreshes the sharing timer ([Sharing](sharing.md)),
+  with its battery (saved at most every 2 min, [Retention](groups-and-auth.md#retention)), refreshes the sharing timer ([Sharing](sharing.md)),
   and each place event is published in order ([Places](places.md)).
 - The answer is `{placesVersion}`, the version of the group's places.
 - At most 120 posts per member per minute (`rate:location:{memberId}`), 429 above. The app sends

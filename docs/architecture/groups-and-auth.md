@@ -7,7 +7,7 @@
 | Entity | Stores |
 |---|---|
 | `AnonymousGroup` | Id, encrypted name. |
-| `AGMember` | Id, group, encrypted name, admin flag, SHA-256 of its token, push registration, the member whose invite it joined with. |
+| `AGMember` | Id, group, encrypted name, admin flag, SHA-256 of its token, push registration, the member whose invite it joined with, its last position and its encrypted battery level. |
 | `AGMemberLocation` | A member's saved position: encrypted coordinates and activity, IVs, time. |
 | `AGPlace` | A group's place: encrypted centre, radius and name ([Places](places.md)). |
 
@@ -85,7 +85,14 @@ CPU between requests; a database error doesn't fail the post, it frees the inter
 post saves. The cost: a position sent inside the interval reaches the database only with the next
 post after it (a still member posts every 10 minutes), and the very last one before a member stops
 sharing only lives in Redis, which keeps it for the retention anyway; only a lost Redis would lose
-it. A member who leaves loses its key. The
+it. A member who leaves loses its key.
+
+The battery level travels in the same record, in Redis and on the stream, but only the latest is
+saved: on the member's row (`ag_member.battery_cipher`, `battery_iv`), written with its last
+position, never in `ag_member_location`, so the history has no battery. It is given only with a
+last position and lives exactly as long: the retention job never deletes a member's latest saved
+position, and the battery goes with the member's row when it leaves. A snapshot whose Redis record is gone falls back to
+the saved position and its battery. The
 `LocationRetentionJob` deletes saved positions older than 7 days
 (`…location.duration`, daily `…location.cron`); it runs in the backend, or on its own with the
 `job-location-retention` profile, for hosts that run it from an external scheduler. The saved

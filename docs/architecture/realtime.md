@@ -26,8 +26,9 @@ pushes:
 group (the map, the places):
 
 1. a `snapshot` event;
-2. then, as they happen, a `location` event per position (`MemberLocationDto`) and a `frame` event
-   per frame above, except our own place events and sharing changes;
+2. then, as they happen, a `location` event per position (`MemberLocationDto`: its record has the
+   encrypted coordinates, activity and battery) and a `frame` event per frame above, except our own
+   place events and sharing changes;
 3. comment heartbeats every 15 s, from one shared scheduler.
 
 What arrives while the snapshot is being built is held back and sent after it, in order. The stream
