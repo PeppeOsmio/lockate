@@ -14,6 +14,9 @@ class BatteryService(context: Context) {
                 batteryManager
                     .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
                     .coerceIn(0, 100),
-            isCharging = batteryManager.isCharging,
+            // isCharging follows the battery stats, which lag behind the charger being plugged in
+            isCharging =
+                batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_STATUS) ==
+                    BatteryManager.BATTERY_STATUS_CHARGING,
         )
 }
