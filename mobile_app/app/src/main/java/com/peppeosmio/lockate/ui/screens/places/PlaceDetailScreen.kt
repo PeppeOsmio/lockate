@@ -30,7 +30,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -71,6 +70,7 @@ import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.ui.composables.CollapsibleSheetScaffold
 import com.peppeosmio.lockate.ui.composables.FloatingTopBar
 import com.peppeosmio.lockate.ui.composables.MemberRow
+import com.peppeosmio.lockate.ui.composables.SHEET_DRAG_HANDLE_HEIGHT
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MyMarker
@@ -103,6 +103,8 @@ import org.maplibre.compose.util.toDpPadding
 
 // the map left above the open details, status bar included
 private val MAP_VISIBLE_HEIGHT = 312.dp
+// on a short screen (landscape, split screen) the open details still take this share of it
+private const val MIN_OPEN_SHEET_FRACTION = 0.5f
 // the place's diameter takes this share of the map's width
 private const val PLACE_WIDTH_FRACTION = 0.38
 
@@ -132,7 +134,10 @@ fun PlaceDetailScreen(
                     ),
                 snackbarHostState = snackbarHostState,
             )
-        val sheetMaxHeight = LocalConfiguration.current.screenHeightDp.dp - MAP_VISIBLE_HEIGHT
+        val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+        // the whole open sheet, its drag handle included
+        val openSheetHeight =
+            maxOf(screenHeight - MAP_VISIBLE_HEIGHT, screenHeight * MIN_OPEN_SHEET_FRACTION)
         var showDeleteDialog by remember { mutableStateOf(false) }
 
         LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
@@ -167,8 +172,7 @@ fun PlaceDetailScreen(
             youFirst(occupiedPlaces(state.places, state.members)[place].orEmpty(), state.myMemberId)
         CollapsibleSheetScaffold(
             scaffoldState = scaffoldState,
-            sheetMaxHeight = sheetMaxHeight,
-            snackbarHost = { SnackbarHost(it) },
+            sheetMaxHeight = openSheetHeight - SHEET_DRAG_HANDLE_HEIGHT,
             sheetContent = {
                 Details(
                     place = place,
@@ -186,7 +190,7 @@ fun PlaceDetailScreen(
                     place = place,
                     inside = inside,
                     state = state,
-                    sheetMaxHeight = sheetMaxHeight,
+                    openSheetHeight = openSheetHeight,
                     sheetPeekHeight = sheetPeekHeight,
                     onTapMember = navigateToMember,
                 )
@@ -227,7 +231,7 @@ private fun PlaceMap(
     place: Place,
     inside: List<AGMember>,
     state: PlacesScreenState,
-    sheetMaxHeight: Dp,
+    openSheetHeight: Dp,
     sheetPeekHeight: Dp,
     onTapMember: (memberId: String) -> Unit,
 ) {
@@ -256,7 +260,7 @@ private fun PlaceMap(
                         ),
                     // centred between the top bar and the open details
                     padding =
-                        PaddingValues(top = statusBarTop + 72.dp, bottom = sheetMaxHeight)
+                        PaddingValues(top = statusBarTop + 72.dp, bottom = openSheetHeight)
                             .toDpPadding(LayoutDirection.Ltr),
                 ),
         )
