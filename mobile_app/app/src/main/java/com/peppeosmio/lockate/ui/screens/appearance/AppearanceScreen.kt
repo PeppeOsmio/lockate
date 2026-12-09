@@ -205,18 +205,18 @@ private fun ThemeModeButtons(selected: ThemeMode, onSelect: (ThemeMode) -> Unit)
 private fun Swatches(selected: Accent, onAccent: (Accent) -> Unit, onCustom: () -> Unit) {
     val context = LocalContext.current
     val dark = LockateTheme.isDark
-    val wallpaper =
+    val system =
         if (dark) dynamicDarkColorScheme(context).primary
         else dynamicLightColorScheme(context).primary
     val swatches =
         listOf(
             SwatchItem(
-                "Wallpaper",
-                selected == Accent.Wallpaper,
-                SolidFill(wallpaper),
-                icon = R.drawable.outline_image_24,
+                "System",
+                selected == Accent.System,
+                SolidFill(system),
+                icon = R.drawable.outline_smartphone_24,
             ) {
-                onAccent(Accent.Wallpaper)
+                onAccent(Accent.System)
             }
         ) +
             AccentPreset.entries.map { preset ->
@@ -371,7 +371,7 @@ private fun AppIconRow(appearance: Appearance, onIconFollowsAccent: (Boolean) ->
                     Switch(checked = appearance.iconFollowsAccent, onCheckedChange = null)
                 },
             )
-        Accent.Wallpaper,
+        Accent.System,
         is Accent.Custom -> {
             ListItem(
                 colors = transparent,
@@ -379,15 +379,15 @@ private fun AppIconRow(appearance: Appearance, onIconFollowsAccent: (Boolean) ->
                 headlineContent = { Text("App icon") },
                 supportingContent = {
                     Text(
-                        if (accent == Accent.Wallpaper) "Stays orange with wallpaper colours"
+                        if (accent == Accent.System) "Stays orange with system colours"
                         else "Stays orange with a custom colour"
                     )
                 },
             )
-            if (accent == Accent.Wallpaper) {
+            if (accent == Accent.System) {
                 InfoCard(
                     text =
-                        "To match the icon to your wallpaper, turn on themed icons in your " +
+                        "To match the icon to your system colours, turn on themed icons in your " +
                             "home screen settings.",
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 )

@@ -37,6 +37,6 @@ fun colorSchemeOf(accent: Accent, dark: Boolean, context: Context): ColorScheme 
         Accent.Preset(AccentPreset.Orange) -> if (dark) DarkColorScheme else LightColorScheme
         is Accent.Preset -> seedColorScheme(Color(accent.preset.seed), dark)
         is Accent.Custom -> seedColorScheme(Color(accent.argb), dark)
-        Accent.Wallpaper ->
+        Accent.System ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     }

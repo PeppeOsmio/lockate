@@ -19,11 +19,16 @@ class AppearanceTest {
     fun `every accent is read back as it was saved`() {
         val accents =
             AccentPreset.entries.map { Accent.Preset(it) } +
-                listOf(Accent.Wallpaper, Accent.Custom(0xFFC2185B.toInt()))
+                listOf(Accent.System, Accent.Custom(0xFFC2185B.toInt()))
         for (accent in accents) {
             val custom = (accent as? Accent.Custom)?.argb
             assertEquals(accent, appearanceOf(null, accent.key, custom, null).accent)
         }
+    }
+
+    @Test
+    fun `system colours saved under the old Wallpaper key are still read`() {
+        assertEquals(Accent.System, appearanceOf(null, "Wallpaper", null, null).accent)
     }
 
     @Test
@@ -60,8 +65,8 @@ class AppearanceTest {
     }
 
     @Test
-    fun `the icon stays orange with wallpaper and custom colours`() {
-        assertEquals(AccentPreset.Orange, Appearance(accent = Accent.Wallpaper).iconPreset)
+    fun `the icon stays orange with system and custom colours`() {
+        assertEquals(AccentPreset.Orange, Appearance(accent = Accent.System).iconPreset)
         assertEquals(AccentPreset.Orange, Appearance(accent = Accent.Custom(0)).iconPreset)
     }
 

@@ -36,8 +36,9 @@ sealed interface Accent {
             get() = preset.name
     }
 
-    /** Android's colours, made from the wallpaper */
-    data object Wallpaper : Accent {
+    /** Android's colours: from the wallpaper, or the colour picked in the phone's settings */
+    data object System : Accent {
+        // the name it was saved under before it was called System
         override val key = "Wallpaper"
     }
 
@@ -58,7 +59,7 @@ data class Appearance(
 ) {
     /**
      * The launcher icon's colour. Icons are images in the app, so only the presets have one: with
-     * the wallpaper's colours or a custom one the icon stays orange.
+     * the system's colours or a custom one the icon stays orange.
      */
     val iconPreset: AccentPreset
         get() =
@@ -77,7 +78,7 @@ fun appearanceOf(
         themeMode = ThemeMode.entries.find { it.name == themeMode } ?: default.themeMode,
         accent =
             when (accent) {
-                Accent.Wallpaper.key -> Accent.Wallpaper
+                Accent.System.key -> Accent.System
                 Accent.CUSTOM_KEY -> customAccent?.let { Accent.Custom(it) }
                 else -> AccentPreset.entries.find { it.name == accent }?.let { Accent.Preset(it) }
             } ?: default.accent,

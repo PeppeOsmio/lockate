@@ -19,7 +19,7 @@ the app icon's orange `#E07000`; the Appearance screen (below) can change both. 
   them keeps the designs and the app on the same greys.
 - **Dynamic colour only when asked for.** The app's minimum is Android 12, where dynamic colour is
   always available, so turning it on by default would mean nobody ever sees the orange scheme.
-  Orange stays the default on every phone; wallpaper colours are one choice among the others.
+  Orange stays the default on every phone; the system's colours are one choice among the others.
 - **Typography and shapes are Material's own.** The default `Typography()` and shapes already are
   the M3 scale (Roboto on Android; 28 dp corners for sheets and the floating bar, 16 dp for FABs
   and cards), so the app doesn't redeclare them.
@@ -34,7 +34,9 @@ default never flashes.
   this choice (`LockateTheme.isDark`), not the system's. It is also handed to Android
   (`UiModeManager.setApplicationNightMode`) and the XML theme has a night variant, so the splash
   screen and the window drawn before the first frame are already light or dark.
-- **Colour**: Wallpaper (Android's dynamic colour), seven presets (Orange, Red, Pink, Purple,
+- **Colour**: System (Android's dynamic colour, which comes from the wallpaper or from the colour
+  picked in the phone's settings, so it isn't called Wallpaper; it is still saved under the key
+  `Wallpaper`, its name until 0.11.4), seven presets (Orange, Red, Pink, Purple,
   Blue, Teal, Green, `AccentPreset`) and Custom. Orange keeps the fixed schemes above. Every other
   seed goes through the same recipe as the orange (`seedColorScheme`): Material's tonal spot for
   everything, then the primary roles from the seed's own palette at their usual tones, because
@@ -114,8 +116,8 @@ than the pin every map app uses.
   never has none. Android closes the task opened from an entry the moment that entry is disabled,
   so the switch waits until the app leaves the screen (`MainActivity.onStop`), and the row says the
   icon "changes on the home screen when you leave the app". White on every seed stays above 3:1. "App icon in this colour" can keep it
-  orange. With Wallpaper or Custom the icon stays orange: Android 13 and later themed icons match
-  the wallpaper, and a custom colour has no icon. Switching the alias removes a home screen
+  orange. With System or Custom the icon stays orange: Android 13 and later themed icons match
+  the system's colours, and a custom colour has no icon. Switching the alias removes a home screen
   shortcut to the old one, which the launcher can't move.
 - `drawable/ic_notification.xml` is the same path in the 20 dp live area of a 24 dp icon. The
   needle point holds at that size (24 dp is more than 60 pixels on today's phones), so there is no
