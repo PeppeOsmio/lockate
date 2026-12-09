@@ -49,8 +49,8 @@ default never flashes.
 - The swatches are one colour each, five to a row; the selected one has a ring 2 dp outside it,
   in a box the same size either way so nothing moves. Custom is a thin ring of every hue around a
   plain disc with a +, so it doesn't outshine the colours.
-- A preview card at the top shows a member row, the three button kinds and a switch in the
-  chosen colours.
+- No preview card: the screen itself takes the new colours the moment one is tapped, and a card
+  imitating a member would drift from the real one.
 
 ### Colours with a meaning
 
