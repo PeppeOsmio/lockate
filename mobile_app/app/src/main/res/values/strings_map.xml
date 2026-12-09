@@ -158,4 +158,6 @@
         <item quantity="one">%1$d group</item>
         <item quantity="other">%1$d groups</item>
     </plurals>
+    <string name="map_battery">Battery %1$d%%</string>
+    <string name="map_battery_charging">Battery %1$d%%, charging</string>
 </resources>
