@@ -35,6 +35,8 @@ data class AGMemberEntity(
     val lastLongitude: Double?,
     val lastSeen: Long?,
     @ColumnInfo(defaultValue = "Unknown") val lastActivity: String,
+    val lastBatteryLevel: Int? = null,
+    val lastBatteryCharging: Boolean? = null,
     val isAGAdmin: Boolean,
     val anonymousGroupInternalId: Long,
     val invitedByMemberId: String? = null,

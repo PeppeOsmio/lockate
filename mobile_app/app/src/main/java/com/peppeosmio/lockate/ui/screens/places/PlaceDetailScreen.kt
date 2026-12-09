@@ -402,6 +402,7 @@ private fun Details(
                 activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
                 paused = freshness == LastSeenFreshness.Stale,
                 statusColor = freshness.dotColor(),
+                battery = member.lastLocationRecord?.battery,
                 onClick = { onMember(member.id) },
                 trailing = {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)

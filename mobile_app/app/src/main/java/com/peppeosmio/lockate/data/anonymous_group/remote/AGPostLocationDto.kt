@@ -10,6 +10,7 @@ import kotlinx.serialization.Serializable
 data class AGPostLocationReqDto(
     val encryptedCoordinates: EncryptedDataDto,
     val encryptedActivity: EncryptedDataDto,
+    val encryptedBattery: EncryptedDataDto,
     val placeEvents: List<EncryptedDataDto>,
     val placesVersion: Long?,
 )

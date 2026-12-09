@@ -4,6 +4,7 @@ import com.peppeosmio.lockate.data.anonymous_group.remote.AGFrameDto
 import com.peppeosmio.lockate.data.anonymous_group.remote.AGPostLocationReqDto
 import com.peppeosmio.lockate.data.anonymous_group.remote.AGPostLocationResDto
 import com.peppeosmio.lockate.data.anonymous_group.remote.EncryptedDataDto
+import com.peppeosmio.lockate.data.anonymous_group.remote.EncryptedLocationRecordDto
 import com.peppeosmio.lockate.data.version.ServerVersionDto
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -48,12 +49,23 @@ class ApiJsonTest {
     }
 
     @Test
-    fun `a location post carries its place events and the places version they were computed on`() {
+    fun `a location post carries its battery, place events and the places version`() {
         val blob = EncryptedDataDto(cipherText = "c", iv = "i")
+        val battery = EncryptedDataDto(cipherText = "b", iv = "i")
 
         assertEquals(
-            """{"encryptedCoordinates":{"cipherText":"c","iv":"i"},"encryptedActivity":{"cipherText":"c","iv":"i"},"placeEvents":[{"cipherText":"c","iv":"i"}],"placesVersion":3}""",
-            apiJson.encodeToString(AGPostLocationReqDto(blob, blob, listOf(blob), 3)),
+            """{"encryptedCoordinates":{"cipherText":"c","iv":"i"},"encryptedActivity":{"cipherText":"c","iv":"i"},"encryptedBattery":{"cipherText":"b","iv":"i"},"placeEvents":[{"cipherText":"c","iv":"i"}],"placesVersion":3}""",
+            apiJson.encodeToString(AGPostLocationReqDto(blob, blob, battery, listOf(blob), 3)),
         )
+    }
+
+    @Test
+    fun `a location record without a battery is read with none`() {
+        val record =
+            apiJson.decodeFromString<EncryptedLocationRecordDto>(
+                """{"encryptedCoordinates":{"cipherText":"c","iv":"i"},"encryptedActivity":{"cipherText":"a","iv":"i"},"encryptedBattery":null,"timestamp":"2026-12-09T10:00:00"}"""
+            )
+
+        assertEquals(null, record.encryptedBattery)
     }
 }

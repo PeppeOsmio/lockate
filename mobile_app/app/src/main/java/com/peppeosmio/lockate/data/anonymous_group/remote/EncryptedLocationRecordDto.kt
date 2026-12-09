@@ -7,5 +7,6 @@ import kotlinx.serialization.Serializable
 data class EncryptedLocationRecordDto(
     val encryptedCoordinates: EncryptedDataDto,
     val encryptedActivity: EncryptedDataDto,
+    val encryptedBattery: EncryptedDataDto? = null,
     val timestamp: LocalDateTime,
 )

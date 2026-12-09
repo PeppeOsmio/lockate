@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.data.anonymous_group.mappers
 
 import com.peppeosmio.lockate.data.anonymous_group.database.AGMemberEntity
 import com.peppeosmio.lockate.data.anonymous_group.remote.EncryptedAGMemberDto
+import com.peppeosmio.lockate.domain.Battery
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.UserActivity
@@ -34,6 +35,10 @@ object AGMemberMapper {
                             Instant.fromEpochMilliseconds(entity.lastSeen!!)
                                 .toLocalDateTime(TimeZone.UTC),
                         activity = UserActivity.valueOf(entity.lastActivity),
+                        battery =
+                            entity.lastBatteryLevel?.let { level ->
+                                Battery(level, isCharging = entity.lastBatteryCharging == true)
+                            },
                     )
                 },
             isAGAdmin = entity.isAGAdmin,
@@ -59,6 +64,8 @@ object AGMemberMapper {
                     ?.toInstant(TimeZone.UTC)
                     ?.toEpochMilliseconds(),
             lastActivity = (agMember.lastLocationRecord?.activity ?: UserActivity.Unknown).name,
+            lastBatteryLevel = agMember.lastLocationRecord?.battery?.level,
+            lastBatteryCharging = agMember.lastLocationRecord?.battery?.isCharging,
             anonymousGroupInternalId = anonymousGroupInternalId,
             isAGAdmin = agMember.isAGAdmin,
             invitedByMemberId = agMember.invitedByMemberId,
