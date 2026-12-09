@@ -15,7 +15,7 @@ public record EncryptedDataDto(@NotBlank String cipherText, @NotBlank String iv)
 
   /**
    * Every encrypted field has one size, so its length tells the server nothing and no member can
-   * make every snapshot and every relay huge.
+   * make every snapshot and every published frame huge.
    */
   public EncryptedString toEncryptedStringOfLength(int cipherTextBytes)
       throws InvalidEncryptedDataException {

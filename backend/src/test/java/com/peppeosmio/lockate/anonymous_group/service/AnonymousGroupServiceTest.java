@@ -481,15 +481,15 @@ class AnonymousGroupServiceTest {
     assertThat(result.membersCount()).isEqualTo(5);
   }
 
-  // ---------- relayMemberMessage ----------
+  // ---------- publishLocation ----------
 
   @Test
-  void relayMemberMessage_publishesTheRecordAndKeepsItAsTheLastLocation() throws Exception {
+  void publishLocation_publishesTheRecordAndKeepsItAsTheLastLocation() throws Exception {
     var memberId = UUID.randomUUID();
     when(objectMapper.writeValueAsString(any())).thenReturn("{}");
     var dto = validMemberMessage();
 
-    service.relayMemberMessage(groupId, new AGMemberAuthentication(memberId), dto);
+    service.publishLocation(groupId, new AGMemberAuthentication(memberId), dto);
 
     var captor = ArgumentCaptor.forClass(Object.class);
     verify(objectMapper).writeValueAsString(captor.capture());
@@ -517,18 +517,18 @@ class AnonymousGroupServiceTest {
         blobOfSize(AnonymousGroupService.MEMBER_BATTERY_CIPHER_BYTES));
   }
 
-  private void assertRelayRejected(AGMemberMessageReqDto dto) {
+  private void assertPublishRejected(AGMemberMessageReqDto dto) {
     var authentication = new AGMemberAuthentication(UUID.randomUUID());
 
-    assertThatThrownBy(() -> service.relayMemberMessage(groupId, authentication, dto))
+    assertThatThrownBy(() -> service.publishLocation(groupId, authentication, dto))
         .isInstanceOf(InvalidEncryptedDataException.class);
     verify(redisService, never()).publish(any(), any());
     verifyNoInteractions(lastLocationService);
   }
 
   @Test
-  void relayMemberMessage_coordinatesOfTheWrongLength_throwsAndPublishesNothing() {
-    assertRelayRejected(
+  void publishLocation_coordinatesOfTheWrongLength_throwsAndPublishesNothing() {
+    assertPublishRejected(
         new AGMemberMessageReqDto(
             blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES + 1),
             blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES),
@@ -536,8 +536,8 @@ class AnonymousGroupServiceTest {
   }
 
   @Test
-  void relayMemberMessage_activityOfTheWrongLength_throwsAndPublishesNothing() {
-    assertRelayRejected(
+  void publishLocation_activityOfTheWrongLength_throwsAndPublishesNothing() {
+    assertPublishRejected(
         new AGMemberMessageReqDto(
             blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES),
             blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES - 1),
@@ -545,8 +545,8 @@ class AnonymousGroupServiceTest {
   }
 
   @Test
-  void relayMemberMessage_batteryOfTheWrongLength_throwsAndPublishesNothing() {
-    assertRelayRejected(
+  void publishLocation_batteryOfTheWrongLength_throwsAndPublishesNothing() {
+    assertPublishRejected(
         new AGMemberMessageReqDto(
             blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES),
             blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES),
@@ -554,8 +554,8 @@ class AnonymousGroupServiceTest {
   }
 
   @Test
-  void relayMemberMessage_missingBattery_throwsAndPublishesNothing() {
-    assertRelayRejected(
+  void publishLocation_missingBattery_throwsAndPublishesNothing() {
+    assertPublishRejected(
         new AGMemberMessageReqDto(
             blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES),
             blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES),
@@ -563,8 +563,8 @@ class AnonymousGroupServiceTest {
   }
 
   @Test
-  void relayMemberMessage_missingCoordinates_throwsAndPublishesNothing() {
-    assertRelayRejected(
+  void publishLocation_missingCoordinates_throwsAndPublishesNothing() {
+    assertPublishRejected(
         new AGMemberMessageReqDto(
             null,
             blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES),
@@ -572,8 +572,8 @@ class AnonymousGroupServiceTest {
   }
 
   @Test
-  void relayMemberMessage_missingActivity_throwsAndPublishesNothing() {
-    assertRelayRejected(
+  void publishLocation_missingActivity_throwsAndPublishesNothing() {
+    assertPublishRejected(
         new AGMemberMessageReqDto(
             blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES),
             null,
@@ -810,15 +810,15 @@ class AnonymousGroupServiceTest {
             });
   }
 
-  // ---------- relayPlaceEvent ----------
+  // ---------- publishPlaceEvent ----------
 
   @Test
-  void relayPlaceEvent_validEvent_publishesItWithTheSenderAndTheServerTime() throws Exception {
+  void publishPlaceEvent_validEvent_publishesItWithTheSenderAndTheServerTime() throws Exception {
     var memberId = UUID.randomUUID();
     when(objectMapper.writeValueAsString(any())).thenReturn("{}");
     var event = blobOfSize(AnonymousGroupService.PLACE_EVENT_CIPHER_BYTES);
 
-    service.relayPlaceEvent(
+    service.publishPlaceEvent(
         groupId, new AGMemberAuthentication(memberId), new AGPlaceEventReqDto(event));
 
     var captor = ArgumentCaptor.forClass(Object.class);
@@ -833,23 +833,23 @@ class AnonymousGroupServiceTest {
   }
 
   @Test
-  void relayPlaceEvent_eventOfTheWrongLength_throwsAndPublishesNothing() {
+  void publishPlaceEvent_eventOfTheWrongLength_throwsAndPublishesNothing() {
     var dto =
         new AGPlaceEventReqDto(blobOfSize(AnonymousGroupService.PLACE_EVENT_CIPHER_BYTES + 1));
 
     assertThatThrownBy(
             () ->
-                service.relayPlaceEvent(
+                service.publishPlaceEvent(
                     groupId, new AGMemberAuthentication(UUID.randomUUID()), dto))
         .isInstanceOf(InvalidEncryptedDataException.class);
     verify(redisService, never()).publish(any(), any());
   }
 
   @Test
-  void relayPlaceEvent_missingEvent_throwsAndPublishesNothing() {
+  void publishPlaceEvent_missingEvent_throwsAndPublishesNothing() {
     assertThatThrownBy(
             () ->
-                service.relayPlaceEvent(
+                service.publishPlaceEvent(
                     groupId,
                     new AGMemberAuthentication(UUID.randomUUID()),
                     new AGPlaceEventReqDto(null)))

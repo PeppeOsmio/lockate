@@ -87,7 +87,7 @@ class AGMemberMessageServiceTest {
   }
 
   @Test
-  void postLocation_relaysThePositionThenEachPlaceEventInOrder() throws Exception {
+  void postLocation_publishesThePositionThenEachPlaceEventInOrder() throws Exception {
     underTheRateLimit();
     var first = placeEvent((byte) 1);
     var second = placeEvent((byte) 2);
@@ -98,7 +98,7 @@ class AGMemberMessageServiceTest {
     var order = inOrder(anonymousGroupService, presenceService);
     order
         .verify(anonymousGroupService)
-        .relayMemberMessage(
+        .publishLocation(
             groupId,
             authentication,
             new AGMemberMessageReqDto(
@@ -106,10 +106,10 @@ class AGMemberMessageServiceTest {
     order.verify(presenceService).onLocation(groupId, memberId);
     order
         .verify(anonymousGroupService)
-        .relayPlaceEvent(groupId, authentication, new AGPlaceEventReqDto(first));
+        .publishPlaceEvent(groupId, authentication, new AGPlaceEventReqDto(first));
     order
         .verify(anonymousGroupService)
-        .relayPlaceEvent(groupId, authentication, new AGPlaceEventReqDto(second));
+        .publishPlaceEvent(groupId, authentication, new AGPlaceEventReqDto(second));
   }
 
   @Test
@@ -122,7 +122,7 @@ class AGMemberMessageServiceTest {
   }
 
   @Test
-  void postLocation_eventsOnOtherPlaces_throwsPlacesChangedAndRelaysNothing() throws Exception {
+  void postLocation_eventsOnOtherPlaces_throwsPlacesChangedAndPublishesNothing() throws Exception {
     underTheRateLimit();
 
     assertThatThrownBy(
@@ -135,8 +135,8 @@ class AGMemberMessageServiceTest {
             PlacesChangedException.class,
             e -> assertThat(e.getPlacesVersion()).isEqualTo(PLACES_VERSION));
     verifyNoInteractions(presenceService);
-    verify(anonymousGroupService, never()).relayMemberMessage(any(), any(), any());
-    verify(anonymousGroupService, never()).relayPlaceEvent(any(), any(), any());
+    verify(anonymousGroupService, never()).publishLocation(any(), any(), any());
+    verify(anonymousGroupService, never()).publishPlaceEvent(any(), any(), any());
   }
 
   @Test
@@ -151,7 +151,7 @@ class AGMemberMessageServiceTest {
   }
 
   @Test
-  void postLocation_noEventsOnOtherPlaces_relaysThePositionAndAnswersTheNewVersion()
+  void postLocation_noEventsOnOtherPlaces_publishesThePositionAndAnswersTheNewVersion()
       throws Exception {
     underTheRateLimit();
 
@@ -162,17 +162,17 @@ class AGMemberMessageServiceTest {
   }
 
   @Test
-  void postLocation_withoutPlaceEvents_relaysOnlyThePosition() throws Exception {
+  void postLocation_withoutPlaceEvents_publishesOnlyThePosition() throws Exception {
     underTheRateLimit();
 
     service.postLocation(groupId, authentication, post(null));
 
     verify(presenceService).onLocation(groupId, memberId);
-    verify(anonymousGroupService, never()).relayPlaceEvent(any(), any(), any());
+    verify(anonymousGroupService, never()).publishPlaceEvent(any(), any(), any());
   }
 
   @Test
-  void postLocation_tooManyPlaceEvents_throwsAndRelaysNothing() {
+  void postLocation_tooManyPlaceEvents_throwsAndPublishesNothing() {
     underTheRateLimit();
     var events =
         new ArrayList<>(
@@ -185,7 +185,7 @@ class AGMemberMessageServiceTest {
   }
 
   @Test
-  void postLocation_aPlaceEventOfTheWrongSize_throwsAndRelaysNothing() {
+  void postLocation_aPlaceEventOfTheWrongSize_throwsAndPublishesNothing() {
     underTheRateLimit();
     var events = List.of(placeEvent((byte) 1), blobOfSize(20));
 
@@ -196,7 +196,7 @@ class AGMemberMessageServiceTest {
   }
 
   @Test
-  void postLocation_aMissingPlaceEvent_throwsAndRelaysNothing() {
+  void postLocation_aMissingPlaceEvent_throwsAndPublishesNothing() {
     underTheRateLimit();
     var events = new ArrayList<EncryptedDataDto>();
     events.add(null);
@@ -212,7 +212,7 @@ class AGMemberMessageServiceTest {
     underTheRateLimit();
     doThrow(new InvalidEncryptedDataException())
         .when(anonymousGroupService)
-        .relayMemberMessage(any(), any(), any());
+        .publishLocation(any(), any(), any());
 
     assertThatThrownBy(
             () ->
@@ -220,11 +220,11 @@ class AGMemberMessageServiceTest {
         .isInstanceOf(InvalidEncryptedDataException.class);
 
     verifyNoInteractions(presenceService);
-    verify(anonymousGroupService, never()).relayPlaceEvent(any(), any(), any());
+    verify(anonymousGroupService, never()).publishPlaceEvent(any(), any(), any());
   }
 
   @Test
-  void postLocation_overTheRateLimit_throwsAndRelaysNothing() {
+  void postLocation_overTheRateLimit_throwsAndPublishesNothing() {
     when(redisService.increment(rateKey, Duration.ofMinutes(1)))
         .thenReturn((long) AGMemberMessageService.MAX_LOCATIONS_PER_MINUTE + 1);
 

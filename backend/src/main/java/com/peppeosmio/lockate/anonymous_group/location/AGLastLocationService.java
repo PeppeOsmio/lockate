@@ -86,7 +86,7 @@ public class AGLastLocationService {
     try {
       transactionTemplate.executeWithoutResult(status -> save(memberId, record));
     } catch (DataAccessException e) {
-      // The position is relayed and kept in Redis anyway; the next post saves it
+      // The position is published and kept in Redis anyway; the next post saves it
       redisService.deleteValue(savedKey);
       log.warn("[Location] Can't save a position: {}", e.getMessage());
     }

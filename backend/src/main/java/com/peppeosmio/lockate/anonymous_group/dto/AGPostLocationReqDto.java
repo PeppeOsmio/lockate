@@ -7,7 +7,7 @@ import java.util.List;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 
 /**
- * A position with the place events it caused, which the server relays after it, in order. {@code
+ * A position with the place events it caused, which the server publishes after it, in order. {@code
  * placesVersion} is the version of the places the events were computed on: events on any other
  * version are refused, so none goes out about places that changed meanwhile.
  */

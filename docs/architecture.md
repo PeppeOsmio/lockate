@@ -43,7 +43,7 @@ flowchart LR
 | Component | What it does | Runs |
 |---|---|---|
 | Android app (`mobile_app/`) | Encrypts and decrypts everything, follows our position, computes place crossings, shows the map and notifications. | The user's phone |
-| Backend (`backend/`) | Groups, members, places, invites, relays ciphertext, decides who is sharing, sends pushes. | Anyone's server, with PostgreSQL and Valkey |
+| Backend (`backend/`) | Groups, members, places, invites, forwards ciphertext, decides who is sharing, sends pushes. | Anyone's server, with PostgreSQL and Valkey |
 | Admin UI (`admin_ui/`) | An overview of the server's health and setup; lists and deletes groups and members, manages API keys. Sees only ids, counts and times. | Next to the backend |
 | Push relay (`push_relay/`) | Forwards a backend's sealed pushes to FCM with our Firebase credentials. | Us, once for every server |
 | Join page (`join_page/`) | Proves to Android that invite links on `join.lockate.org` belong to the app, and tells phones without it to install it. Sees nothing of the link. | GitHub Pages, at `join.lockate.org` |

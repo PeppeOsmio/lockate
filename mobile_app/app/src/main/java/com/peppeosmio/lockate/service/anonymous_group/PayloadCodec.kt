@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
 /**
  * Member messages, place events, places and names are made of fields of a fixed length (every name,
  * of a group, a member or a place, is padded to one size), so the server learns nothing from the
- * length of what it stores or relays: not the hemisphere, the activity or the radius, not the
+ * length of what it stores or forwards: not the hemisphere, the activity or the radius, not the
  * length of a name, not whether a place event is an arrival or a departure. Every field is bound to
  * the ciphertext as associated data together with the ids of the group and of the author (or of the
  * place), so the server can't hand one's data over as another's, nor one field as another.

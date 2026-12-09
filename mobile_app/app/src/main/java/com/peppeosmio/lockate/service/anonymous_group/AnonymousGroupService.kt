@@ -1167,7 +1167,7 @@ class AnonymousGroupService(
 
                     AGFrameDto.PLACE_EVENT -> {
                         val memberId = dto.memberId!!
-                        // the server never relays our own events, but if it did they mustn't tell
+                        // the server never sends us our own events, but if it did they mustn't tell
                         // us about ourselves
                         if (memberId == anonymousGroup.memberId) return
                         val placeEvent = dto.placeEvent!!

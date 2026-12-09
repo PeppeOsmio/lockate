@@ -84,12 +84,12 @@ built (`BatteryService`, from `BatteryManager`, no permission needed). It only r
 send loop makes anyway: a change of level never causes a post, so it costs no wake-up, and a
 still member's level is up to 10 minutes old, like its position.
 
-- Everything is checked before anything is relayed: at most 16 place events, every field at its
-  exact size ([Encryption](encryption.md)). A bad request is a 400 and relays nothing.
+- Everything is checked before anything is published: at most 16 place events, every field at its
+  exact size ([Encryption](encryption.md)). A bad request is a 400 and publishes nothing.
 - Place events computed on places the server no longer has are refused: with events, a
-  `placesVersion` other than the group's (or none) is a **409 `{placesVersion}`** that relays
+  `placesVersion` other than the group's (or none) is a **409 `{placesVersion}`** that publishes
   nothing ([below](#keeping-the-places-current)).
-- Then the position is relayed to the group's SSE streams, kept as the member's last position
+- Then the position is published to the group's SSE streams, kept as the member's last position
   with its battery (saved at most every 2 min, [Retention](groups-and-auth.md#retention)), refreshes the sharing timer ([Sharing](sharing.md)),
   and each place event is published in order ([Places](places.md)).
 - The answer is `{placesVersion}`, the version of the group's places.
@@ -135,7 +135,7 @@ sequenceDiagram
     participant S as Server (places of v8)
 
     P->>S: POST position + events, placesVersion 7
-    S-->>P: 409 {placesVersion: 8}, nothing relayed
+    S-->>P: 409 {placesVersion: 8}, nothing published
     P->>S: GET …/snapshot
     P->>P: replace the tracker's places, look at the same fix again
     P->>S: POST position + events, placesVersion 8
@@ -144,7 +144,7 @@ sequenceDiagram
 
 - **Events on other places are refused.** The post says on which version its events were
   computed; with events, any other version (or none) is a 409 carrying the current one, and nothing
-  is relayed. The phone fetches the snapshot, replaces the tracker's places and computes the events
+  is published. The phone fetches the snapshot, replaces the tracker's places and computes the events
   of the same fix again, then posts again. So no event goes out about a deleted place (which would
   make every receiver fetch the snapshot for nothing) or about a place that moved.
 - **A post without events is accepted on any version**, and its answer carries the current one.
