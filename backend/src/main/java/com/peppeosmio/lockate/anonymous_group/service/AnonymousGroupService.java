@@ -352,8 +352,11 @@ public class AnonymousGroupService {
     publishFrame(anonymousGroupId, AGFrameDto.memberLeft(agMemberAuthentication.getId()));
   }
 
-  /** Relays a member message to the group's streams and keeps it as the member's last position. */
-  public void relayMemberMessage(
+  /**
+   * Publishes a member's position to the group's streams and keeps it as the member's last
+   * position.
+   */
+  public void publishLocation(
       UUID anonymousGroupId, AGMemberAuthentication authentication, AGMemberMessageReqDto dto)
       throws InvalidEncryptedDataException {
     if (dto.encryptedCoordinates() == null || dto.encryptedActivity() == null) {
@@ -370,8 +373,8 @@ public class AnonymousGroupService {
     lastLocationService.put(anonymousGroupId, authentication.getId(), record);
   }
 
-  /** Relays a place event to the other members, without storing it. */
-  public void relayPlaceEvent(
+  /** Publishes a place event to the other members, without storing it. */
+  public void publishPlaceEvent(
       UUID anonymousGroupId, AGMemberAuthentication authentication, AGPlaceEventReqDto dto)
       throws InvalidEncryptedDataException {
     if (dto.encryptedEvent() == null) {

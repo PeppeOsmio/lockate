@@ -75,7 +75,7 @@ registration is keyed by the authenticated member.
 
 ## Retention
 
-A member's positions are relayed every time and kept in Redis as its last position
+A member's positions are published every time and kept in Redis as its last position
 (`ag-location:{groupId}:{memberId}`, for the retention), which snapshots give at once. The post
 also saves it to the database when it is the member's first in 2 minutes
 (`lockate.retention.anonymous-group.location.save-interval`): `SET ag-location-saved:{groupId}:{memberId}
