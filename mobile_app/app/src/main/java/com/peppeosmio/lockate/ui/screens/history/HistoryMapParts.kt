@@ -1,6 +1,5 @@
 package com.peppeosmio.lockate.ui.screens.history
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +37,7 @@ import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.service.MapStyleUrls
 import com.peppeosmio.lockate.ui.screens.map.resolveMapStyleUrl
 import com.peppeosmio.lockate.ui.screens.map.zoomToFitPlace
+import com.peppeosmio.lockate.ui.theme.LockateTheme
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
@@ -71,7 +71,7 @@ internal fun rememberHistoryMapState(mapStyleUrls: MapStyleUrls, center: Coordin
     rememberMapState(
         baseStyle =
             BaseStyle.Uri(
-                resolveMapStyleUrl(isSystemInDarkTheme(), mapStyleUrls.light, mapStyleUrls.dark)
+                resolveMapStyleUrl(LockateTheme.isDark, mapStyleUrls.light, mapStyleUrls.dark)
             ),
         initialCameraPosition =
             CameraPosition(

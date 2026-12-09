@@ -42,6 +42,7 @@ import com.peppeosmio.lockate.service.DEFAULT_GEOCODER_URL
 import com.peppeosmio.lockate.ui.composables.FormField
 import com.peppeosmio.lockate.ui.composables.InfoCard
 import com.peppeosmio.lockate.ui.composables.PreviewSurface
+import com.peppeosmio.lockate.ui.composables.SectionTitle
 import com.peppeosmio.lockate.ui.composables.ThemePreviews
 import com.peppeosmio.lockate.ui.screens.map.DEFAULT_DARK_STYLE_URL
 import com.peppeosmio.lockate.ui.screens.map.DEFAULT_LIGHT_STYLE_URL
@@ -52,6 +53,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsScreen(
     navigateBack: () -> Unit,
     navigateToPermissions: () -> Unit,
+    navigateToAppearance: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -66,6 +68,7 @@ fun SettingsScreen(
         onBack = navigateBack,
         onEdit = viewModel::onEdit,
         onPermissions = navigateToPermissions,
+        onAppearance = navigateToAppearance,
         onReset = viewModel::onResetClicked,
     )
 
@@ -86,6 +89,7 @@ private fun SettingsContent(
     onBack: () -> Unit,
     onEdit: (SettingsUrl) -> Unit,
     onPermissions: () -> Unit,
+    onAppearance: () -> Unit,
     onReset: () -> Unit,
 ) {
     val transparent = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -106,6 +110,39 @@ private fun SettingsContent(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                SectionTitle("This phone")
+                ListItem(
+                    modifier = Modifier.clickable(onClick = onAppearance),
+                    colors = transparent,
+                    leadingContent = {
+                        Icon(
+                            painterResource(R.drawable.outline_palette_24),
+                            contentDescription = null,
+                        )
+                    },
+                    headlineContent = { Text("Appearance") },
+                    supportingContent = { Text(appearanceSummary(state.appearance)) },
+                    trailingContent = {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                        )
+                    },
+                )
+                ListItem(
+                    modifier = Modifier.clickable(onClick = onPermissions),
+                    colors = transparent,
+                    leadingContent = { Icon(Icons.Outlined.LocationOn, contentDescription = null) },
+                    headlineContent = { Text("Permissions") },
+                    supportingContent = { Text(permissionsSummary(state.permissions)) },
+                    trailingContent = {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                        )
+                    },
+                )
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 SectionTitle("Map")
                 for (url in SettingsUrl.entries) {
                     ListItem(
@@ -131,34 +168,9 @@ private fun SettingsContent(
                 TextButton(onClick = onReset, modifier = Modifier.padding(horizontal = 4.dp)) {
                     Text("Reset map and search to defaults")
                 }
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                SectionTitle("This phone")
-                ListItem(
-                    modifier = Modifier.clickable(onClick = onPermissions),
-                    colors = transparent,
-                    leadingContent = { Icon(Icons.Outlined.LocationOn, contentDescription = null) },
-                    headlineContent = { Text("Permissions") },
-                    supportingContent = { Text(permissionsSummary(state.permissions)) },
-                    trailingContent = {
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                        )
-                    },
-                )
             }
         }
     }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-    )
 }
 
 @Composable
@@ -259,6 +271,7 @@ private fun SettingsPreview() {
             onBack = {},
             onEdit = {},
             onPermissions = {},
+            onAppearance = {},
             onReset = {},
         )
     }

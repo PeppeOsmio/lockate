@@ -1,6 +1,5 @@
 package com.peppeosmio.lockate.ui.screens.places
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,6 +84,7 @@ import com.peppeosmio.lockate.ui.screens.map.resolveMapStyleUrl
 import com.peppeosmio.lockate.ui.screens.map.youFirst
 import com.peppeosmio.lockate.ui.screens.map.zoomToFitPlace
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
+import com.peppeosmio.lockate.ui.theme.LockateTheme
 import com.peppeosmio.lockate.ui.theme.rememberMemberColorSlots
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -226,7 +226,7 @@ private fun PlaceMap(
             baseStyle =
                 BaseStyle.Uri(
                     resolveMapStyleUrl(
-                        isSystemInDarkTheme(),
+                        LockateTheme.isDark,
                         state.mapStyleUrls.light,
                         state.mapStyleUrls.dark,
                     )

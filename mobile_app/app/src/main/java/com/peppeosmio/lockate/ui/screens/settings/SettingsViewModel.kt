@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.screens.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.peppeosmio.lockate.service.AppearanceService
 import com.peppeosmio.lockate.service.MapStyleService
 import com.peppeosmio.lockate.service.PermissionsService
 import com.peppeosmio.lockate.service.PlaceSearchService
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class SettingsViewModel(
+    private val appearanceService: AppearanceService,
     private val mapStyleService: MapStyleService,
     private val placeSearchService: PlaceSearchService,
     private val permissionsService: PermissionsService,
@@ -22,6 +24,11 @@ class SettingsViewModel(
     val state: StateFlow<SettingsState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            appearanceService.appearance.collect { appearance ->
+                _state.update { it.copy(appearance = appearance) }
+            }
+        }
         viewModelScope.launch {
             combine(mapStyleService.mapStyleUrls, placeSearchService.geocoderUrl) { styles, geocoder
                     ->

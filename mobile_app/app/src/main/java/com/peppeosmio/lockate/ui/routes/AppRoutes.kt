@@ -30,6 +30,8 @@ data class ConnectionSettingsRoute(
 
 @Serializable data object SettingsRoute : Route
 
+@Serializable data object AppearanceRoute : Route
+
 /** [groupInternalId]: the group to share with once both location permissions are on */
 @Serializable data class PermissionsRoute(val groupInternalId: Long? = null) : Route
 

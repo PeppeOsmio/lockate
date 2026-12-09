@@ -14,9 +14,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.peppeosmio.lockate.domain.Appearance
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupEvent
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
+import com.peppeosmio.lockate.ui.routes.AppearanceRoute
 import com.peppeosmio.lockate.ui.routes.ConnectionSettingsRoute
 import com.peppeosmio.lockate.ui.routes.CreateAnonymousGroupRoute
 import com.peppeosmio.lockate.ui.routes.GroupHistoryRoute
@@ -32,6 +34,7 @@ import com.peppeosmio.lockate.ui.routes.PlaceEditorRoute
 import com.peppeosmio.lockate.ui.routes.PlacesRoute
 import com.peppeosmio.lockate.ui.routes.ServerScreenMode
 import com.peppeosmio.lockate.ui.routes.SettingsRoute
+import com.peppeosmio.lockate.ui.screens.appearance.AppearanceScreen
 import com.peppeosmio.lockate.ui.screens.connection_settings.ConnectionSettingsScreen
 import com.peppeosmio.lockate.ui.screens.create_anonymous_group.CreateAnonymousGroupScreen
 import com.peppeosmio.lockate.ui.screens.group_settings.GroupSettingsScreen
@@ -63,6 +66,7 @@ private fun NavBackStackEntry.isOnTop() = lifecycle.currentState == Lifecycle.St
 
 @Composable
 fun LockateApp(
+    appearance: Appearance,
     startLocationService: () -> Unit,
     pendingInviteLink: String?,
     onInviteLinkHandled: () -> Unit,
@@ -95,7 +99,7 @@ fun LockateApp(
         onInviteLinkHandled()
     }
 
-    LockateTheme {
+    LockateTheme(appearance) {
         NavHost(
             navController = appNavController,
             startDestination = LoadingRoute,
@@ -190,6 +194,13 @@ fun LockateApp(
                     navigateBack = dropUnlessResumed { appNavController.popBackStack() },
                     navigateToPermissions =
                         dropUnlessResumed { appNavController.navigate(PermissionsRoute()) },
+                    navigateToAppearance =
+                        dropUnlessResumed { appNavController.navigate(AppearanceRoute) },
+                )
+            }
+            composable<AppearanceRoute> {
+                AppearanceScreen(
+                    navigateBack = dropUnlessResumed { appNavController.popBackStack() }
                 )
             }
             composable<PermissionsRoute> { navBackStackEntry ->

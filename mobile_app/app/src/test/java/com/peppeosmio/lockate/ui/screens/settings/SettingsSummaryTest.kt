@@ -1,10 +1,31 @@
 package com.peppeosmio.lockate.ui.screens.settings
 
+import com.peppeosmio.lockate.domain.Accent
+import com.peppeosmio.lockate.domain.AccentPreset
+import com.peppeosmio.lockate.domain.Appearance
+import com.peppeosmio.lockate.domain.ThemeMode
 import com.peppeosmio.lockate.utils.LockatePermission
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SettingsSummaryTest {
+    @Test
+    fun `the appearance row says the theme and the colour`() {
+        assertEquals("System theme · Orange", appearanceSummary(Appearance()))
+        assertEquals(
+            "Dark theme · Blue",
+            appearanceSummary(Appearance(ThemeMode.Dark, Accent.Preset(AccentPreset.Blue))),
+        )
+        assertEquals(
+            "Light theme · wallpaper colours",
+            appearanceSummary(Appearance(ThemeMode.Light, Accent.Wallpaper)),
+        )
+        assertEquals(
+            "System theme · custom colour",
+            appearanceSummary(Appearance(accent = Accent.Custom(0))),
+        )
+    }
+
     @Test
     fun `a default url reads as the service's name`() {
         assertEquals("OpenFreeMap Liberty · default", urlSummary(SettingsUrl.LightStyle, null))
