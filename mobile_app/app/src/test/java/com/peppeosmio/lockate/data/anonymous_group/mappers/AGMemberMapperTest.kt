@@ -4,6 +4,7 @@ import com.peppeosmio.lockate.data.anonymous_group.database.AGMemberEntity
 import com.peppeosmio.lockate.data.anonymous_group.remote.EncryptedAGMemberDto
 import com.peppeosmio.lockate.data.anonymous_group.remote.EncryptedDataDto
 import com.peppeosmio.lockate.data.apiJson
+import com.peppeosmio.lockate.domain.Battery
 import com.peppeosmio.lockate.service.anonymous_group.PayloadCodec
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -32,11 +33,14 @@ class AGMemberMapperTest {
                 lastLongitude = 14.2681244,
                 lastSeen = createdAt.toInstant(TimeZone.UTC).toEpochMilliseconds(),
                 lastActivity = "InVehicle",
+                lastBatteryLevel = 62,
+                lastBatteryCharging = true,
                 isAGAdmin = true,
                 anonymousGroupInternalId = 2L,
             )
 
         val domain = AGMemberMapper.entityToDomain(entity)
+        assertEquals(Battery(level = 62, isCharging = true), domain.lastLocationRecord!!.battery)
         val roundTripped = AGMemberMapper.domainToEntity(domain, anonymousGroupInternalId = 2L)
 
         assertEquals(entity, roundTripped)

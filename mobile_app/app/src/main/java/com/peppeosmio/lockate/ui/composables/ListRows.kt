@@ -30,9 +30,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.peppeosmio.lockate.domain.Battery
 import com.peppeosmio.lockate.domain.UserActivity
 
-/** A member in a list: avatar, name and one line of status, with an optional [trailing] slot */
+/**
+ * A member in a list: avatar, name and one line of status ending with the [battery] when known,
+ * with an optional [trailing] slot
+ */
 @Composable
 fun MemberRow(
     name: String,
@@ -44,6 +48,7 @@ fun MemberRow(
     activity: UserActivity = UserActivity.Unknown,
     paused: Boolean = false,
     statusColor: Color? = null,
+    battery: Battery? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -60,7 +65,7 @@ fun MemberRow(
             )
         },
         headlineContent = { NameLine(name, nameSuffix) },
-        supportingContent = { StatusLine(supporting, statusColor) },
+        supportingContent = { StatusLine(supporting, statusColor, battery = battery) },
         trailingContent = trailing,
     )
 }
@@ -84,15 +89,33 @@ fun NameLine(name: String, suffix: String?, style: TextStyle = LocalTextStyle.cu
     )
 }
 
-/** A line of status, after a dot in [dotColor] when there is one (e.g. how fresh a position is) */
+/**
+ * A line of status, after a dot in [dotColor] when there is one (e.g. how fresh a position is), and
+ * ending with the [battery] when known
+ */
 @Composable
-fun StatusLine(text: String, dotColor: Color?, modifier: Modifier = Modifier, maxLines: Int = 1) {
+fun StatusLine(
+    text: String,
+    dotColor: Color?,
+    modifier: Modifier = Modifier,
+    maxLines: Int = 1,
+    battery: Battery? = null,
+) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         if (dotColor != null) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
             Spacer(Modifier.width(6.dp))
         }
-        Text(text, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+        Text(
+            text,
+            modifier = Modifier.weight(1f, fill = false),
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (battery != null) {
+            Text(" · ", maxLines = 1)
+            BatteryLevel(battery)
+        }
     }
 }
 

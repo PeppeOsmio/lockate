@@ -87,6 +87,7 @@ private fun MemberTitle(
                 dotColor = freshness.dotColor(),
                 modifier = Modifier.padding(top = 2.dp),
                 maxLines = 2,
+                battery = member.lastLocationRecord?.battery,
             )
         }
     }

@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.service.anonymous_group
 
+import com.peppeosmio.lockate.domain.Battery
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.EncryptedMemberMessage
@@ -99,6 +100,14 @@ class PayloadCodec(private val cryptoService: CryptoService) {
                     key,
                     aad(MEMBER_ACTIVITY_AAD_PREFIX, groupId, memberId),
                 ),
+            battery =
+                message.battery?.let {
+                    cryptoService.encrypt(
+                        byteArrayOf(it.level.toByte(), if (it.isCharging) 1 else 0),
+                        key,
+                        aad(MEMBER_BATTERY_AAD_PREFIX, groupId, memberId),
+                    )
+                },
         )
     }
 
@@ -117,10 +126,19 @@ class PayloadCodec(private val cryptoService: CryptoService) {
             )
         val activity =
             decrypt(message.activity, key, aad(MEMBER_ACTIVITY_AAD_PREFIX, groupId, memberId), 1)
+        val battery =
+            message.battery?.let {
+                decrypt(it, key, aad(MEMBER_BATTERY_AAD_PREFIX, groupId, memberId), BATTERY_BYTES)
+            }
         return MemberMessage(
             coordinates = decodeCoordinates(coordinates),
             // an activity added by a newer version is read as unknown, so its position still counts
             activity = ACTIVITY_CODES.getOrNull(activity[0].toInt()) ?: UserActivity.Unknown,
+            // a level out of range is read as no battery, so its position still counts
+            battery =
+                battery
+                    ?.takeIf { it[0] in 0..100 }
+                    ?.let { Battery(level = it[0].toInt(), isCharging = it[1] != 0.toByte()) },
         )
     }
 
@@ -218,6 +236,8 @@ class PayloadCodec(private val cryptoService: CryptoService) {
         private const val COORDINATES_BYTES = 8
         private const val MICRODEGREES = 1_000_000.0
         private const val RADIUS_BYTES = 8
+        // the level, then 1 when charging
+        private const val BATTERY_BYTES = 2
         // the index is the byte on the wire, so new activities go at the end
         private val ACTIVITY_CODES =
             listOf(
@@ -236,6 +256,7 @@ class PayloadCodec(private val cryptoService: CryptoService) {
         private const val MEMBER_NAME_AAD_PREFIX = "lockate-member-name-v1"
         private const val MEMBER_COORDINATES_AAD_PREFIX = "lockate-member-coords-v1"
         private const val MEMBER_ACTIVITY_AAD_PREFIX = "lockate-member-activity-v1"
+        private const val MEMBER_BATTERY_AAD_PREFIX = "lockate-member-battery-v1"
         // places were called circles: the AADs keep that name so the places already stored stay
         // readable
         private const val PLACE_COORDINATES_AAD_PREFIX = "lockate-circle-coords-v1"

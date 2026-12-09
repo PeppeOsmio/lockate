@@ -266,6 +266,7 @@ private fun MemberRows(
             activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
             paused = freshness == LastSeenFreshness.Stale,
             statusColor = freshness.dotColor(),
+            battery = member.lastLocationRecord?.battery,
             onClick = { actions.onSelectMember(member.id) },
             trailing =
                 memberPlace(member, details.places)?.let { place -> { PlaceChip(place.name) } },
