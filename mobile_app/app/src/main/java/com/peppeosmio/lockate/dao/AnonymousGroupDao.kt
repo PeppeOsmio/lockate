@@ -163,7 +163,8 @@ interface AnonymousGroupDao {
         """
         UPDATE ag_member
         SET lastLatitude = :lastLatitude, lastLongitude = :lastLongitude,
-        lastSeen = :lastSeen, lastActivity = :lastActivity
+        lastSeen = :lastSeen, lastActivity = :lastActivity,
+        lastBatteryLevel = :lastBatteryLevel, lastBatteryCharging = :lastBatteryCharging
         WHERE internalId = :agMemberInternalId
         """
     )
@@ -173,6 +174,8 @@ interface AnonymousGroupDao {
         lastLongitude: Double,
         lastSeen: Long,
         lastActivity: String,
+        lastBatteryLevel: Int?,
+        lastBatteryCharging: Boolean?,
     ): Int
 
     @Query("DELETE FROM ag_member WHERE id = :id AND anonymousGroupInternalId = :agInternalId")

@@ -25,6 +25,10 @@ object LocationRecordMapper {
                             EncryptedDataMapper.toDomain(
                                 encryptedLocationRecordDto.encryptedActivity
                             ),
+                        battery =
+                            encryptedLocationRecordDto.encryptedBattery?.let {
+                                EncryptedDataMapper.toDomain(it)
+                            },
                     ),
                 key = key,
                 groupId = groupId,
@@ -34,6 +38,7 @@ object LocationRecordMapper {
             coordinates = message.coordinates,
             timestamp = encryptedLocationRecordDto.timestamp,
             activity = message.activity,
+            battery = message.battery,
         )
     }
 }

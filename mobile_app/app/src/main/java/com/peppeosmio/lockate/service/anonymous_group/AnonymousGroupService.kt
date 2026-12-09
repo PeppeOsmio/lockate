@@ -22,6 +22,7 @@ import com.peppeosmio.lockate.data.anonymous_group.remote.MemberLocationDto
 import com.peppeosmio.lockate.data.anonymous_group.remote.PlaceDto
 import com.peppeosmio.lockate.data.anonymous_group.remote.PlaceUpsertReqDto
 import com.peppeosmio.lockate.data.apiJson
+import com.peppeosmio.lockate.domain.Battery
 import com.peppeosmio.lockate.domain.Connection
 import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.UserActivity
@@ -50,6 +51,7 @@ import com.peppeosmio.lockate.exceptions.NoPermissionException
 import com.peppeosmio.lockate.exceptions.RemoteAGMemberNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
 import com.peppeosmio.lockate.exceptions.UnauthorizedException
+import com.peppeosmio.lockate.platform_service.BatteryService
 import com.peppeosmio.lockate.platform_service.ConnectivityService
 import com.peppeosmio.lockate.platform_service.KeyStoreService
 import com.peppeosmio.lockate.platform_service.LocationService
@@ -169,6 +171,7 @@ class AnonymousGroupService(
     private val payloadCodec: PayloadCodec,
     private val sendLoopLog: SendLoopLog,
     private val wakeLockService: WakeLockService,
+    private val batteryService: BatteryService,
 ) {
 
     // tryEmit drops what doesn't fit, and losing a NewAnonymousGroupEvent or a
@@ -802,6 +805,7 @@ class AnonymousGroupService(
         position: Position,
         transitions: List<PlaceTransition>,
         placesVersion: Long?,
+        battery: Battery,
     ): HttpResponse? {
         val encrypted =
             payloadCodec.encryptMemberMessage(
@@ -809,6 +813,7 @@ class AnonymousGroupService(
                     MemberMessage(
                         coordinates = position.fix.coordinates,
                         activity = position.activity,
+                        battery = battery,
                     ),
                 key = anonymousGroup.key,
                 groupId = anonymousGroup.id,
@@ -831,6 +836,7 @@ class AnonymousGroupService(
             AGPostLocationReqDto(
                 encryptedCoordinates = EncryptedDataMapper.toDto(encrypted.coordinates),
                 encryptedActivity = EncryptedDataMapper.toDto(encrypted.activity),
+                encryptedBattery = EncryptedDataMapper.toDto(encrypted.battery!!),
                 placeEvents = placeEvents,
                 placesVersion = placesVersion,
             ),
@@ -933,6 +939,7 @@ class AnonymousGroupService(
         /** Whether the server got [position]; its place events are confirmed when it did */
         suspend fun send(position: Position): Boolean {
             val nowMillis = Clock.System.now().toEpochMilliseconds()
+            val battery = batteryService.read()
             var transitions = tracker.update(position.fix, nowMillis)
             var delivered = false
             // read on every position, so the setting applies without restarting the sharing
@@ -953,6 +960,7 @@ class AnonymousGroupService(
                         position,
                         if (sendPlaceEvents) transitions else emptyList(),
                         placesVersion,
+                        battery,
                     ) ?: return delivered
                 val version = response.body<AGPostLocationResDto>().placesVersion
                 val sent = response.status.value == 200
@@ -980,6 +988,7 @@ class AnonymousGroupService(
                                     coordinates = position.fix.coordinates,
                                     timestamp = Clock.System.now().toLocalDateTime(TimeZone.UTC),
                                     activity = position.activity,
+                                    battery = battery,
                                 ),
                         )
                     )
@@ -1359,6 +1368,8 @@ class AnonymousGroupService(
                         lastLongitude = record.coordinates.longitude,
                         lastSeen = lastSeen,
                         lastActivity = record.activity.name,
+                        lastBatteryLevel = record.battery?.level,
+                        lastBatteryCharging = record.battery?.isCharging,
                     )
                 }
             AGLocationUpdate(record, dto.memberId)

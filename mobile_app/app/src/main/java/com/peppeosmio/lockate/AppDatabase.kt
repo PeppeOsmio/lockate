@@ -22,7 +22,7 @@ import com.peppeosmio.lockate.data.anonymous_group.database.mergeServers
 import com.peppeosmio.lockate.platform_service.KeyStoreService
 
 @Database(
-    version = 11,
+    version = 12,
     entities =
         [
             ConnectionEntity::class,
@@ -43,6 +43,7 @@ import com.peppeosmio.lockate.platform_service.KeyStoreService
             AutoMigration(from = 8, to = 9, spec = AppDatabase.RenameCirclesToPlaces::class),
             AutoMigration(from = 9, to = 10),
             AutoMigration(from = 10, to = 11),
+            AutoMigration(from = 11, to = 12),
         ],
 )
 abstract class AppDatabase : RoomDatabase() {

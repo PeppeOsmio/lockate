@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.service.anonymous_group
 
+import com.peppeosmio.lockate.domain.Battery
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.EncryptedMemberMessage
@@ -12,6 +13,7 @@ import com.peppeosmio.lockate.service.crypto.CryptoService
 import java.util.UUID
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -24,7 +26,8 @@ class PayloadCodecTest {
     private fun message(
         coordinates: Coordinates = this.coordinates,
         activity: UserActivity = UserActivity.Unknown,
-    ) = MemberMessage(coordinates, activity)
+        battery: Battery? = Battery(level = 62, isCharging = false),
+    ) = MemberMessage(coordinates, activity, battery)
 
     private suspend fun assertCryptoException(block: suspend () -> Unit) {
         try {
@@ -159,9 +162,69 @@ class PayloadCodecTest {
             EncryptedMemberMessage(
                 coordinates = encrypted.activity,
                 activity = encrypted.coordinates,
+                battery = encrypted.battery,
             )
 
         assertCryptoException { codec.decryptMemberMessage(swapped, key, "group", "member") }
+    }
+
+    @Test
+    fun `the battery round trips in its own field of 18 bytes`() = runTest {
+        listOf(Battery(0, false), Battery(62, true), Battery(100, false)).forEach { sent ->
+            val encrypted =
+                codec.encryptMemberMessage(message(battery = sent), key, "group", "member")
+
+            assertEquals(18, encrypted.battery!!.cipherText.size)
+            assertEquals(1 + 16, encrypted.activity.cipherText.size)
+            assertEquals(
+                sent,
+                codec.decryptMemberMessage(encrypted, key, "group", "member").battery,
+            )
+        }
+    }
+
+    @Test
+    fun `a message without a battery is read with no battery`() = runTest {
+        val encrypted = codec.encryptMemberMessage(message(), key, "group", "member")
+
+        val received =
+            codec.decryptMemberMessage(encrypted.copy(battery = null), key, "group", "member")
+
+        assertNull(received.battery)
+        assertEquals(UserActivity.Unknown, received.activity)
+    }
+
+    @Test
+    fun `the battery can't be passed off as another member's or as the activity`() = runTest {
+        val alices = codec.encryptMemberMessage(message(), key, "group", "alice")
+        val bobs = codec.encryptMemberMessage(message(), key, "group", "bob")
+
+        assertCryptoException {
+            codec.decryptMemberMessage(bobs.copy(battery = alices.battery), key, "group", "bob")
+        }
+        assertCryptoException {
+            codec.decryptMemberMessage(
+                alices.copy(battery = alices.activity),
+                key,
+                "group",
+                "alice",
+            )
+        }
+    }
+
+    @Test
+    fun `a battery level over 100 is read as no battery`() = runTest {
+        val sent = codec.encryptMemberMessage(message(), key, "group", "member")
+        val tooHigh =
+            cryptoService.encrypt(
+                byteArrayOf(101, 0),
+                key,
+                "lockate-member-battery-v1|group|member".toByteArray(),
+            )
+
+        assertNull(
+            codec.decryptMemberMessage(sent.copy(battery = tooHigh), key, "group", "member").battery
+        )
     }
 
     private fun place(

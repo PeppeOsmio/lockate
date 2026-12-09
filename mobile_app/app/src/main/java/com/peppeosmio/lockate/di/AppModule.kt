@@ -13,6 +13,7 @@ import com.peppeosmio.lockate.dao.ConnectionDao
 import com.peppeosmio.lockate.data.apiJson
 import com.peppeosmio.lockate.platform_service.ActivityService
 import com.peppeosmio.lockate.platform_service.AppIconService
+import com.peppeosmio.lockate.platform_service.BatteryService
 import com.peppeosmio.lockate.platform_service.ConnectivityService
 import com.peppeosmio.lockate.platform_service.DeviceOrientationService
 import com.peppeosmio.lockate.platform_service.FirebasePushTokenSource
@@ -197,8 +198,11 @@ val appModule = module {
             payloadCodec = get(),
             sendLoopLog = get(),
             wakeLockService = get(),
+            batteryService = get(),
         )
     }
+
+    single<BatteryService> { BatteryService(androidContext()) }
 
     single<WakeLockService> { WakeLockService(androidContext()) }
 
