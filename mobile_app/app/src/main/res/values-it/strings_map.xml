@@ -168,4 +168,6 @@
         <item quantity="many">%1$d gruppi</item>
         <item quantity="other">%1$d gruppi</item>
     </plurals>
+    <string name="map_battery">Batteria %1$d%%</string>
+    <string name="map_battery_charging">Batteria %1$d%%, in carica</string>
 </resources>

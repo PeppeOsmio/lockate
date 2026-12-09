@@ -19,10 +19,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Battery
 
 /**
@@ -39,14 +41,14 @@ fun BatteryIcon(level: Int, color: Color, modifier: Modifier = Modifier, size: D
 }
 
 private fun DrawScope.drawBattery(level: Int, color: Color, unit: Float) {
-    val stroke = 2 * unit
     drawRect(color, topLeft = Offset(10 * unit, 2 * unit), size = Size(4 * unit, 2 * unit))
+    // the stroke is centred on the outline, so its outer edge starts at y = 4, under the cap
     drawRoundRect(
         color,
-        topLeft = Offset(8 * unit + stroke / 2, 5 * unit + stroke / 2),
-        size = Size(8 * unit - stroke, 16 * unit - stroke),
+        topLeft = Offset(8 * unit, 5 * unit),
+        size = Size(8 * unit, 16 * unit),
         cornerRadius = CornerRadius(1.5f * unit),
-        style = Stroke(width = stroke),
+        style = Stroke(width = 2 * unit),
     )
     val fillTop = 20 - 14 * level.coerceIn(0, 100) / 100f
     drawRect(
@@ -82,7 +84,11 @@ private fun ChargingBolt(color: Color, size: Dp) {
 @Composable
 fun BatteryLevel(battery: Battery, modifier: Modifier = Modifier) {
     val color = if (battery.isLow) MaterialTheme.colorScheme.error else LocalContentColor.current
-    val description = "Battery ${battery.level}%" + if (battery.isCharging) ", charging" else ""
+    val description =
+        stringResource(
+            if (battery.isCharging) R.string.map_battery_charging else R.string.map_battery,
+            battery.level,
+        )
     Row(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
