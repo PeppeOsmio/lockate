@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -403,12 +404,13 @@ private fun AppIcon(preset: AccentPreset) {
         modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(preset.seed)),
         contentAlignment = Alignment.Center,
     ) {
-        // the adaptive foreground is 108 dp with the mark in its middle, so it is drawn larger
+        // a launcher shows the middle 72 dp of the 108 dp adaptive foreground, so on a 40 dp disc
+        // the foreground is 60 dp; requiredSize, because the disc would otherwise shrink it to 40
         Icon(
             painterResource(R.drawable.ic_launcher_foreground),
             contentDescription = null,
             tint = Color.White,
-            modifier = Modifier.size(64.dp),
+            modifier = Modifier.requiredSize(60.dp),
         )
     }
 }
