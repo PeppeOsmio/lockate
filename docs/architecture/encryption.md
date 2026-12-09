@@ -41,7 +41,7 @@ On the phone all crypto goes through `CryptoService` (the `whyoleg/cryptography`
 
 ## What the server learns
 
-The server stores and relays only ciphertext, IVs, ids and hashes. It still learns, and can't
+The server stores and forwards only ciphertext, IVs, ids and hashes. It still learns, and can't
 avoid learning:
 
 - which members are in which group, when they joined and left, who is admin, who invited whom;

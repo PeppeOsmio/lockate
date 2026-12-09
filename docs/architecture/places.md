@@ -66,7 +66,7 @@ stateDiagram-v2
   and a transition pending at that moment, or made while the process was dead, isn't notified.
   Persisting it in Room is an open point ([Roadmap](../roadmap.md)).
 
-The server checks at most 16 events per request, each at its exact size, before relaying anything,
+The server checks at most 16 events per request, each at its exact size, before publishing anything,
 then publishes them in order as `place.event` frames with its own timestamp. Place events are
 never stored.
 

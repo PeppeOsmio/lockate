@@ -31,7 +31,7 @@ The design lives in `docs/`, and it is the only place it is written down: `docs/
 - All sensitive fields (group name, member names, coordinates) are encrypted **client-side** before leaving the device. The server must never receive or log plaintext versions of these.
 - The group key is 32 random bytes generated client-side. It reaches new members only inside an invite payload encrypted with a key derived from the secret in the invite link, which the server never sees.
 - Every encrypted field has a fixed size, so its length tells the server nothing. The server may learn *when* members send (stillness from a still member posting every 10 minutes, place crossings from place events), never what: coordinates, activity, place ids and enter/exit stay encrypted.
-- The server relays invite messages as opaque blobs and stores join tokens only as SHA-256 hashes.
+- The server forwards invite messages as opaque blobs and stores join tokens only as SHA-256 hashes.
 - Every new entity or field added to the database must follow the same zero-knowledge model.
 
 ## Modules
