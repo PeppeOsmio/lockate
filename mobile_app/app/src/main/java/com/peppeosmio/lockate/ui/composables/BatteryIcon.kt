@@ -39,14 +39,14 @@ fun BatteryIcon(level: Int, color: Color, modifier: Modifier = Modifier, size: D
 }
 
 private fun DrawScope.drawBattery(level: Int, color: Color, unit: Float) {
-    val stroke = 2 * unit
     drawRect(color, topLeft = Offset(10 * unit, 2 * unit), size = Size(4 * unit, 2 * unit))
+    // the stroke is centred on the outline, so its outer edge starts at y = 4, under the cap
     drawRoundRect(
         color,
-        topLeft = Offset(8 * unit + stroke / 2, 5 * unit + stroke / 2),
-        size = Size(8 * unit - stroke, 16 * unit - stroke),
+        topLeft = Offset(8 * unit, 5 * unit),
+        size = Size(8 * unit, 16 * unit),
         cornerRadius = CornerRadius(1.5f * unit),
-        style = Stroke(width = stroke),
+        style = Stroke(width = 2 * unit),
     )
     val fillTop = 20 - 14 * level.coerceIn(0, 100) / 100f
     drawRect(
