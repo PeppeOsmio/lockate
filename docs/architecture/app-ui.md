@@ -250,8 +250,9 @@ every name read as clutter. The row ends with a bell: on, the phone is notified 
 arrives or leaves; off, it isn't, on this phone only. The ⋮ menu turns every bell on or off.
 
 Tapping a place opens its page (`PlaceDetailScreen`): the place on a map with who is inside, the
-top bar with its name and a pencil to the editor, the radius, the same bell as a switch, "Here
-now · N" with one row per member inside, and "Delete place" at the bottom. A member's row opens
+top bar with its name and a pencil to the editor, and a sheet, open at first and collapsible like
+the map's, with the radius, the same bell as a switch, "Here now · N" with one row per member
+inside, and "Delete place" at the bottom. A member's row opens
 the map on that member. Delete lives here and not in the editor, so the editor only edits, and
 going back from it returns to the place's page. When the place disappears, deleted here or by
 someone else, the page goes back to the list.
