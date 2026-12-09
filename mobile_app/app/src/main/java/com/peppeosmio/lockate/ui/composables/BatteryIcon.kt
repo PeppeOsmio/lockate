@@ -2,7 +2,9 @@ package com.peppeosmio.lockate.ui.composables
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,7 +16,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
@@ -27,24 +31,29 @@ import com.peppeosmio.lockate.domain.Battery
  */
 @Composable
 fun BatteryIcon(level: Int, color: Color, modifier: Modifier = Modifier, size: Dp = 16.dp) {
-    Canvas(modifier.size(size)) {
-        val unit = this.size.width / 24f
-        val stroke = 2 * unit
-        drawRect(color, topLeft = Offset(10 * unit, 2 * unit), size = Size(4 * unit, 2 * unit))
-        drawRoundRect(
-            color,
-            topLeft = Offset(8 * unit + stroke / 2, 5 * unit + stroke / 2),
-            size = Size(8 * unit - stroke, 16 * unit - stroke),
-            cornerRadius = CornerRadius(1.5f * unit),
-            style = Stroke(width = stroke),
-        )
-        val fillTop = 20 - 14 * level.coerceIn(0, 100) / 100f
-        drawRect(
-            color,
-            topLeft = Offset(8 * unit, fillTop * unit),
-            size = Size(8 * unit, (21 - fillTop) * unit),
-        )
+    // the battery takes the middle 12 units across, so the canvas is half as wide as it is tall
+    Canvas(modifier.size(width = size / 2, height = size)) {
+        val unit = this.size.height / 24f
+        translate(left = -6 * unit) { drawBattery(level, color, unit) }
     }
+}
+
+private fun DrawScope.drawBattery(level: Int, color: Color, unit: Float) {
+    val stroke = 2 * unit
+    drawRect(color, topLeft = Offset(10 * unit, 2 * unit), size = Size(4 * unit, 2 * unit))
+    drawRoundRect(
+        color,
+        topLeft = Offset(8 * unit + stroke / 2, 5 * unit + stroke / 2),
+        size = Size(8 * unit - stroke, 16 * unit - stroke),
+        cornerRadius = CornerRadius(1.5f * unit),
+        style = Stroke(width = stroke),
+    )
+    val fillTop = 20 - 14 * level.coerceIn(0, 100) / 100f
+    drawRect(
+        color,
+        topLeft = Offset(8 * unit, fillTop * unit),
+        size = Size(8 * unit, (21 - fillTop) * unit),
+    )
 }
 
 /** A lightning bolt, next to the battery while it charges */
@@ -80,6 +89,7 @@ fun BatteryLevel(battery: Battery, modifier: Modifier = Modifier) {
     ) {
         BatteryIcon(battery.level, color, size = 16.dp)
         if (battery.isCharging) ChargingBolt(color, size = 12.dp)
+        Spacer(Modifier.width(2.dp))
         Text("${battery.level}%", color = color, maxLines = 1)
     }
 }
