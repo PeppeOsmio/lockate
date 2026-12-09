@@ -140,7 +140,7 @@ than the pin every map app uses.
 | `FormField` | Single-line outlined field; `password` adds the eye toggle, `monospace` is for codes |
 | `DayChips` | One elevated filter chip per day of the 7 days of history, so they read on a map and on the list; the selected one has a check, as in the mockups, which widens it |
 | `InfoCard` | Tonal box with an icon, for a note about what a screen does |
-| `CollapsibleSheetScaffold` | The sheets of the map and the place editor: collapsed, only the drag handle shows. The handle is Material's 32 × 4 dp with 10 dp above and below, not the 22 dp of `BottomSheetDefaults.DragHandle`, which is a 48 dp strip of empty sheet over every content |
+| `CollapsibleSheetScaffold` | The sheets of the map, the place's page and the place editor: collapsed, only the drag handle shows. The handle is `BottomSheetDefaults.DragHandle`, with its 22 dp above and below: with less, the collapsed handle sat so close to the gesture bar that a drag on it could start the system gesture |
 | `ServerUnreachableBanner` | The pill under the top bar while the server can't be reached |
 
 ## Actions on a screen
