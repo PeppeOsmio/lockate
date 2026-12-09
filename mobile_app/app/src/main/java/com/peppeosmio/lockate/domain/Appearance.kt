@@ -1,0 +1,86 @@
+package com.peppeosmio.lockate.domain
+
+enum class ThemeMode {
+    System,
+    Light,
+    Dark;
+
+    fun isDark(systemDark: Boolean): Boolean =
+        when (this) {
+            System -> systemDark
+            Light -> false
+            Dark -> true
+        }
+}
+
+/**
+ * The colours the app offers, each a seed the scheme is built from. Each has its own launcher icon,
+ * whose disc is the seed: white on it stays above 3:1.
+ */
+enum class AccentPreset(val seed: Long) {
+    Orange(0xFFE07000),
+    Red(0xFFD32F2F),
+    Pink(0xFFD81B60),
+    Purple(0xFF7E57C2),
+    Blue(0xFF1E88E5),
+    Teal(0xFF00897B),
+    Green(0xFF43A047),
+}
+
+sealed interface Accent {
+    /** How the accent is saved */
+    val key: String
+
+    data class Preset(val preset: AccentPreset) : Accent {
+        override val key: String
+            get() = preset.name
+    }
+
+    /** Android's colours, made from the wallpaper */
+    data object Wallpaper : Accent {
+        override val key = "Wallpaper"
+    }
+
+    data class Custom(val argb: Int) : Accent {
+        override val key: String
+            get() = CUSTOM_KEY
+    }
+
+    companion object {
+        const val CUSTOM_KEY = "Custom"
+    }
+}
+
+data class Appearance(
+    val themeMode: ThemeMode = ThemeMode.System,
+    val accent: Accent = Accent.Preset(AccentPreset.Orange),
+    val iconFollowsAccent: Boolean = true,
+) {
+    /**
+     * The launcher icon's colour. Icons are images in the app, so only the presets have one: with
+     * the wallpaper's colours or a custom one the icon stays orange.
+     */
+    val iconPreset: AccentPreset
+        get() =
+            (accent as? Accent.Preset)?.preset?.takeIf { iconFollowsAccent } ?: AccentPreset.Orange
+}
+
+/** Reads the saved values; anything missing or unknown is the default */
+fun appearanceOf(
+    themeMode: String?,
+    accent: String?,
+    customAccent: Int?,
+    iconFollowsAccent: Boolean?,
+): Appearance {
+    val default = Appearance()
+    return Appearance(
+        themeMode = ThemeMode.entries.find { it.name == themeMode } ?: default.themeMode,
+        accent =
+            when (accent) {
+                Accent.Wallpaper.key -> Accent.Wallpaper
+                Accent.CUSTOM_KEY -> customAccent?.let { Accent.Custom(it) }
+                else -> AccentPreset.entries.find { it.name == accent }?.let { Accent.Preset(it) }
+            } ?: default.accent,
+        iconFollowsAccent = iconFollowsAccent ?: default.iconFollowsAccent,
+    )
+}

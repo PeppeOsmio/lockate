@@ -8,6 +8,7 @@ ksp = "2.3.12"
 koinBom = "4.2.2"
 workRuntime = "2.10.0"
 maplibreCompose = "0.20.0"
+materialKolor = "6.1.0"
 # Must match the maplibre-native-ffi version maplibre-compose depends on
 maplibreNativeFfi = "0.202610.0"
 coreKtx = "1.19.1"
@@ -71,6 +72,7 @@ play-services-code-scanner = { module = "com.google.android.gms:play-services-co
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
+materialKolor = { module = "com.materialkolor:material-kolor-material3", version.ref = "materialKolor" }
 maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version.ref = "maplibreCompose" }
 maplibre-composeMaterial3 = { module = "org.maplibre.compose:maplibre-compose-material3", version.ref = "maplibreCompose" }
 maplibre-nativeFfi-runtime-opengl = { module = "org.maplibre.nativeffi:maplibre-native-ffi-runtime-opengl", version.ref = "maplibreNativeFfi" }
