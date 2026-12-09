@@ -31,7 +31,9 @@ Settings → Appearance (`ui/screens/appearance/`) sets the theme mode and the a
 default never flashes.
 
 - **Theme**: System, Light or Dark. The map styles and the status and navigation bar icons follow
-  this choice (`LockateTheme.isDark`), not the system's.
+  this choice (`LockateTheme.isDark`), not the system's. It is also handed to Android
+  (`UiModeManager.setApplicationNightMode`) and the XML theme has a night variant, so the splash
+  screen and the window drawn before the first frame are already light or dark.
 - **Colour**: Wallpaper (Android's dynamic colour), seven presets (Orange, Red, Pink, Purple,
   Blue, Teal, Green, `AccentPreset`) and Custom. Orange keeps the fixed schemes above. Every other
   seed goes through the same recipe as the orange (`seedColorScheme`): Material's tonal spot for

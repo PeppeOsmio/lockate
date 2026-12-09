@@ -23,6 +23,12 @@ class CustomColorTest {
     }
 
     @Test
+    fun `a sign isn't a digit`() {
+        assertNull(parseHex("+12345"))
+        assertNull(parseHex("-12345"))
+    }
+
+    @Test
     fun `a colour is written as six upper case digits`() {
         assertEquals("C2185B", hexOf(0xFFC2185B.toInt()))
         assertEquals("00897B", hexOf(0xFF00897B.toInt()))
