@@ -101,14 +101,16 @@ public class AGLastLocationService {
                 m.getLastLocation() == null
                     || record.timestamp().isAfter(m.getLastLocation().getTimestamp()))
         .ifPresent(
-            member ->
-                member.setLastLocation(
-                    agLocationRepository.save(
-                        new AGMemberLocationEntity(
-                            record.encryptedCoordinates().toEncryptedString(),
-                            record.encryptedActivity().toEncryptedString(),
-                            member,
-                            record.timestamp()))));
+            member -> {
+              member.setLastLocation(
+                  agLocationRepository.save(
+                      new AGMemberLocationEntity(
+                          record.encryptedCoordinates().toEncryptedString(),
+                          record.encryptedActivity().toEncryptedString(),
+                          member,
+                          record.timestamp())));
+              member.setLastBattery(record.encryptedBattery().toEncryptedString());
+            });
   }
 
   /**

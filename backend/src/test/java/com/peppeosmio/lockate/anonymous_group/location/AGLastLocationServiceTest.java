@@ -86,8 +86,19 @@ class AGLastLocationServiceTest {
         encoder.encodeToString(new byte[bytes]), encoder.encodeToString(new byte[12]));
   }
 
+  private static final byte[] BATTERY = new byte[18];
+
+  static {
+    java.util.Arrays.fill(BATTERY, (byte) 7);
+  }
+
   private static LocationRecordDto recordAt(LocalDateTime at) {
-    return new LocationRecordDto(blob(24), blob(17), at);
+    var encoder = Base64.getEncoder();
+    return new LocationRecordDto(
+        blob(24),
+        blob(17),
+        new EncryptedDataDto(encoder.encodeToString(BATTERY), encoder.encodeToString(new byte[12])),
+        at);
   }
 
   private String key(UUID memberId) {
@@ -126,6 +137,18 @@ class AGLastLocationServiceTest {
     verify(agLocationRepository).save(captor.capture());
     assertThat(captor.getValue().getTimestamp()).isEqualTo(timestamp);
     assertThat(member.getLastLocation()).isSameAs(captor.getValue());
+  }
+
+  @Test
+  void put_theFirstInTheSaveInterval_savesTheBatteryOnTheMembersRow() {
+    stubPut(true);
+    when(agMemberRepository.findById(memberId)).thenReturn(Optional.of(member));
+    when(agLocationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    service.put(groupId, memberId, record);
+
+    assertThat(member.getBatteryCipher()).isEqualTo(BATTERY);
+    assertThat(member.getBatteryIv()).isEqualTo(new byte[12]);
   }
 
   @Test

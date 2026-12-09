@@ -96,7 +96,7 @@ class AGStreamsTest {
 
   private MemberLocationDto location(UUID member) {
     return new MemberLocationDto(
-        member, new LocationRecordDto(blob("c"), blob("a"), LocalDateTime.now()));
+        member, new LocationRecordDto(blob("c"), blob("a"), blob("b"), LocalDateTime.now()));
   }
 
   private String json(Object value) {
@@ -126,7 +126,8 @@ class AGStreamsTest {
             blob("n"),
             LocalDateTime.now(),
             false,
-            Optional.of(new LocationRecordDto(blob("c"), blob("a"), LocalDateTime.now())),
+            Optional.of(
+                new LocationRecordDto(blob("c"), blob("a"), blob("b"), LocalDateTime.now())),
             null);
     var snapshot = AGFrameDto.snapshot(List.of(member), List.of());
 

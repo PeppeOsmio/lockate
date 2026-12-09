@@ -15,5 +15,6 @@ import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 public record AGPostLocationReqDto(
     @Valid EncryptedDataDto encryptedCoordinates,
     @Valid EncryptedDataDto encryptedActivity,
+    @Valid EncryptedDataDto encryptedBattery,
     @Nullable List<@Valid EncryptedDataDto> placeEvents,
     @Nullable Long placesVersion) {}

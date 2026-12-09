@@ -3,6 +3,7 @@ package com.peppeosmio.lockate.anonymous_group.mapper;
 import com.peppeosmio.lockate.anonymous_group.dto.AGMemberDto;
 import com.peppeosmio.lockate.anonymous_group.dto.LocationRecordDto;
 import com.peppeosmio.lockate.anonymous_group.entity.AGMemberEntity;
+import com.peppeosmio.lockate.common.classes.EncryptedString;
 import com.peppeosmio.lockate.common.dto.EncryptedDataDto;
 import java.util.Base64;
 import java.util.Optional;
@@ -20,7 +21,11 @@ public class AGMemberMapper {
     var encoder = Base64.getEncoder();
     LocationRecordDto lastLocationRecord = null;
     if (entity.getLastLocation() != null) {
-      lastLocationRecord = locationRecordMapper.toDto(entity.getLastLocation());
+      var battery =
+          entity.getBatteryCipher() == null
+              ? null
+              : new EncryptedString(entity.getBatteryCipher(), entity.getBatteryIv());
+      lastLocationRecord = locationRecordMapper.toDto(entity.getLastLocation(), battery);
     }
     return new AGMemberDto(
         entity.getId(),

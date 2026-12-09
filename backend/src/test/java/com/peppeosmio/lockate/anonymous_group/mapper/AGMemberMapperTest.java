@@ -93,4 +93,57 @@ class AGMemberMapperTest {
     assertThat(record.encryptedActivity().iv())
         .isEqualTo(Base64.getEncoder().encodeToString("activity-iv".getBytes()));
   }
+
+  private AGMemberEntity memberWithLastLocation() {
+    var entity =
+        new AGMemberEntity(
+            UUID.randomUUID(),
+            new EncryptedString("name-cipher".getBytes(), "name-iv".getBytes()),
+            "token".getBytes(),
+            false,
+            anonymousGroupEntity);
+    entity.setLastLocation(
+        new AGMemberLocationEntity(
+            new EncryptedString("coord-cipher".getBytes(), "coord-iv".getBytes()),
+            new EncryptedString("activity-cipher".getBytes(), "activity-iv".getBytes()),
+            entity,
+            LocalDateTime.now()));
+    return entity;
+  }
+
+  @Test
+  void toDto_withLastLocationAndBattery_putsTheBatteryInTheRecord() {
+    var entity = memberWithLastLocation();
+    entity.setLastBattery(
+        new EncryptedString("battery-cipher".getBytes(), "battery-iv".getBytes()));
+
+    var record = mapper.toDto(entity).encryptedLastLocationRecord().orElseThrow();
+
+    assertThat(record.encryptedBattery().cipherText())
+        .isEqualTo(Base64.getEncoder().encodeToString("battery-cipher".getBytes()));
+    assertThat(record.encryptedBattery().iv())
+        .isEqualTo(Base64.getEncoder().encodeToString("battery-iv".getBytes()));
+  }
+
+  @Test
+  void toDto_withLastLocationAndNoBattery_hasNoBattery() {
+    var record = mapper.toDto(memberWithLastLocation()).encryptedLastLocationRecord().orElseThrow();
+
+    assertThat(record.encryptedBattery()).isNull();
+  }
+
+  @Test
+  void toDto_batteryWithoutLastLocation_givesNothing() {
+    var entity =
+        new AGMemberEntity(
+            UUID.randomUUID(),
+            new EncryptedString("name-cipher".getBytes(), "name-iv".getBytes()),
+            "token".getBytes(),
+            false,
+            anonymousGroupEntity);
+    entity.setLastBattery(
+        new EncryptedString("battery-cipher".getBytes(), "battery-iv".getBytes()));
+
+    assertThat(mapper.toDto(entity).encryptedLastLocationRecord()).isEmpty();
+  }
 }
