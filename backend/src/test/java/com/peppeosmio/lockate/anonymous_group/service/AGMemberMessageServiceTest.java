@@ -77,6 +77,7 @@ class AGMemberMessageServiceTest {
     return new AGPostLocationReqDto(
         blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES),
         blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES),
+        blobOfSize(AnonymousGroupService.MEMBER_BATTERY_CIPHER_BYTES),
         placeEvents,
         placesVersion);
   }
@@ -100,7 +101,8 @@ class AGMemberMessageServiceTest {
         .relayMemberMessage(
             groupId,
             authentication,
-            new AGMemberMessageReqDto(dto.encryptedCoordinates(), dto.encryptedActivity()));
+            new AGMemberMessageReqDto(
+                dto.encryptedCoordinates(), dto.encryptedActivity(), dto.encryptedBattery()));
     order.verify(presenceService).onLocation(groupId, memberId);
     order
         .verify(anonymousGroupService)

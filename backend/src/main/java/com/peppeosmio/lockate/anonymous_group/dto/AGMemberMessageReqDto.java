@@ -5,4 +5,6 @@ import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 
 @RegisterReflectionForBinding
 public record AGMemberMessageReqDto(
-    EncryptedDataDto encryptedCoordinates, EncryptedDataDto encryptedActivity) {}
+    EncryptedDataDto encryptedCoordinates,
+    EncryptedDataDto encryptedActivity,
+    EncryptedDataDto encryptedBattery) {}

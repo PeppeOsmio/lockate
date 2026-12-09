@@ -497,6 +497,7 @@ class AnonymousGroupServiceTest {
     assertThat(published.memberId()).isEqualTo(memberId);
     assertThat(published.record().encryptedCoordinates()).isEqualTo(dto.encryptedCoordinates());
     assertThat(published.record().encryptedActivity()).isEqualTo(dto.encryptedActivity());
+    assertThat(published.record().encryptedBattery()).isEqualTo(dto.encryptedBattery());
     assertThat(published.record().timestamp()).isNotNull();
     verify(redisService).publish(eq("ag-" + groupId + "-locations"), eq("{}"));
     verify(redisService, never()).publish(eq("ag-" + groupId + "-events"), any());
@@ -512,7 +513,8 @@ class AnonymousGroupServiceTest {
   private static AGMemberMessageReqDto validMemberMessage() {
     return new AGMemberMessageReqDto(
         blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES),
-        blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES));
+        blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES),
+        blobOfSize(AnonymousGroupService.MEMBER_BATTERY_CIPHER_BYTES));
   }
 
   private void assertRelayRejected(AGMemberMessageReqDto dto) {
@@ -529,7 +531,8 @@ class AnonymousGroupServiceTest {
     assertRelayRejected(
         new AGMemberMessageReqDto(
             blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES + 1),
-            blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES)));
+            blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES),
+            blobOfSize(AnonymousGroupService.MEMBER_BATTERY_CIPHER_BYTES)));
   }
 
   @Test
@@ -537,21 +540,44 @@ class AnonymousGroupServiceTest {
     assertRelayRejected(
         new AGMemberMessageReqDto(
             blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES),
-            blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES - 1)));
+            blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES - 1),
+            blobOfSize(AnonymousGroupService.MEMBER_BATTERY_CIPHER_BYTES)));
+  }
+
+  @Test
+  void relayMemberMessage_batteryOfTheWrongLength_throwsAndPublishesNothing() {
+    assertRelayRejected(
+        new AGMemberMessageReqDto(
+            blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES),
+            blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES),
+            blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES)));
+  }
+
+  @Test
+  void relayMemberMessage_missingBattery_throwsAndPublishesNothing() {
+    assertRelayRejected(
+        new AGMemberMessageReqDto(
+            blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES),
+            blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES),
+            null));
   }
 
   @Test
   void relayMemberMessage_missingCoordinates_throwsAndPublishesNothing() {
     assertRelayRejected(
         new AGMemberMessageReqDto(
-            null, blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES)));
+            null,
+            blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES),
+            blobOfSize(AnonymousGroupService.MEMBER_BATTERY_CIPHER_BYTES)));
   }
 
   @Test
   void relayMemberMessage_missingActivity_throwsAndPublishesNothing() {
     assertRelayRejected(
         new AGMemberMessageReqDto(
-            blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES), null));
+            blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES),
+            null,
+            blobOfSize(AnonymousGroupService.MEMBER_BATTERY_CIPHER_BYTES)));
   }
 
   // ---------- places ----------
@@ -733,6 +759,7 @@ class AnonymousGroupServiceTest {
     return new LocationRecordDto(
         blobOfSize(AnonymousGroupService.COORDINATES_CIPHER_BYTES),
         blobOfSize(AnonymousGroupService.MEMBER_ACTIVITY_CIPHER_BYTES),
+        blobOfSize(AnonymousGroupService.MEMBER_BATTERY_CIPHER_BYTES),
         LocalDateTime.now(ZoneOffset.UTC));
   }
 
@@ -763,7 +790,8 @@ class AnonymousGroupServiceTest {
             UUID.randomUUID(), encryptedData(), null, false, Optional.of(locationRecord()), null);
     var member = newMember(saved.id(), "t".getBytes(), false, groupEntity);
     var newer =
-        new LocationRecordDto(encryptedData(), encryptedData(), LocalDateTime.now(ZoneOffset.UTC));
+        new LocationRecordDto(
+            encryptedData(), encryptedData(), encryptedData(), LocalDateTime.now(ZoneOffset.UTC));
     when(anonymousGroupRepository.findById(groupId)).thenReturn(Optional.of(groupEntity));
     when(agMemberRepository.findMembersWithLastLocation(groupId)).thenReturn(List.of(member));
     when(agMemberMapper.toDto(member)).thenReturn(saved);

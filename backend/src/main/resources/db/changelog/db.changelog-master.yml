@@ -31,3 +31,5 @@ databaseChangeLog:
       file: classpath:db/changelog/location-history-index.sql
   - include:
       file: classpath:db/changelog/invited-by-member.sql
+  - include:
+      file: classpath:db/changelog/member-battery.sql

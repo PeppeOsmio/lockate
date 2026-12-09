@@ -74,10 +74,12 @@ public class AnonymousGroupService {
 
   public static final int MAX_PLACES_PER_GROUP = 50;
   // Every encrypted field has one size, plus the 16-byte GCM tag: two big-endian Int32
-  // microdegrees, one activity byte, a Float64 radius, a name (of a group, member or place) padded
+  // microdegrees, one activity byte, a battery level and a charging byte, a Float64 radius, a name
+  // (of a group, member or place) padded
   // to 128, a place event (16-byte place id and one enter/exit byte)
   public static final int COORDINATES_CIPHER_BYTES = 24;
   public static final int MEMBER_ACTIVITY_CIPHER_BYTES = 17;
+  public static final int MEMBER_BATTERY_CIPHER_BYTES = 18;
   public static final int PLACE_RADIUS_CIPHER_BYTES = 24;
   public static final int NAME_CIPHER_BYTES = 144;
   public static final int PLACE_EVENT_CIPHER_BYTES = 33;
@@ -356,14 +358,20 @@ public class AnonymousGroupService {
   public void relayMemberMessage(
       UUID anonymousGroupId, AGMemberAuthentication authentication, AGMemberMessageReqDto dto)
       throws InvalidEncryptedDataException {
-    if (dto.encryptedCoordinates() == null || dto.encryptedActivity() == null) {
+    if (dto.encryptedCoordinates() == null
+        || dto.encryptedActivity() == null
+        || dto.encryptedBattery() == null) {
       throw new InvalidEncryptedDataException();
     }
     dto.encryptedCoordinates().toEncryptedStringOfLength(COORDINATES_CIPHER_BYTES);
     dto.encryptedActivity().toEncryptedStringOfLength(MEMBER_ACTIVITY_CIPHER_BYTES);
+    dto.encryptedBattery().toEncryptedStringOfLength(MEMBER_BATTERY_CIPHER_BYTES);
     var record =
         new LocationRecordDto(
-            dto.encryptedCoordinates(), dto.encryptedActivity(), LocalDateTime.now(ZoneOffset.UTC));
+            dto.encryptedCoordinates(),
+            dto.encryptedActivity(),
+            dto.encryptedBattery(),
+            LocalDateTime.now(ZoneOffset.UTC));
     publish(
         getRedisAGLocationsChannel(anonymousGroupId),
         new MemberLocationDto(authentication.getId(), record));
