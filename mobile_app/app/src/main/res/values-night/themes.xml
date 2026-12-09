@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark window before Compose draws: Android picks it from the theme mode chosen in Appearance -->
+    <style name="Theme.Lockate" parent="android:Theme.Material.NoActionBar" />
+</resources>

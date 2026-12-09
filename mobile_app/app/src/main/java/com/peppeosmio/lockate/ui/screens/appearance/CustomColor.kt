@@ -24,8 +24,11 @@ data class CustomColor(val hue: Float, val chroma: Float, val tone: Float) {
 /** "C2185B" or "#c2185b" as an opaque colour; null for anything else */
 fun parseHex(text: String): Int? {
     val digits = text.trim().removePrefix("#")
-    if (digits.length != 6) return null
-    return digits.toIntOrNull(16)?.let { it or 0xFF000000.toInt() }
+    // toIntOrNull alone would take a leading + or -
+    if (digits.length != 6 || !digits.all { it.isHexDigit() }) return null
+    return digits.toInt(16) or 0xFF000000.toInt()
 }
+
+private fun Char.isHexDigit() = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
 
 fun hexOf(argb: Int): String = "%06X".format(argb and 0xFFFFFF)
