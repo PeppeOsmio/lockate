@@ -6,16 +6,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -26,18 +22,21 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -51,7 +50,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -59,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -69,6 +68,7 @@ import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.Place
+import com.peppeosmio.lockate.ui.composables.CollapsibleSheetScaffold
 import com.peppeosmio.lockate.ui.composables.FloatingTopBar
 import com.peppeosmio.lockate.ui.composables.MemberRow
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
@@ -101,15 +101,13 @@ import org.maplibre.compose.material3.ExpandingAttributionButton
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.util.toDpPadding
 
-// the map above the details, status bar included
-private val MAP_HEIGHT = 340.dp
-// the details start this far over the bottom of the map, so their rounded top shows on it
-private val SHEET_OVERLAP = 28.dp
+// the map left above the open details, status bar included
+private val MAP_VISIBLE_HEIGHT = 312.dp
 // the place's diameter takes this share of the map's width
 private const val PLACE_WIDTH_FRACTION = 0.38
 
 /** A place: where it is, who is in it now, its notifications; editing and deleting start here */
-@OptIn(ExperimentalTime::class)
+@OptIn(ExperimentalTime::class, ExperimentalMaterial3Api::class)
 @Composable
 fun PlaceDetailScreen(
     anonymousGroupInternalId: Long,
@@ -124,6 +122,17 @@ fun PlaceDetailScreen(
         LocalMemberColorSlots provides rememberMemberColorSlots(state.members)
     ) {
         val snackbarHostState = remember { SnackbarHostState() }
+        val scaffoldState =
+            rememberBottomSheetScaffoldState(
+                // open, so the details show from the start; it can go down to the handle
+                bottomSheetState =
+                    rememberStandardBottomSheetState(
+                        initialValue = SheetValue.Expanded,
+                        skipHiddenState = true,
+                    ),
+                snackbarHostState = snackbarHostState,
+            )
+        val sheetMaxHeight = LocalConfiguration.current.screenHeightDp.dp - MAP_VISIBLE_HEIGHT
         var showDeleteDialog by remember { mutableStateOf(false) }
 
         LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
@@ -148,36 +157,39 @@ fun PlaceDetailScreen(
                 }
             }
 
-        Box(Modifier.fillMaxSize()) {
-            if (place == null) {
+        if (place == null) {
+            Box(Modifier.fillMaxSize()) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
-            } else {
-                val inside =
-                    youFirst(
-                        occupiedPlaces(state.places, state.members)[place].orEmpty(),
-                        state.myMemberId,
-                    )
+            }
+            return@CompositionLocalProvider
+        }
+        val inside =
+            youFirst(occupiedPlaces(state.places, state.members)[place].orEmpty(), state.myMemberId)
+        CollapsibleSheetScaffold(
+            scaffoldState = scaffoldState,
+            sheetMaxHeight = sheetMaxHeight,
+            snackbarHost = { SnackbarHost(it) },
+            sheetContent = {
+                Details(
+                    place = place,
+                    inside = inside,
+                    state = state,
+                    now = now,
+                    onMutedChange = { viewModel.setTargetMuted(place.id, it) },
+                    onMember = navigateToMember,
+                    onDelete = { showDeleteDialog = true },
+                )
+            },
+        ) { sheetPeekHeight ->
+            Box(Modifier.fillMaxSize()) {
                 PlaceMap(
                     place = place,
                     inside = inside,
                     state = state,
+                    sheetMaxHeight = sheetMaxHeight,
+                    sheetPeekHeight = sheetPeekHeight,
                     onTapMember = navigateToMember,
                 )
-                Surface(
-                    modifier = Modifier.fillMaxSize().padding(top = MAP_HEIGHT - SHEET_OVERLAP),
-                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                    shadowElevation = 3.dp,
-                ) {
-                    Details(
-                        place = place,
-                        inside = inside,
-                        state = state,
-                        now = now,
-                        onMutedChange = { viewModel.setTargetMuted(place.id, it) },
-                        onMember = navigateToMember,
-                        onDelete = { showDeleteDialog = true },
-                    )
-                }
                 FloatingTopBar(
                     title = place.name,
                     navigation = {
@@ -193,19 +205,18 @@ fun PlaceDetailScreen(
                         }
                     },
                 )
-                if (showDeleteDialog) {
-                    DeleteDialog(
-                        placeName = place.name,
-                        groupName = state.groupName,
-                        onConfirm = {
-                            showDeleteDialog = false
-                            viewModel.deletePlace(place.id)
-                        },
-                        onDismiss = { showDeleteDialog = false },
-                    )
-                }
             }
-            SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
+        }
+        if (showDeleteDialog) {
+            DeleteDialog(
+                placeName = place.name,
+                groupName = state.groupName,
+                onConfirm = {
+                    showDeleteDialog = false
+                    viewModel.deletePlace(place.id)
+                },
+                onDismiss = { showDeleteDialog = false },
+            )
         }
     }
 }
@@ -216,6 +227,8 @@ private fun PlaceMap(
     place: Place,
     inside: List<AGMember>,
     state: PlacesScreenState,
+    sheetMaxHeight: Dp,
+    sheetPeekHeight: Dp,
     onTapMember: (memberId: String) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -241,9 +254,9 @@ private fun PlaceMap(
                             screenWidthDp,
                             PLACE_WIDTH_FRACTION,
                         ),
-                    // centred between the top bar and the details
+                    // centred between the top bar and the open details
                     padding =
-                        PaddingValues(top = statusBarTop + 72.dp, bottom = SHEET_OVERLAP)
+                        PaddingValues(top = statusBarTop + 72.dp, bottom = sheetMaxHeight)
                             .toDpPadding(LayoutDirection.Ltr),
                 ),
         )
@@ -251,13 +264,13 @@ private fun PlaceMap(
     val others = memberPoints(inside, state.myMemberId, now)
     val me = inside.firstOrNull { it.id == state.myMemberId }
 
-    Box(Modifier.fillMaxWidth().height(MAP_HEIGHT).clipToBounds()) {
+    Box(Modifier.fillMaxSize()) {
         MaplibreMap(modifier = Modifier.fillMaxSize(), state = mapState) {
             // The data licences require showing the attribution declared by the style's sources
             ExpandingAttributionButton(
                 modifier =
                     Modifier.align(Alignment.BottomStart)
-                        .padding(start = 8.dp, bottom = SHEET_OVERLAP + 8.dp),
+                        .padding(start = 8.dp, bottom = sheetPeekHeight + 8.dp),
                 expandedContent = { attributions, textStyle ->
                     AttributionLinks(
                         attributions,
@@ -311,8 +324,8 @@ private fun Details(
 ) {
     val transparent = ListItemDefaults.colors(containerColor = Color.Transparent)
     val isMuted = place.id in state.mutedTargets
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
             Text(place.name, style = MaterialTheme.typography.titleLarge)
             Text(
                 "${formatRadius(place.radiusMeters)} radius · everyone in ${state.groupName} sees it",
@@ -372,7 +385,6 @@ private fun Details(
                 },
             )
         }
-        Spacer(Modifier.weight(1f))
         TextButton(
             onClick = onDelete,
             enabled = !state.isDeleting,
