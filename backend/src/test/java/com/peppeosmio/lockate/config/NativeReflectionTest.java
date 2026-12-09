@@ -69,6 +69,8 @@ class NativeReflectionTest {
         .accepts(hints);
     assertThat(reflection.onMethodInvocation(LocationRecordDto.class, "encryptedActivity"))
         .accepts(hints);
+    assertThat(reflection.onMethodInvocation(LocationRecordDto.class, "encryptedBattery"))
+        .accepts(hints);
   }
 
   @Test
@@ -92,6 +94,10 @@ class NativeReflectionTest {
     assertThat(
             RuntimeHintsPredicates.reflection()
                 .onMethodInvocation(AGMemberMessageReqDto.class, "encryptedActivity"))
+        .accepts(hints);
+    assertThat(
+            RuntimeHintsPredicates.reflection()
+                .onMethodInvocation(AGMemberMessageReqDto.class, "encryptedBattery"))
         .accepts(hints);
   }
 

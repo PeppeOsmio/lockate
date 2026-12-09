@@ -72,6 +72,14 @@ public class AGMemberEntity {
   @Column(name = "push_key")
   private byte[] pushKey;
 
+  // Only the latest battery level is kept, with the last position: see
+  // docs/architecture/groups-and-auth.md
+  @Column(name = "battery_cipher")
+  private byte[] batteryCipher;
+
+  @Column(name = "battery_iv")
+  private byte[] batteryIv;
+
   @OneToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "last_location_id")
   @OnDelete(action = OnDeleteAction.SET_NULL)
@@ -97,6 +105,11 @@ public class AGMemberEntity {
     this.pushToken = token;
     this.pushRegistrationId = registrationId;
     this.pushKey = key;
+  }
+
+  public void setLastBattery(EncryptedString battery) {
+    this.batteryCipher = battery.cipherText();
+    this.batteryIv = battery.iv();
   }
 
   public boolean hasToken(byte[] token) {

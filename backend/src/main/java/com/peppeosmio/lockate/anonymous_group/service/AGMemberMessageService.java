@@ -74,7 +74,8 @@ public class AGMemberMessageService {
     anonymousGroupService.publishLocation(
         anonymousGroupId,
         authentication,
-        new AGMemberMessageReqDto(dto.encryptedCoordinates(), dto.encryptedActivity()));
+        new AGMemberMessageReqDto(
+            dto.encryptedCoordinates(), dto.encryptedActivity(), dto.encryptedBattery()));
     presenceService.onLocation(anonymousGroupId, memberId);
     for (var placeEvent : placeEvents) {
       anonymousGroupService.publishPlaceEvent(
