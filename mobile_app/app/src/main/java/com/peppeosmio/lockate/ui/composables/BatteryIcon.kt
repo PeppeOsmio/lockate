@@ -19,10 +19,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Battery
 
 /**
@@ -82,7 +84,11 @@ private fun ChargingBolt(color: Color, size: Dp) {
 @Composable
 fun BatteryLevel(battery: Battery, modifier: Modifier = Modifier) {
     val color = if (battery.isLow) MaterialTheme.colorScheme.error else LocalContentColor.current
-    val description = "Battery ${battery.level}%" + if (battery.isCharging) ", charging" else ""
+    val description =
+        stringResource(
+            if (battery.isCharging) R.string.map_battery_charging else R.string.map_battery,
+            battery.level,
+        )
     Row(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,

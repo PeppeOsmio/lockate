@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,7 @@ import com.peppeosmio.lockate.ui.composables.NameLine
 import com.peppeosmio.lockate.ui.composables.StatusLine
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.dotColor
+import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -49,7 +51,7 @@ import kotlin.time.Instant
 private fun MemberTitle(
     member: AGMember,
     isMe: Boolean,
-    status: String,
+    status: UiText,
     freshness: LastSeenFreshness,
     onBack: () -> Unit,
 ) {
@@ -58,7 +60,10 @@ private fun MemberTitle(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to the group")
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.map_back_to_group),
+            )
         }
         MemberAvatar(
             name = member.name,
@@ -72,11 +77,11 @@ private fun MemberTitle(
         Column(modifier = Modifier.weight(1f)) {
             NameLine(
                 name = member.name,
-                suffix = if (isMe) "You" else null,
+                suffix = if (isMe) stringResource(R.string.map_you) else null,
                 style = MaterialTheme.typography.titleLarge,
             )
             StatusLine(
-                text = status,
+                text = status.asString(),
                 dotColor = freshness.dotColor(),
                 modifier = Modifier.padding(top = 2.dp),
                 maxLines = 2,
@@ -91,7 +96,7 @@ private fun MemberTitle(
 fun MemberHeader(
     member: AGMember,
     isMe: Boolean,
-    status: String,
+    status: UiText,
     freshness: LastSeenFreshness,
     actions: MapSheetActions,
 ) {
@@ -102,10 +107,19 @@ fun MemberHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (!isMe) {
-            SheetAction(R.drawable.outline_navigation_24, "Follow", main = true, actions.onFollow)
+            SheetAction(
+                R.drawable.outline_navigation_24,
+                stringResource(R.string.map_action_follow),
+                main = true,
+                actions.onFollow,
+            )
         }
-        SheetAction(R.drawable.outline_map_24, "Maps") { actions.onOpenInMaps(member) }
-        SheetAction(R.drawable.outline_history_24, "History") { actions.onOpenHistory(member.id) }
+        SheetAction(R.drawable.outline_map_24, stringResource(R.string.map_action_maps)) {
+            actions.onOpenInMaps(member)
+        }
+        SheetAction(R.drawable.outline_history_24, stringResource(R.string.map_history)) {
+            actions.onOpenHistory(member.id)
+        }
     }
 }
 
@@ -138,7 +152,7 @@ private fun RowScope.SheetAction(
 @Composable
 fun FollowingHeader(
     member: AGMember,
-    status: String,
+    status: UiText,
     freshness: LastSeenFreshness,
     onBack: () -> Unit,
 ) {
@@ -152,7 +166,7 @@ fun MemberBody(
     isMe: Boolean,
     isMuted: Boolean,
     canMakeAdmin: Boolean,
-    joinedThrough: String?,
+    joinedThrough: UiText?,
     now: Instant,
     actions: MapSheetActions,
     modifier: Modifier = Modifier,
@@ -170,8 +184,12 @@ fun MemberBody(
                     ),
                 colors = transparent,
                 leadingContent = { Icon(Icons.Outlined.Notifications, contentDescription = null) },
-                headlineContent = { Text("Notifications about ${member.name}") },
-                supportingContent = { Text("Places and sharing") },
+                headlineContent = {
+                    Text(stringResource(R.string.map_member_notifications, member.name))
+                },
+                supportingContent = {
+                    Text(stringResource(R.string.map_member_notifications_hint))
+                },
                 trailingContent = { Switch(checked = !isMuted, onCheckedChange = null) },
             )
         }
@@ -179,15 +197,14 @@ fun MemberBody(
             ListItem(
                 colors = transparent,
                 leadingContent = { Icon(Icons.Outlined.Place, contentDescription = null) },
-                headlineContent = { Text("Last location") },
-                supportingContent = {
-                    Text(friendlyDateTime(record.timestamp, now))
-                },
+                headlineContent = { Text(stringResource(R.string.map_member_last_location)) },
+                supportingContent = { Text(friendlyDateTime(record.timestamp, now).asString()) },
                 trailingContent = {
                     IconButton(onClick = { actions.onCopyCoordinates(member) }) {
                         Icon(
                             painterResource(R.drawable.outline_content_copy_24),
-                            contentDescription = "Copy coordinates",
+                            contentDescription =
+                                stringResource(R.string.map_member_copy_coordinates),
                         )
                     }
                 },
@@ -198,19 +215,33 @@ fun MemberBody(
             leadingContent = {
                 Icon(painterResource(R.drawable.baseline_security_24), contentDescription = null)
             },
-            headlineContent = { Text(if (member.isAGAdmin) "Admin" else "Member") },
-            supportingContent = {
+            headlineContent = {
                 Text(
-                    "Joined " +
-                        friendlyDay(member.createdAt, now) +
-                        (joinedThrough?.let { " through $it" } ?: "")
+                    stringResource(
+                        if (member.isAGAdmin) R.string.map_member_role_admin
+                        else R.string.map_member_role_member
+                    )
+                )
+            },
+            supportingContent = {
+                val joined = friendlyDay(member.createdAt, now)
+                Text(
+                    if (joinedThrough == null) {
+                        stringResource(R.string.map_member_joined, joined.asString())
+                    } else {
+                        stringResource(
+                            R.string.map_member_joined_through,
+                            joined.asString(),
+                            joinedThrough.asString(),
+                        )
+                    }
                 )
             },
             trailingContent =
                 if (canMakeAdmin) {
                     {
                         TextButton(onClick = { actions.onMakeAdmin(member.id) }) {
-                            Text("Make admin")
+                            Text(stringResource(R.string.map_make_admin))
                         }
                     }
                 } else null,
@@ -218,7 +249,7 @@ fun MemberBody(
         ListItem(
             colors = transparent,
             leadingContent = { Icon(Icons.Outlined.Info, contentDescription = null) },
-            headlineContent = { Text("Member ID") },
+            headlineContent = { Text(stringResource(R.string.map_member_id)) },
             supportingContent = {
                 Text(member.id, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
@@ -226,7 +257,7 @@ fun MemberBody(
                 IconButton(onClick = { actions.onCopyMemberId(member) }) {
                     Icon(
                         painterResource(R.drawable.outline_content_copy_24),
-                        contentDescription = "Copy member ID",
+                        contentDescription = stringResource(R.string.map_member_copy_id),
                     )
                 }
             },

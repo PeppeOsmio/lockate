@@ -323,7 +323,12 @@ fun GroupMarker(
             size = AVATAR_SIZE,
         )
     }
-    MarkerLabel(tip, groupLabel(members.map { it.name }), members.all { it.isOld }, onClick)
+    MarkerLabel(
+        tip,
+        groupLabel(members.map { it.name }).asString(),
+        members.all { it.isOld },
+        onClick,
+    )
 }
 
 /** How a member is moving, on the map: their colour on a white disc at the avatar's corner */

@@ -96,7 +96,13 @@ class AndroidSendLocationService : Service() {
                         } else {
                             notificationManager.notify(
                                 1,
-                                builder.setContentText(status.notificationText()).build(),
+                                builder
+                                    .setContentText(
+                                        status
+                                            .notificationText()
+                                            .resolve(this@AndroidSendLocationService)
+                                    )
+                                    .build(),
                             )
                         }
                     }
@@ -133,17 +139,17 @@ class AndroidSendLocationService : Service() {
             )
         return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
             .setContentTitle("Lockate")
-            .setContentText("Loading...")
+            .setContentText(getString(R.string.system_sharing_loading))
             .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
             .addAction(
                 R.drawable.outline_stop_24,
-                "Stop",
+                getString(R.string.system_sharing_stop),
                 stopPendingIntent,
             )
             .addAction(
                 R.drawable.baseline_restart_alt_24,
-                "Restart",
+                getString(R.string.system_sharing_restart),
                 restartPendingIntent,
             )
     }

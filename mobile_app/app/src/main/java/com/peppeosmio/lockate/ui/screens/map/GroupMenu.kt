@@ -8,6 +8,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 
@@ -27,7 +28,7 @@ fun GroupMenuItems(
     if (!group.isMember || !group.existsRemote) {
         DropdownMenuItem(
             leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
-            text = { Text("Remove from this phone") },
+            text = { Text(stringResource(R.string.map_remove_from_phone)) },
             onClick = onRemove,
         )
         return
@@ -36,7 +37,7 @@ fun GroupMenuItems(
         leadingIcon = {
             Icon(painterResource(R.drawable.baseline_person_add_24), contentDescription = null)
         },
-        text = { Text("Invite people") },
+        text = { Text(stringResource(R.string.map_menu_invite)) },
         onClick = onInvite,
     )
     DropdownMenuItem(
@@ -46,19 +47,19 @@ fun GroupMenuItems(
                 contentDescription = null,
             )
         },
-        text = { Text("Places") },
+        text = { Text(stringResource(R.string.map_places)) },
         onClick = onPlaces,
     )
     DropdownMenuItem(
         leadingIcon = {
             Icon(painterResource(R.drawable.outline_history_24), contentDescription = null)
         },
-        text = { Text("History") },
+        text = { Text(stringResource(R.string.map_history)) },
         onClick = onHistory,
     )
     DropdownMenuItem(
         leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
-        text = { Text("Settings") },
+        text = { Text(stringResource(R.string.map_settings)) },
         onClick = onSettings,
     )
 }

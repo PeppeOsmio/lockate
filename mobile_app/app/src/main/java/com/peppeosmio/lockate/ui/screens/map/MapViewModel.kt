@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.screens.map
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.exceptions.ConnectionSettingsNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
@@ -16,6 +17,7 @@ import com.peppeosmio.lockate.ui.routes.ConnectionSettingsRoute
 import com.peppeosmio.lockate.ui.routes.ServerScreenMode
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
+import com.peppeosmio.lockate.utils.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -66,7 +68,7 @@ class MapViewModel(
                 connectionService.getSelectedConnectionSettings().id
             } catch (e: ConnectionSettingsNotFoundException) {
                 _snackbarEvents.trySend(
-                    SnackbarErrorMessage(text = "No connection settings found!")
+                    SnackbarErrorMessage(UiText.Res(R.string.map_error_no_connection_settings))
                 )
                 return
             }
@@ -178,7 +180,7 @@ class MapViewModel(
                 } catch (e: Exception) {
                     _snackbarEvents.trySend(
                         SnackbarErrorMessage(
-                            text = "Can't get local anonymous groups",
+                            text = UiText.Res(R.string.map_error_get_local_groups),
                             errorInfo = ErrorInfo.fromException(e),
                         )
                     )
@@ -213,7 +215,7 @@ class MapViewModel(
                         } else {
                             _snackbarEvents.trySend(
                                 SnackbarErrorMessage(
-                                    text = "Connection error",
+                                    text = UiText.Res(R.string.error_connection),
                                     errorInfo = errorInfo,
                                 )
                             )
@@ -276,7 +278,7 @@ class MapViewModel(
             } catch (e: Exception) {
                 _snackbarEvents.trySend(
                     SnackbarErrorMessage(
-                        text = "Can't remove anonymous group",
+                        text = UiText.Res(R.string.map_error_remove_group),
                         errorInfo = ErrorInfo.fromException(e),
                     )
                 )

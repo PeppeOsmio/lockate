@@ -43,7 +43,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -68,10 +70,13 @@ fun GroupSettingsScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
 
     LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
     LaunchedEffect(Unit) {
-        viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
+        viewModel.snackbarEvents.collect {
+            snackbarHostState.showSnackbar(it.text.resolve(context))
+        }
     }
     LaunchedEffect(Unit) { viewModel.closeEvents.collect { navigateToMap() } }
     LifecycleResumeEffect(viewModel) {
@@ -133,7 +138,7 @@ private fun GroupSettingsContent(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Group settings")
+                        Text(stringResource(R.string.groups_settings_title))
                         group?.let {
                             Text(
                                 it.name,
@@ -147,7 +152,10 @@ private fun GroupSettingsContent(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back),
+                        )
                     }
                 },
             )
@@ -199,17 +207,18 @@ private fun GroupSettingsList(
                     else R.drawable.outline_location_disabled_24
                 ),
             highlighted = group.sendLocation,
-            title = "Share my location",
+            title = stringResource(R.string.groups_settings_share_location),
             supporting =
-                if (group.sendLocation && !canShare) "Waiting for location permission"
-                else "Everyone in ${group.name} sees where you are",
+                if (group.sendLocation && !canShare)
+                    stringResource(R.string.groups_settings_share_waiting)
+                else stringResource(R.string.groups_settings_share_everyone, group.name),
             checked = group.sendLocation,
             onCheckedChange = onSendLocationChange,
         )
         SwitchRow(
             icon = painterResource(R.drawable.baseline_radio_button_checked_24),
-            title = "Tell others about my places",
-            supporting = "They're notified when you arrive at or leave a place",
+            title = stringResource(R.string.groups_settings_place_events),
+            supporting = stringResource(R.string.groups_settings_place_events_body),
             checked = group.sendPlaceEvents,
             onCheckedChange = onSendPlaceEventsChange,
         )
@@ -218,8 +227,8 @@ private fun GroupSettingsList(
                 if (group.notificationsMuted)
                     painterResource(R.drawable.outline_notifications_off_24)
                 else rememberVectorPainter(Icons.Default.Notifications),
-            title = "Notifications from ${group.name}",
-            supporting = "Places and sharing. Off mutes the whole group.",
+            title = stringResource(R.string.groups_settings_notifications, group.name),
+            supporting = stringResource(R.string.groups_settings_notifications_body),
             checked = !group.notificationsMuted,
             onCheckedChange = onNotificationsChange,
         )
@@ -231,7 +240,7 @@ private fun GroupSettingsList(
             leadingContent = {
                 Icon(painterResource(R.drawable.outline_logout_24), contentDescription = null)
             },
-            headlineContent = { Text("Leave group") },
+            headlineContent = { Text(stringResource(R.string.groups_settings_leave)) },
         )
         if (group.memberIsAGAdmin) {
             val error = MaterialTheme.colorScheme.error
@@ -241,8 +250,10 @@ private fun GroupSettingsList(
                 leadingContent = {
                     Icon(Icons.Default.Delete, contentDescription = null, tint = error)
                 },
-                headlineContent = { Text("Delete group", color = error) },
-                supportingContent = { Text("For everyone · admins only") },
+                headlineContent = {
+                    Text(stringResource(R.string.groups_settings_delete), color = error)
+                },
+                supportingContent = { Text(stringResource(R.string.groups_settings_delete_body)) },
             )
         }
         Spacer(Modifier.size(16.dp))

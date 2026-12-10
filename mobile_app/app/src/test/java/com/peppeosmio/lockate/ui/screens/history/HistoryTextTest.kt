@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.ui.screens.history
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.Place
@@ -8,6 +9,8 @@ import com.peppeosmio.lockate.domain.history.Move
 import com.peppeosmio.lockate.domain.history.Stay
 import com.peppeosmio.lockate.domain.history.TrackKind
 import com.peppeosmio.lockate.domain.history.TrackSegment
+import com.peppeosmio.lockate.utils.UiText
+import java.util.Locale
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -40,56 +43,115 @@ class HistoryTextTest {
     private val stop = Stay(at(13, 55), at(15, 10), null, Coordinates(40.86, 14.27))
     private val timeline = DayTimeline(listOf(home, bike, atSchool, walk, stop), emptyList())
 
+    private val onFoot = UiText.Res(R.string.history_on_foot)
+    private val bikeLabel = UiText.Res(R.string.history_bike)
+    private val notSharing = UiText.Res(R.string.history_not_sharing)
+
+    private fun km(value: String) = UiText.Res(R.string.history_distance_km, value)
+
+    private fun minutes(value: Long) = UiText.Res(R.string.history_duration_min, value)
+
+    private fun hoursAndMinutes(hours: Long, minutes: Long) =
+        UiText.Res(R.string.history_duration_h_min, hours, minutes)
+
     @Test
     fun `distances are in metres up to a kilometre, then in kilometres`() {
-        assertEquals("850 m", formatDistance(847.0))
-        assertEquals("6.9 km", formatDistance(6_900.0))
-        assertEquals("123 km", formatDistance(123_400.0))
+        assertEquals(UiText.Res(R.string.history_distance_m, 850L), formatDistance(847.0))
+        assertEquals(km("6.9"), formatDistance(6_900.0, Locale.ENGLISH))
+        assertEquals(km("123"), formatDistance(123_400.0))
+    }
+
+    @Test
+    fun `kilometres follow the language's decimal separator`() {
+        assertEquals(km("6,9"), formatDistance(6_900.0, Locale.ITALIAN))
+        assertEquals(km("1,5"), formatDistance(1_500.0, Locale.ITALIAN))
+        assertEquals(km("123"), formatDistance(123_400.0, Locale.ITALIAN))
     }
 
     @Test
     fun `durations are in hours and minutes, at least a minute`() {
-        assertEquals("1 min", formatDuration(20.seconds))
-        assertEquals("2 min", formatDuration(100.seconds))
-        assertEquals("25 min", formatDuration(25.minutes))
-        assertEquals("7 h", formatDuration(7.hours))
-        assertEquals("1 h 17 min", formatDuration(77.minutes))
+        assertEquals(minutes(1), formatDuration(20.seconds))
+        assertEquals(minutes(2), formatDuration(100.seconds))
+        assertEquals(minutes(25), formatDuration(25.minutes))
+        assertEquals(UiText.Res(R.string.history_duration_h, 7L), formatDuration(7.hours))
+        assertEquals(hoursAndMinutes(1, 17), formatDuration(77.minutes))
     }
 
     @Test
     fun `a move says where the member left from`() {
-        assertEquals("On foot · left School at 13:30", doingLine(timeline, walk, utc))
-        assertEquals("At School since 8:04", doingLine(timeline, atSchool, utc))
-        assertEquals("Stopped since 13:55", doingLine(timeline, stop, utc))
+        assertEquals(
+            UiText.Res(R.string.history_move_left, onFoot, UiText.Raw("School"), "13:30"),
+            doingLine(timeline, walk, utc),
+        )
+        assertEquals(
+            UiText.Res(R.string.history_at_since, UiText.Raw("School"), "8:04"),
+            doingLine(timeline, atSchool, utc),
+        )
+        assertEquals(
+            UiText.Res(R.string.history_stopped_since, "13:55"),
+            doingLine(timeline, stop, utc),
+        )
         val afterStop = Move(at(15, 10), at(15, 40), UserActivity.InVehicle, 2600.0, emptyList())
         val day = DayTimeline(listOf(stop, afterStop), emptyList())
-        assertEquals("Car · left a stop at 15:10", doingLine(day, afterStop, utc))
+        assertEquals(
+            UiText.Res(
+                R.string.history_move_left,
+                UiText.Res(R.string.history_car),
+                UiText.Res(R.string.history_a_stop),
+                "15:10",
+            ),
+            doingLine(day, afterStop, utc),
+        )
+        assertEquals(onFoot, doingLine(DayTimeline(listOf(walk), emptyList()), walk, utc))
+        assertEquals(
+            UiText.Res(R.string.history_no_position_at_time),
+            doingLine(timeline, null, utc),
+        )
     }
 
     @Test
     fun `the list tells the first stay, a stop and the stay still going on`() {
-        assertEquals("Until 7:42 · 7 h 42 min", stayLine(timeline, home, isToday = false, utc))
         assertEquals(
-            "8:04 – 13:30 · 5 h 26 min",
+            UiText.Res(R.string.history_stay_until, "7:42", hoursAndMinutes(7, 42)),
+            stayLine(timeline, home, isToday = false, utc),
+        )
+        assertEquals(
+            UiText.Res(R.string.history_stay_range, "8:04", "13:30", hoursAndMinutes(5, 26)),
             stayLine(timeline, atSchool, isToday = false, utc),
         )
         assertEquals(
-            "13:55 – 15:10 · no place here",
+            UiText.Res(R.string.history_stay_no_place, "13:55", "15:10"),
             stayLine(timeline, stop, isToday = false, utc),
         )
-        assertEquals("Since 13:55 · still there", stayLine(timeline, stop, isToday = true, utc))
-        assertEquals("Bike · 3.1 km · 22 min", moveLine(bike))
+        assertEquals(
+            UiText.Res(R.string.history_stay_since_still_there, "13:55"),
+            stayLine(timeline, stop, isToday = true, utc),
+        )
+        assertEquals(
+            UiText.Res(R.string.history_move_line, bikeLabel, km("3.1"), minutes(22)),
+            moveLine(bike, Locale.ENGLISH),
+        )
         // 11:25:10 to 11:32:50 reads 11:25 – 11:32, so 7 min, not the 8 it rounds to
         val withSeconds =
             Stay(at(11, 25) + 10.seconds, at(11, 32) + 50.seconds, school, school.center)
         val day = DayTimeline(listOf(bike, withSeconds, walk), emptyList())
-        assertEquals("11:25 – 11:32 · 7 min", stayLine(day, withSeconds, isToday = false, utc))
+        assertEquals(
+            UiText.Res(R.string.history_stay_range, "11:25", "11:32", minutes(7)),
+            stayLine(day, withSeconds, isToday = false, utc),
+        )
     }
 
     @Test
     fun `the summary counts places and distance`() {
         val day = DayTimeline(listOf(home, bike, atSchool), emptyList())
-        assertEquals("2 places · 3.1 km", summaryLine(day))
+        assertEquals(
+            UiText.Plural(R.plurals.history_summary, 2, listOf(2, km("3.1"))),
+            summaryLine(day, Locale.ENGLISH),
+        )
+        assertEquals(
+            UiText.Plural(R.plurals.history_summary, 2, listOf(2, km("3,1"))),
+            summaryLine(day, Locale.ITALIAN),
+        )
     }
 
     @Test
@@ -110,17 +172,18 @@ class HistoryTextTest {
                 DayTimeline(listOf(atSchool, walk, stop), emptyList()),
                 track,
             )
+        val stopped = UiText.Res(R.string.history_stopped)
 
-        assertEquals("Not sharing", statusAt(member, at(7, 0)))
-        assertEquals("At School", statusAt(member, at(10, 0)))
-        assertEquals("On foot", statusAt(member, at(13, 40)))
-        assertEquals("Stopped", statusAt(member, at(14, 0)))
-        assertEquals("Not sharing", statusAt(member, at(16, 0)))
+        assertEquals(notSharing, statusAt(member, at(7, 0)))
+        assertEquals(UiText.Res(R.string.history_at_place, "School"), statusAt(member, at(10, 0)))
+        assertEquals(onFoot, statusAt(member, at(13, 40)))
+        assertEquals(stopped, statusAt(member, at(14, 0)))
+        assertEquals(notSharing, statusAt(member, at(16, 0)))
         // after the last position, until the member counts as not sharing, they're where they were
         val stillSharing =
             member.copy(
                 track = track.dropLast(1) + TrackSegment(at(15, 10), at(15, 40), TrackKind.Still)
             )
-        assertEquals("Stopped", statusAt(stillSharing, at(15, 20)))
+        assertEquals(stopped, statusAt(stillSharing, at(15, 20)))
     }
 }

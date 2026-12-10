@@ -51,7 +51,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -63,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
@@ -138,11 +141,14 @@ fun PlaceDetailScreen(
         // the whole open sheet, its drag handle included
         val openSheetHeight =
             maxOf(screenHeight - MAP_VISIBLE_HEIGHT, screenHeight * MIN_OPEN_SHEET_FRACTION)
+        val context = LocalContext.current
         var showDeleteDialog by remember { mutableStateOf(false) }
 
         LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
         LaunchedEffect(Unit) {
-            viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
+            viewModel.snackbarEvents.collect {
+                snackbarHostState.showSnackbar(it.text.resolve(context))
+            }
         }
 
         val place = state.places.firstOrNull { it.id == placeId }
@@ -198,14 +204,21 @@ fun PlaceDetailScreen(
                     title = place.name,
                     navigation = {
                         IconButton(onClick = navigateBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.common_back),
+                            )
                         }
                     },
                     modifier =
                         Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
                     actions = {
                         IconButton(onClick = navigateToEditor) {
-                            Icon(Icons.Default.Edit, contentDescription = "Edit ${place.name}")
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription =
+                                    stringResource(R.string.places_edit_named, place.name),
+                            )
                         }
                     },
                 )
@@ -332,7 +345,11 @@ private fun Details(
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
             Text(place.name, style = MaterialTheme.typography.titleLarge)
             Text(
-                "${formatRadius(place.radiusMeters)} radius · everyone in ${state.groupName} sees it",
+                stringResource(
+                    R.string.places_radius_visibility,
+                    formatRadius(place.radiusMeters).asString(),
+                    state.groupName,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -346,14 +363,15 @@ private fun Details(
                 ),
             colors = transparent,
             leadingContent = { Icon(Icons.Outlined.Notifications, contentDescription = null) },
-            headlineContent = { Text("Notifications") },
-            supportingContent = { Text("When someone arrives or leaves, only on this phone") },
+            headlineContent = { Text(stringResource(R.string.places_notifications)) },
+            supportingContent = { Text(stringResource(R.string.places_notifications_summary)) },
             trailingContent = { Switch(checked = !isMuted, onCheckedChange = null) },
         )
         HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        val hereNow = stringResource(R.string.places_here_now)
         Text(
             buildAnnotatedString {
-                append("Here now")
+                append(hereNow)
                 withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
                     append(" · ${inside.size}")
                 }
@@ -364,7 +382,7 @@ private fun Details(
         )
         if (inside.isEmpty()) {
             Text(
-                "No one is here now",
+                stringResource(R.string.places_nobody_here),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -372,13 +390,14 @@ private fun Details(
         }
         for (member in inside) {
             val isMe = member.id == state.myMemberId
+            val you = stringResource(R.string.places_you)
             val freshness = memberFreshness(member, now)
             MemberRow(
                 name = member.name,
-                nameSuffix = if (isMe) "You" else null,
+                nameSuffix = if (isMe) you else null,
                 memberId = member.id,
                 // the place is this page's own, so the status leaves it out
-                supporting = memberStatus(member, emptyList(), now),
+                supporting = memberStatus(member, emptyList(), now).asString(),
                 isMe = isMe,
                 activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
                 paused = freshness == LastSeenFreshness.Stale,
@@ -399,7 +418,7 @@ private fun Details(
         ) {
             Icon(Icons.Default.Delete, contentDescription = null, Modifier.size(18.dp))
             Spacer(Modifier.size(8.dp))
-            Text("Delete place")
+            Text(stringResource(R.string.places_delete))
         }
     }
 }
@@ -412,16 +431,18 @@ private fun DeleteDialog(
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
-        title = { Text("Delete $placeName?") },
-        text = { Text("The place disappears for everyone in $groupName.") },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        title = { Text(stringResource(R.string.places_delete_title, placeName)) },
+        text = { Text(stringResource(R.string.places_delete_body, groupName)) },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
                 colors =
                     ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) {
-                Text("Delete")
+                Text(stringResource(R.string.common_delete))
             }
         },
         onDismissRequest = onDismiss,

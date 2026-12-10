@@ -1,6 +1,9 @@
 package com.peppeosmio.lockate.ui.screens.places
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
+import com.peppeosmio.lockate.utils.UiText
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -36,9 +39,24 @@ class PlaceEditorRadiusTest {
 
     @Test
     fun `radii read in meters, then in kilometers`() {
-        assertEquals("250 m", formatRadius(250.0))
-        assertEquals("1 km", formatRadius(1000.0))
-        assertEquals("1.5 km", formatRadius(1500.0))
+        assertEquals(UiText.Res(R.string.places_radius_m, 250), formatRadius(250.0))
+        assertEquals(UiText.Res(R.string.places_radius_km, "1"), formatRadius(1000.0))
+        assertEquals(
+            UiText.Res(R.string.places_radius_km, "1.5"),
+            formatRadius(1500.0, Locale.ENGLISH),
+        )
+    }
+
+    @Test
+    fun `kilometers follow the language's decimal separator`() {
+        assertEquals(
+            UiText.Res(R.string.places_radius_km, "1,5"),
+            formatRadius(1500.0, Locale.ITALIAN),
+        )
+        assertEquals(
+            UiText.Res(R.string.places_radius_km, "2"),
+            formatRadius(2000.0, Locale.ITALIAN),
+        )
     }
 
     @Test

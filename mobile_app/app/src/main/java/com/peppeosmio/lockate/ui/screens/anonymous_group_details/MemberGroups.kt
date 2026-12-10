@@ -1,6 +1,8 @@
 package com.peppeosmio.lockate.ui.screens.anonymous_group_details
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
+import com.peppeosmio.lockate.utils.UiText
 
 /**
  * Closer than this, members are at the same spot: zooming in wouldn't pull them apart, so tapping
@@ -15,10 +17,15 @@ fun groupOrder(members: List<MapPoint>, followedId: String?): List<MapPoint> =
     )
 
 /** Under a group's balloon: "Marco and Luca", "Marco and 2 others" */
-fun groupLabel(names: List<String>): String =
+fun groupLabel(names: List<String>): UiText =
     when (names.size) {
-        2 -> "${names[0]} and ${names[1]}"
-        else -> "${names[0]} and ${names.size - 1} others"
+        2 -> UiText.Res(R.string.map_group_label_two, names[0], names[1])
+        else ->
+            UiText.Plural(
+                R.plurals.map_group_label_others,
+                names.size - 1,
+                listOf(names[0], names.size - 1),
+            )
     }
 
 fun isSameSpot(positions: List<Coordinates>): Boolean = positions.all { a ->

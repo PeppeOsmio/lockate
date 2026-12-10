@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.screens.group_settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
 import com.peppeosmio.lockate.service.PermissionsService
@@ -9,6 +10,7 @@ import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupEvent
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
+import com.peppeosmio.lockate.utils.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,7 +58,10 @@ class GroupSettingsViewModel(
                 throw e
             } catch (e: Exception) {
                 _snackbarEvents.trySend(
-                    SnackbarErrorMessage("Can't load the group", ErrorInfo.fromException(e))
+                    SnackbarErrorMessage(
+                        UiText.Res(R.string.groups_settings_load_failed),
+                        ErrorInfo.fromException(e),
+                    )
                 )
             }
         }
@@ -79,28 +84,28 @@ class GroupSettingsViewModel(
 
     fun setSendLocation(sendLocation: Boolean) =
         change(
-            errorText = "Can't change sharing",
+            errorText = UiText.Res(R.string.groups_settings_change_sharing_failed),
             write = { anonymousGroupService.setAGSendLocation(it, sendLocation) },
             apply = { it.copy(sendLocation = sendLocation) },
         )
 
     fun setSendPlaceEvents(send: Boolean) =
         change(
-            errorText = "Can't change the places setting",
+            errorText = UiText.Res(R.string.groups_settings_change_places_failed),
             write = { anonymousGroupService.setAGSendPlaceEvents(it.internalId, send) },
             apply = { it.copy(sendPlaceEvents = send) },
         )
 
     fun setNotificationsMuted(muted: Boolean) =
         change(
-            errorText = "Can't change the notifications",
+            errorText = UiText.Res(R.string.groups_settings_change_notifications_failed),
             write = { anonymousGroupService.setAGNotificationsMuted(it.internalId, muted) },
             apply = { it.copy(notificationsMuted = muted) },
         )
 
     /** Writes the setting, then shows it; a failed write leaves the page as it was */
     private fun change(
-        errorText: String,
+        errorText: UiText,
         write: suspend (AnonymousGroup) -> Unit,
         apply: (AnonymousGroup) -> AnonymousGroup,
     ) {
@@ -127,7 +132,7 @@ class GroupSettingsViewModel(
 
     fun leave() {
         val group = state.value.group ?: return
-        runAndClose("Can't leave the group") {
+        runAndClose(UiText.Res(R.string.groups_settings_leave_failed)) {
             anonymousGroupService.leaveAnonymousGroup(
                 anonymousGroupInternalId = group.internalId,
                 connectionSettingsId = group.connectionId,
@@ -137,7 +142,7 @@ class GroupSettingsViewModel(
 
     fun delete() {
         val group = state.value.group ?: return
-        runAndClose("Can't delete the group") {
+        runAndClose(UiText.Res(R.string.groups_settings_delete_failed)) {
             anonymousGroupService.deleteAnonymousGroup(
                 connectionSettingsId = group.connectionId,
                 anonymousGroupInternalId = group.internalId,
@@ -145,7 +150,7 @@ class GroupSettingsViewModel(
         }
     }
 
-    private fun runAndClose(errorText: String, action: suspend () -> Unit) {
+    private fun runAndClose(errorText: UiText, action: suspend () -> Unit) {
         viewModelScope.launch {
             _state.update {
                 it.copy(isWorking = true, showLeaveDialog = false, showDeleteDialog = false)
