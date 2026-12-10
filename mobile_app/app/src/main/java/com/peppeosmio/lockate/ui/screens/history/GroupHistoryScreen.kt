@@ -60,8 +60,10 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -112,13 +114,16 @@ fun GroupHistoryScreen(
     val state by viewModel.state.collectAsState()
     CompositionLocalProvider(LocalMemberColorSlots provides state.colorSlots) {
         val snackbarHostState = remember { SnackbarHostState() }
+        val context = LocalContext.current
         val timeZone = remember { TimeZone.currentSystemDefault() }
         val density = LocalDensity.current
         var sheetHeight by remember { mutableStateOf(0.dp) }
 
         LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
         LaunchedEffect(Unit) {
-            viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
+            viewModel.snackbarEvents.collect {
+                snackbarHostState.showSnackbar(it.text.resolve(context))
+            }
         }
 
         val mapState =
@@ -148,10 +153,13 @@ fun GroupHistoryScreen(
             }
             Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
                 FloatingTopBar(
-                    title = "${state.groupName}'s history",
+                    title = stringResource(R.string.history_group_title, state.groupName),
                     navigation = {
                         IconButton(onClick = navigateBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.common_back),
+                            )
                         }
                     },
                     modifier = Modifier.padding(horizontal = 12.dp),
@@ -285,8 +293,8 @@ private fun GroupTimeSheet(
         }
         if (state.activeSpan == null) {
             Text(
-                if (state.isToday) "No positions saved today yet"
-                else "No positions saved this day",
+                if (state.isToday) stringResource(R.string.history_empty_today)
+                else stringResource(R.string.history_empty_day),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 32.dp),
@@ -304,12 +312,11 @@ private fun GroupTimeSheet(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f),
             )
+            val speedDescription = stringResource(R.string.history_playback_speed, state.speed)
             OutlinedButton(
                 onClick = onCycleSpeed,
                 modifier =
-                    Modifier.height(32.dp).semantics {
-                        contentDescription = "Playback speed, ×${state.speed}"
-                    },
+                    Modifier.height(32.dp).semantics { contentDescription = speedDescription },
                 contentPadding = PaddingValues(horizontal = 12.dp),
             ) {
                 Text("×${state.speed}", style = MaterialTheme.typography.labelLarge)
@@ -318,10 +325,13 @@ private fun GroupTimeSheet(
                 if (state.isPlaying) {
                     Icon(
                         painterResource(R.drawable.baseline_pause_24),
-                        contentDescription = "Pause",
+                        contentDescription = stringResource(R.string.history_pause),
                     )
                 } else {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = "Play the day")
+                    Icon(
+                        Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(R.string.history_play_day),
+                    )
                 }
             }
         }
@@ -338,6 +348,7 @@ private fun Tracks(state: GroupHistoryState, timeZone: TimeZone, onSelectTime: (
     val start = state.dayStart
     val span = state.dayEnd - start
     if (!span.isPositive()) return
+    val timeOfDay = stringResource(R.string.history_time_of_day)
     val cursor = MaterialTheme.colorScheme.onSurface
     val cursorRing = MaterialTheme.colorScheme.surfaceContainerLow
     val fraction = ((state.selectedTime - start) / span).toFloat().coerceIn(0f, 1f)
@@ -353,7 +364,7 @@ private fun Tracks(state: GroupHistoryState, timeZone: TimeZone, onSelectTime: (
                 Canvas(
                     Modifier.matchParentSize()
                         .semantics {
-                            contentDescription = "Time of day"
+                            contentDescription = timeOfDay
                             stateDescription = clockTime(state.selectedTime, timeZone)
                             progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
                             setProgress { value ->
@@ -417,13 +428,14 @@ private fun MemberTrack(member: MemberDay, time: Instant, start: Instant, span: 
             MemberAvatar(name = member.name, memberId = member.id, size = 24.dp)
             Spacer(Modifier.width(8.dp))
             Text(
-                member.name + if (member.isMe) " (you)" else "",
+                if (member.isMe) stringResource(R.string.history_member_you, member.name)
+                else member.name,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
             )
             Text(
-                " · ${statusAt(member, time)}",
+                " · ${statusAt(member, time).asString()}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -503,48 +515,53 @@ private fun Legend() {
         modifier = Modifier.padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        listOf("Moving", "Still", "Not sharing").forEachIndexed { i, label ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Canvas(Modifier.size(width = 16.dp, height = 8.dp)) {
-                    val rounded =
-                        Path().apply {
-                            addRoundRect(
-                                RoundRect(
-                                    0f,
-                                    0f,
-                                    size.width,
-                                    size.height,
-                                    CornerRadius(size.height / 2),
-                                )
-                            )
-                        }
-                    clipPath(rounded) {
-                        when (i) {
-                            0 -> drawRect(grey)
-                            1 -> drawRect(grey.copy(alpha = 0.22f))
-                            else -> {
-                                drawRect(notSharing)
-                                var x = -size.height
-                                while (x < size.width) {
-                                    drawLine(
-                                        stripe,
-                                        Offset(x, size.height),
-                                        Offset(x + size.height, 0f),
-                                        2.dp.toPx(),
+        listOf(
+                R.string.history_moving,
+                R.string.history_still,
+                R.string.history_not_sharing,
+            )
+            .forEachIndexed { i, label ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Canvas(Modifier.size(width = 16.dp, height = 8.dp)) {
+                        val rounded =
+                            Path().apply {
+                                addRoundRect(
+                                    RoundRect(
+                                        0f,
+                                        0f,
+                                        size.width,
+                                        size.height,
+                                        CornerRadius(size.height / 2),
                                     )
-                                    x += 4.dp.toPx()
+                                )
+                            }
+                        clipPath(rounded) {
+                            when (i) {
+                                0 -> drawRect(grey)
+                                1 -> drawRect(grey.copy(alpha = 0.22f))
+                                else -> {
+                                    drawRect(notSharing)
+                                    var x = -size.height
+                                    while (x < size.width) {
+                                        drawLine(
+                                            stripe,
+                                            Offset(x, size.height),
+                                            Offset(x + size.height, 0f),
+                                            2.dp.toPx(),
+                                        )
+                                        x += 4.dp.toPx()
+                                    }
                                 }
                             }
                         }
                     }
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
-        }
     }
 }

@@ -64,7 +64,7 @@ class PlaceNotifier(private val context: Context) {
                 .setOnlyAlertOnce(true)
                 .setStyle(
                     NotificationCompat.InboxStyle().also { style ->
-                        update.summary.lines.forEach { style.addLine(it) }
+                        update.summary.lines.forEach { style.addLine(it.resolve(context)) }
                     }
                 )
                 .build(),
@@ -80,7 +80,7 @@ class PlaceNotifier(private val context: Context) {
                 AndroidSendLocationService.PLACE_NOTIFICATION_CHANNEL_ID,
             )
             .setContentTitle(notification.title)
-            .setContentText(notification.text)
+            .setContentText(notification.text.resolve(context))
             .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(openIntent)
             .setGroup(notification.groupKey)

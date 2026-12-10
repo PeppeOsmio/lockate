@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,6 +48,7 @@ import com.peppeosmio.lockate.ui.composables.ThemePreviews
 import com.peppeosmio.lockate.ui.screens.map.DEFAULT_DARK_STYLE_URL
 import com.peppeosmio.lockate.ui.screens.map.DEFAULT_LIGHT_STYLE_URL
 import com.peppeosmio.lockate.utils.LockatePermission
+import com.peppeosmio.lockate.utils.UiText
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -96,12 +98,12 @@ private fun SettingsContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Navigate back",
+                            contentDescription = stringResource(R.string.settings_navigate_back),
                         )
                     }
                 },
@@ -110,7 +112,7 @@ private fun SettingsContent(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                SectionTitle("This phone")
+                SectionTitle(stringResource(R.string.settings_section_phone))
                 ListItem(
                     modifier = Modifier.clickable(onClick = onAppearance),
                     colors = transparent,
@@ -120,8 +122,8 @@ private fun SettingsContent(
                             contentDescription = null,
                         )
                     },
-                    headlineContent = { Text("Appearance") },
-                    supportingContent = { Text(appearanceSummary(state.appearance)) },
+                    headlineContent = { Text(stringResource(R.string.settings_appearance)) },
+                    supportingContent = { Text(appearanceSummary(state.appearance).asString()) },
                     trailingContent = {
                         Icon(
                             Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -133,8 +135,8 @@ private fun SettingsContent(
                     modifier = Modifier.clickable(onClick = onPermissions),
                     colors = transparent,
                     leadingContent = { Icon(Icons.Outlined.LocationOn, contentDescription = null) },
-                    headlineContent = { Text("Permissions") },
-                    supportingContent = { Text(permissionsSummary(state.permissions)) },
+                    headlineContent = { Text(stringResource(R.string.settings_permissions)) },
+                    supportingContent = { Text(permissionsSummary(state.permissions).asString()) },
                     trailingContent = {
                         Icon(
                             Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -143,16 +145,16 @@ private fun SettingsContent(
                     },
                 )
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                SectionTitle("Map")
+                SectionTitle(stringResource(R.string.settings_section_map))
                 for (url in SettingsUrl.entries) {
                     ListItem(
                         modifier = Modifier.clickable { onEdit(url) },
                         colors = transparent,
                         leadingContent = { Icon(url.icon(), contentDescription = null) },
-                        headlineContent = { Text(url.title) },
+                        headlineContent = { Text(url.title.asString()) },
                         supportingContent = {
                             Text(
-                                urlSummary(url, state.urls[url]),
+                                urlSummary(url, state.urls[url]).asString(),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -160,13 +162,11 @@ private fun SettingsContent(
                     )
                 }
                 InfoCard(
-                    text =
-                        "Map tiles and searches go straight from this phone to these services. " +
-                            "They can tell which area you look at.",
+                    text = stringResource(R.string.settings_map_info),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )
                 TextButton(onClick = onReset, modifier = Modifier.padding(horizontal = 4.dp)) {
-                    Text("Reset map and search to defaults")
+                    Text(stringResource(R.string.settings_reset_map))
                 }
             }
         }
@@ -182,20 +182,21 @@ private fun UrlDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(draft.url.title) },
+        title = { Text(draft.url.title.asString()) },
         text = {
             Column {
                 Text(
-                    draft.url.explanation,
+                    draft.url.explanation.asString(),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 16.dp),
                 )
                 FormField(
                     value = draft.text,
                     onValueChange = onTextChange,
-                    label = "URL",
-                    supportingText = "Default: ${draft.url.default}",
-                    errorText = if (draft.isError) draft.url.errorText else null,
+                    label = stringResource(R.string.settings_url_label),
+                    supportingText =
+                        stringResource(R.string.settings_url_default, draft.url.default),
+                    errorText = if (draft.isError) draft.url.errorText.asString() else null,
                     enabled = !draft.isChecking,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 )
@@ -203,30 +204,39 @@ private fun UrlDialog(
         },
         confirmButton = {
             TextButton(onClick = onSave, enabled = !draft.isChecking) {
-                Text(if (draft.isChecking) "Checking…" else "Save")
+                Text(
+                    stringResource(
+                        if (draft.isChecking) R.string.settings_url_checking
+                        else R.string.common_save
+                    )
+                )
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        },
     )
 }
 
-private val SettingsUrl.title: String
+private val SettingsUrl.title: UiText
     get() =
-        when (this) {
-            SettingsUrl.LightStyle -> "Light map style"
-            SettingsUrl.DarkStyle -> "Dark map style"
-            SettingsUrl.PlaceSearch -> "Place search"
-        }
+        UiText.Res(
+            when (this) {
+                SettingsUrl.LightStyle -> R.string.settings_url_light_style
+                SettingsUrl.DarkStyle -> R.string.settings_url_dark_style
+                SettingsUrl.PlaceSearch -> R.string.settings_url_place_search
+            }
+        )
 
-private val SettingsUrl.explanation: String
+private val SettingsUrl.explanation: UiText
     get() =
-        when (this) {
-            SettingsUrl.LightStyle,
-            SettingsUrl.DarkStyle -> "Any MapLibre style URL. Leave it empty for the default."
-            SettingsUrl.PlaceSearch ->
-                "A Photon geocoder, used to search places when you add or edit a place. Leave " +
-                    "it empty for the default."
-        }
+        UiText.Res(
+            when (this) {
+                SettingsUrl.LightStyle,
+                SettingsUrl.DarkStyle -> R.string.settings_url_style_explanation
+                SettingsUrl.PlaceSearch -> R.string.settings_url_search_explanation
+            }
+        )
 
 private val SettingsUrl.default: String
     get() =
@@ -236,13 +246,14 @@ private val SettingsUrl.default: String
             SettingsUrl.PlaceSearch -> DEFAULT_GEOCODER_URL
         }
 
-private val SettingsUrl.errorText: String
+private val SettingsUrl.errorText: UiText
     get() =
-        when (this) {
-            SettingsUrl.PlaceSearch ->
-                "This isn't a Photon geocoder. Check the URL and your connection."
-            else -> "This isn't a valid map style. Check the URL and your connection."
-        }
+        UiText.Res(
+            when (this) {
+                SettingsUrl.PlaceSearch -> R.string.settings_url_search_error
+                else -> R.string.settings_url_style_error
+            }
+        )
 
 @Composable
 private fun SettingsUrl.icon(): Painter =

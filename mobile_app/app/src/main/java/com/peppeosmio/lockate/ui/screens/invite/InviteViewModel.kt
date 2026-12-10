@@ -2,11 +2,13 @@ package com.peppeosmio.lockate.ui.screens.invite
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.service.invite.InviteLink
 import com.peppeosmio.lockate.service.invite.LinkInviteService
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
+import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -27,7 +29,7 @@ sealed interface InvitePhase {
     data class Failed(val exception: Throwable) : InvitePhase
 }
 
-data class OpenInvite(val lookupId: String, val madeBy: String, val expiresAt: Instant)
+data class OpenInvite(val lookupId: String, val madeBy: UiText, val expiresAt: Instant)
 
 data class InviteScreenState(
     val groupName: String? = null,
@@ -89,7 +91,9 @@ class InviteViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _snackbarEvents.trySend(SnackbarErrorMessage("Can't revoke the link"))
+                _snackbarEvents.trySend(
+                    SnackbarErrorMessage(UiText.Res(R.string.groups_invite_revoke_failed))
+                )
             }
         }
     }
@@ -115,7 +119,9 @@ class InviteViewModel(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            _snackbarEvents.trySend(SnackbarErrorMessage("Can't load the open invites"))
+            _snackbarEvents.trySend(
+                SnackbarErrorMessage(UiText.Res(R.string.groups_invite_load_failed))
+            )
         }
     }
 }

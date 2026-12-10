@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
@@ -42,7 +44,7 @@ fun ServerDrawer(
     ModalDrawerSheet {
         Text(
             modifier = Modifier.padding(start = 28.dp, end = 16.dp, top = 24.dp, bottom = 12.dp),
-            text = "Server",
+            text = stringResource(R.string.map_drawer_server),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -60,7 +62,12 @@ fun ServerDrawer(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = if (groups == 1) "1 group" else "$groups groups",
+                                text =
+                                    pluralStringResource(
+                                        R.plurals.map_drawer_groups,
+                                        groups,
+                                        groups,
+                                    ),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -73,7 +80,14 @@ fun ServerDrawer(
                     },
                     badge = {
                         IconButton(onClick = { onEditServer(connection.id!!) }) {
-                            Icon(Icons.Default.Edit, contentDescription = "Edit ${connection.name}")
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription =
+                                    stringResource(
+                                        R.string.map_drawer_edit_server,
+                                        connection.name,
+                                    ),
+                            )
                         }
                     },
                     selected = connection.id == selectedConnectionId,
@@ -82,7 +96,7 @@ fun ServerDrawer(
             }
             item {
                 NavigationDrawerItem(
-                    label = { Text("Add server") },
+                    label = { Text(stringResource(R.string.map_drawer_add_server)) },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     selected = false,
                     onClick = onAddServer,
@@ -91,8 +105,7 @@ fun ServerDrawer(
             item {
                 Text(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    text =
-                        "Each server has its own groups. Switching shows only that server's groups.",
+                    text = stringResource(R.string.map_drawer_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -101,7 +114,7 @@ fun ServerDrawer(
         HorizontalDivider(modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
         NavigationDrawerItem(
             modifier = Modifier.padding(horizontal = 12.dp),
-            label = { Text("Settings") },
+            label = { Text(stringResource(R.string.map_settings)) },
             icon = { Icon(Icons.Default.Settings, contentDescription = null) },
             selected = false,
             onClick = onSettings,

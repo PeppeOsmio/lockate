@@ -48,7 +48,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,10 +85,13 @@ fun PlacesScreen(
         LocalMemberColorSlots provides rememberMemberColorSlots(state.members)
     ) {
         val snackbarHostState = remember { SnackbarHostState() }
+        val context = LocalContext.current
 
         LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
         LaunchedEffect(Unit) {
-            viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
+            viewModel.snackbarEvents.collect {
+                snackbarHostState.showSnackbar(it.text.resolve(context))
+            }
         }
 
         Scaffold(
@@ -93,15 +99,18 @@ fun PlacesScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            if (state.groupName.isEmpty()) "Places"
-                            else "${state.groupName}'s places",
+                            if (state.groupName.isEmpty()) stringResource(R.string.places_title)
+                            else stringResource(R.string.places_group_title, state.groupName),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
                     navigationIcon = {
                         IconButton(onClick = navigateBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.common_back),
+                            )
                         }
                     },
                     actions = {
@@ -117,7 +126,7 @@ fun PlacesScreen(
                 ExtendedFloatingActionButton(
                     onClick = navigateToNewPlace,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text("Add place") },
+                    text = { Text(stringResource(R.string.places_add)) },
                 )
             },
             snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -139,8 +148,7 @@ fun PlacesScreen(
                 if (state.places.isEmpty()) {
                     item {
                         Text(
-                            "No places yet. Add the places that matter, like home or school, to " +
-                                "know when someone arrives or leaves.",
+                            stringResource(R.string.places_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(16.dp),
@@ -152,8 +160,11 @@ fun PlacesScreen(
                     SearchField(
                         query = state.query,
                         placeholder =
-                            if (state.places.size == 1) "Search 1 place"
-                            else "Search ${state.places.size} places",
+                            pluralStringResource(
+                                R.plurals.places_search,
+                                state.places.size,
+                                state.places.size,
+                            ),
                         onQueryChange = viewModel::setQuery,
                     )
                 }
@@ -172,7 +183,7 @@ fun PlacesScreen(
                 if (state.shownPlaces.isEmpty()) {
                     item {
                         Text(
-                            "No place is called “${state.query.trim()}”",
+                            stringResource(R.string.places_no_match, state.query.trim()),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(16.dp),
@@ -189,12 +200,15 @@ private fun PlacesMenu(enabled: Boolean, onNotifyAll: () -> Unit, onMuteAll: () 
     var isOpen by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { isOpen = true }, enabled = enabled) {
-            Icon(Icons.Default.MoreVert, contentDescription = "Places menu")
+            Icon(
+                Icons.Default.MoreVert,
+                contentDescription = stringResource(R.string.places_menu),
+            )
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             DropdownMenuItem(
                 leadingIcon = { Icon(Icons.Default.Notifications, contentDescription = null) },
-                text = { Text("Notify for all places") },
+                text = { Text(stringResource(R.string.places_notify_all)) },
                 onClick = {
                     isOpen = false
                     onNotifyAll()
@@ -207,7 +221,7 @@ private fun PlacesMenu(enabled: Boolean, onNotifyAll: () -> Unit, onMuteAll: () 
                         contentDescription = null,
                     )
                 },
-                text = { Text("Mute all places") },
+                text = { Text(stringResource(R.string.places_mute_all)) },
                 onClick = {
                     isOpen = false
                     onMuteAll()
@@ -231,7 +245,10 @@ private fun SearchField(query: String, placeholder: String, onQueryChange: (Stri
             if (query.isNotEmpty()) {
                 {
                     IconButton(onClick = { onQueryChange("") }) {
-                        Icon(Icons.Default.Close, contentDescription = "Clear search")
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = stringResource(R.string.places_clear_search),
+                        )
                     }
                 }
             } else null,
@@ -258,7 +275,7 @@ private fun BellHint() {
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            "Tap the bell to be notified when someone arrives or leaves. Only on this phone.",
+            stringResource(R.string.places_bell_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -310,19 +327,21 @@ private fun PlaceListRow(
     onClick: () -> Unit,
     onMutedChange: (Boolean) -> Unit,
 ) {
+    val notificationsAbout = stringResource(R.string.places_notifications_about, place.name)
     PlaceRow(
         name = place.name,
-        supporting = formatRadius(place.radiusMeters),
+        supporting = formatRadius(place.radiusMeters).asString(),
         onClick = onClick,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (inside.isNotEmpty()) {
+                    val whoIsInside = whoIsHere(inside, myMemberId).asString()
                     PlaceDots(
                         dots = placeDots(inside, myMemberId),
                         myMemberId = myMemberId,
                         modifier =
                             Modifier.padding(end = 4.dp).clearAndSetSemantics {
-                                contentDescription = whoIsHere(inside, myMemberId)
+                                contentDescription = whoIsInside
                             },
                     )
                 }
@@ -330,12 +349,12 @@ private fun PlaceListRow(
                     if (isMuted) {
                         Icon(
                             painterResource(R.drawable.outline_notifications_off_24),
-                            contentDescription = "Notifications about ${place.name}",
+                            contentDescription = notificationsAbout,
                         )
                     } else {
                         Icon(
                             Icons.Default.Notifications,
-                            contentDescription = "Notifications about ${place.name}",
+                            contentDescription = notificationsAbout,
                         )
                     }
                 }

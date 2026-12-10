@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.screens.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.domain.history.DayTimeline
 import com.peppeosmio.lockate.domain.history.TrackSegment
@@ -15,6 +16,7 @@ import com.peppeosmio.lockate.ui.screens.map.youFirst
 import com.peppeosmio.lockate.ui.theme.memberColorSlots
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
+import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
@@ -126,7 +128,10 @@ class GroupHistoryViewModel(
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false) }
                 _snackbarEvents.send(
-                    SnackbarErrorMessage("Can't load the history", ErrorInfo.fromException(e))
+                    SnackbarErrorMessage(
+                        UiText.Res(R.string.history_load_error),
+                        ErrorInfo.fromException(e),
+                    )
                 )
             }
         }
@@ -189,7 +194,10 @@ class GroupHistoryViewModel(
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false, members = emptyList()) }
                 _snackbarEvents.send(
-                    SnackbarErrorMessage("Can't load the history", ErrorInfo.fromException(e))
+                    SnackbarErrorMessage(
+                        UiText.Res(R.string.history_load_error),
+                        ErrorInfo.fromException(e),
+                    )
                 )
             }
         }

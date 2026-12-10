@@ -19,14 +19,14 @@ class HealthNotifier(private val context: Context) {
             ApiCompatibility.ServerTooOld ->
                 show(
                     incompatibleTag(connectionId),
-                    "$serverName needs an update",
-                    "It runs an older version of Lockate, so your groups on it aren't updated.",
+                    context.getString(R.string.system_health_server_too_old_title, serverName),
+                    context.getString(R.string.system_health_server_too_old_text),
                 )
             ApiCompatibility.AppTooOld ->
                 show(
                     incompatibleTag(connectionId),
-                    "Update Lockate to use $serverName",
-                    "It runs a newer version of Lockate, so your groups on it aren't updated.",
+                    context.getString(R.string.system_health_app_too_old_title, serverName),
+                    context.getString(R.string.system_health_app_too_old_text),
                 )
             ApiCompatibility.Compatible -> Unit
         }

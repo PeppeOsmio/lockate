@@ -1,9 +1,11 @@
 package com.peppeosmio.lockate.service.geofence
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.domain.anonymous_group.PlaceTransition
 import com.peppeosmio.lockate.domain.anonymous_group.TransitionKind
+import com.peppeosmio.lockate.utils.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -27,7 +29,13 @@ class PlaceEventTextTest {
                 mutedTargets = emptySet(),
             )
 
-        assertEquals(listOf("Mario arrived at Home", "Mario left School"), texts)
+        assertEquals(
+            listOf(
+                UiText.Res(R.string.system_place_arrived, "Mario", "Home"),
+                UiText.Res(R.string.system_place_left, "Mario", "School"),
+            ),
+            texts,
+        )
     }
 
     @Test
@@ -44,7 +52,7 @@ class PlaceEventTextTest {
                 mutedTargets = setOf("home"),
             )
 
-        assertEquals(listOf("Mario arrived at School"), texts)
+        assertEquals(listOf(UiText.Res(R.string.system_place_arrived, "Mario", "School")), texts)
     }
 
     @Test
@@ -58,7 +66,7 @@ class PlaceEventTextTest {
                 mutedTargets = setOf("m1"),
             )
 
-        assertEquals(emptyList<String>(), texts)
+        assertEquals(emptyList<UiText>(), texts)
     }
 
     @Test
@@ -72,6 +80,6 @@ class PlaceEventTextTest {
                 emptySet(),
             )
 
-        assertEquals(emptyList<String>(), texts)
+        assertEquals(emptyList<UiText>(), texts)
     }
 }

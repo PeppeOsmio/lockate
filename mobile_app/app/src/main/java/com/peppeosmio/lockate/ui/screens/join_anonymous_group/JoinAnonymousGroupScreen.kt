@@ -44,12 +44,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
@@ -84,7 +84,10 @@ fun JoinAnonymousGroupScreen(
             if (message.errorInfo != null) {
                 viewModel.showErrorDialog(message)
             } else {
-                snackbarHostState.showSnackbar(message = message.text, withDismissAction = true)
+                snackbarHostState.showSnackbar(
+                    message = message.text.resolve(context),
+                    withDismissAction = true,
+                )
             }
         }
     }
@@ -153,10 +156,13 @@ private fun PasteOrScan(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Join a group") },
+                title = { Text(stringResource(R.string.groups_join_title)) },
                 navigationIcon = {
                     IconButton(onClick = navigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back),
+                        )
                     }
                 },
             )
@@ -172,9 +178,7 @@ private fun PasteOrScan(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                "Ask someone in the group for an invite link and tap it. If it doesn't open " +
-                    "Lockate, copy their message and paste it here. If you're together, scan " +
-                    "the QR code on their phone.",
+                stringResource(R.string.groups_join_intro),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -184,7 +188,7 @@ private fun PasteOrScan(
                 if (busy) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.size(8.dp))
-                    Text("Reading the invite…")
+                    Text(stringResource(R.string.groups_join_reading))
                 } else {
                     Icon(
                         painterResource(R.drawable.outline_content_copy_24),
@@ -192,7 +196,7 @@ private fun PasteOrScan(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.size(8.dp))
-                    Text("Paste link")
+                    Text(stringResource(R.string.groups_join_paste))
                 }
             }
             OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = onScan, enabled = !busy) {
@@ -202,7 +206,7 @@ private fun PasteOrScan(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.size(8.dp))
-                Text("Scan QR code")
+                Text(stringResource(R.string.groups_join_scan))
             }
             ExampleCard()
         }
@@ -218,10 +222,12 @@ private fun LinkGoneCard() {
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("This link doesn't work anymore", style = MaterialTheme.typography.titleSmall)
             Text(
-                "Links last an hour and work once: this one has expired, was already used, or " +
-                    "was revoked. Ask for a new link.",
+                stringResource(R.string.groups_join_gone_title),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                stringResource(R.string.groups_join_gone_body),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -237,7 +243,7 @@ private fun ExampleCard() {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "What an invite looks like",
+                stringResource(R.string.groups_join_example_title),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -247,7 +253,10 @@ private fun ExampleCard() {
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ) {
                 Text(
-                    "Join my group on Lockate: https://join.lockate.org/#server=lockate.example.org&s=Kq3vT0…",
+                    stringResource(
+                        R.string.groups_invite_message,
+                        "https://join.lockate.org/#server=lockate.example.org&s=Kq3vT0…",
+                    ),
                     modifier = Modifier.padding(12.dp),
                     style =
                         MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
@@ -280,18 +289,28 @@ private fun Confirm(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             MemberAvatar(name = preview.groupName, memberId = preview.groupId, size = 72.dp)
+            val title = stringResource(R.string.groups_join_confirm_title, preview.groupName)
             Text(
                 buildAnnotatedString {
-                    append("Join ")
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(preview.groupName) }
-                    append("?")
+                    append(title)
+                    val nameStart = title.indexOf(preview.groupName)
+                    if (nameStart >= 0) {
+                        addStyle(
+                            SpanStyle(fontWeight = FontWeight.Bold),
+                            nameStart,
+                            nameStart + preview.groupName.length,
+                        )
+                    }
                 },
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
             )
             Text(
-                "${preview.inviterName} invited you · on " +
-                    (ServerUrl.host(preview.server) ?: preview.server),
+                stringResource(
+                    R.string.groups_join_invited_by,
+                    preview.inviterName,
+                    ServerUrl.host(preview.server) ?: preview.server,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -299,20 +318,20 @@ private fun Confirm(
             FormField(
                 value = state.memberNameText,
                 onValueChange = viewModel::setUserNameText,
-                label = "Your name in this group",
-                supportingText = "The others see this name. Only the group can read it.",
-                errorText = state.memberNameError,
+                label = stringResource(R.string.groups_your_name),
+                supportingText = stringResource(R.string.groups_join_name_hint),
+                errorText = state.memberNameError?.asString(),
             )
             InfoCard(
                 icon = Icons.Outlined.LocationOn,
-                text =
-                    "Once you join, the members of ${preview.groupName} see where you are " +
-                        "whenever you share your location with them.",
+                text = stringResource(R.string.groups_join_info, preview.groupName),
             )
             Button(modifier = Modifier.fillMaxWidth(), onClick = viewModel::join) {
-                Text("Join ${preview.groupName}")
+                Text(stringResource(R.string.groups_join_button, preview.groupName))
             }
-            TextButton(onClick = navigateBack) { Text("Not now") }
+            TextButton(onClick = navigateBack) {
+                Text(stringResource(R.string.groups_join_not_now))
+            }
         }
     }
 }
@@ -323,7 +342,10 @@ private fun Joining(groupName: String, onCancel: () -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             IconButton(modifier = Modifier.padding(4.dp), onClick = onCancel) {
-                Icon(Icons.Default.Close, contentDescription = "Cancel joining")
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = stringResource(R.string.groups_join_cancel_description),
+                )
             }
             Column(
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp),
@@ -333,13 +355,13 @@ private fun Joining(groupName: String, onCancel: () -> Unit) {
                 CircularProgressIndicator(modifier = Modifier.size(56.dp), strokeWidth = 5.dp)
                 Spacer(Modifier.size(32.dp))
                 Text(
-                    "Joining $groupName",
+                    stringResource(R.string.groups_join_joining, groupName),
                     style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center,
                 )
             }
             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                TextButton(onClick = onCancel) { Text("Cancel") }
+                TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
             }
         }
     }

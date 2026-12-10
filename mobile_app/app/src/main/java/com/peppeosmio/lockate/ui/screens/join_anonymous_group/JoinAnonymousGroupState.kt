@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.screens.join_anonymous_group
 
 import com.peppeosmio.lockate.service.invite.LinkInvitePreview
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
+import com.peppeosmio.lockate.utils.UiText
 
 enum class JoinStage {
     /** Paste link and Scan QR code */
@@ -19,6 +20,6 @@ data class JoinAnonymousGroupState(
     val linkGone: Boolean = false,
     val preview: LinkInvitePreview? = null,
     val memberNameText: String = "",
-    val memberNameError: String? = null,
+    val memberNameError: UiText? = null,
     val dialogError: SnackbarErrorMessage? = null,
 )

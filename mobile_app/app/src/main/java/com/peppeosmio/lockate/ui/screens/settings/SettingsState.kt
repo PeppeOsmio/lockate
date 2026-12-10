@@ -1,8 +1,12 @@
 package com.peppeosmio.lockate.ui.screens.settings
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Accent
 import com.peppeosmio.lockate.domain.Appearance
+import com.peppeosmio.lockate.ui.screens.appearance.label
+import com.peppeosmio.lockate.ui.screens.appearance.summaryLabel
 import com.peppeosmio.lockate.utils.LockatePermission
+import com.peppeosmio.lockate.utils.UiText
 
 /** A URL the user can point at another service */
 enum class SettingsUrl {
@@ -28,36 +32,48 @@ data class SettingsState(
 )
 
 /** A saved URL as the row shows it: the default's name, or the address without its scheme */
-fun urlSummary(url: SettingsUrl, saved: String?): String =
-    saved?.substringAfter("://")?.trimEnd('/')
-        ?: when (url) {
-            SettingsUrl.LightStyle -> "OpenFreeMap Liberty · default"
-            SettingsUrl.DarkStyle -> "OpenFreeMap Dark · default"
-            SettingsUrl.PlaceSearch -> "Photon by Komoot · default"
-        }
+fun urlSummary(url: SettingsUrl, saved: String?): UiText =
+    saved?.let { UiText.Raw(it.substringAfter("://").trimEnd('/')) }
+        ?: UiText.Res(
+            when (url) {
+                SettingsUrl.LightStyle -> R.string.settings_url_light_style_default
+                SettingsUrl.DarkStyle -> R.string.settings_url_dark_style_default
+                SettingsUrl.PlaceSearch -> R.string.settings_url_place_search_default
+            }
+        )
 
 /** The Permissions row: "Location all the time · notifications on" */
-fun permissionsSummary(granted: Map<LockatePermission, Boolean>): String {
+fun permissionsSummary(granted: Map<LockatePermission, Boolean>): UiText {
     val location =
-        when {
-            granted[LockatePermission.LocationAllTheTime] == true -> "Location all the time"
-            granted[LockatePermission.PreciseLocation] == true -> "Location only while open"
-            else -> "No location"
-        }
+        UiText.Res(
+            when {
+                granted[LockatePermission.LocationAllTheTime] == true ->
+                    R.string.settings_permission_always
+                granted[LockatePermission.PreciseLocation] == true ->
+                    R.string.settings_permission_while_open
+                else -> R.string.settings_permission_none
+            }
+        )
     val notifications =
         granted[LockatePermission.Notifications]?.let {
-            if (it) "notifications on" else "notifications off"
+            UiText.Res(
+                if (it) R.string.settings_permission_notifications_on
+                else R.string.settings_permission_notifications_off
+            )
         }
-    return listOfNotNull(location, notifications).joinToString(" · ")
+    return joinSummary(location, notifications)
 }
 
 /** The Appearance row: "System theme · Orange" */
-fun appearanceSummary(appearance: Appearance): String {
+fun appearanceSummary(appearance: Appearance): UiText {
     val accent =
         when (val accent = appearance.accent) {
-            is Accent.Preset -> accent.preset.name
-            Accent.System -> "system colours"
-            is Accent.Custom -> "custom colour"
+            is Accent.Preset -> accent.preset.label()
+            Accent.System -> UiText.Res(R.string.settings_accent_system_summary)
+            is Accent.Custom -> UiText.Res(R.string.settings_accent_custom_summary)
         }
-    return "${appearance.themeMode.name} theme · $accent"
+    return joinSummary(appearance.themeMode.summaryLabel(), accent)
 }
+
+private fun joinSummary(first: UiText, second: UiText?): UiText =
+    second?.let { UiText.Res(R.string.settings_summary_join, first, it) } ?: first

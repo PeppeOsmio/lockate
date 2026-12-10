@@ -44,12 +44,12 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.peppeosmio.lockate.R
@@ -117,7 +117,10 @@ private fun PermissionsContent(
     Scaffold { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             IconButton(onClick = onClose, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-                Icon(Icons.Filled.Close, contentDescription = "Close")
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.common_close),
+                )
             }
             Column(
                 modifier =
@@ -127,13 +130,12 @@ private fun PermissionsContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "Permissions",
+                    stringResource(R.string.settings_permissions),
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.padding(start = 8.dp, top = 8.dp),
                 )
                 Text(
-                    "Lockate needs these to share your location. It uses them only while sharing " +
-                        "is on in a group.",
+                    stringResource(R.string.settings_permissions_intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
@@ -157,14 +159,13 @@ private fun PermissionsContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        "Sharing starts as soon as both location permissions are on. The others " +
-                            "are up to you.",
+                        stringResource(R.string.settings_permissions_waits),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
                     TextButton(onClick = onClose, modifier = Modifier.padding(top = 8.dp)) {
-                        Text("Not now")
+                        Text(stringResource(R.string.settings_permissions_not_now))
                     }
                 }
             }
@@ -203,9 +204,9 @@ private fun PermissionCard(
                 }
                 Spacer(Modifier.size(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(permission.title, style = MaterialTheme.typography.titleMedium)
+                    Text(permission.title(), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        permission.description,
+                        permission.description(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = scheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp),
@@ -224,7 +225,7 @@ private fun PermissionCard(
                         )
                         Spacer(Modifier.size(4.dp))
                         Text(
-                            "On",
+                            stringResource(R.string.settings_permissions_on),
                             style = MaterialTheme.typography.labelLarge,
                             color = scheme.primary,
                         )
@@ -234,8 +235,11 @@ private fun PermissionCard(
             if (!granted && canRequest) {
                 // the system shows location all the time only in its settings
                 val label =
-                    if (asked || permission == LockatePermission.LocationAllTheTime) "Open settings"
-                    else "Allow"
+                    stringResource(
+                        if (asked || permission == LockatePermission.LocationAllTheTime)
+                            R.string.settings_permissions_open_settings
+                        else R.string.settings_permissions_allow
+                    )
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                     horizontalArrangement = Arrangement.End,
@@ -251,35 +255,38 @@ private fun PermissionCard(
     }
 }
 
-private val LockatePermission.title: String
-    get() =
+@Composable
+private fun LockatePermission.title(): String =
+    stringResource(
         when (this) {
-            LockatePermission.PreciseLocation -> "Precise location"
-            LockatePermission.LocationAllTheTime -> "Location all the time"
-            LockatePermission.Notifications -> "Notifications"
-            LockatePermission.PhysicalActivity -> "Physical activity"
+            LockatePermission.PreciseLocation -> R.string.settings_permission_precise
+            LockatePermission.LocationAllTheTime -> R.string.settings_permission_always
+            LockatePermission.Notifications -> R.string.settings_permission_notifications
+            LockatePermission.PhysicalActivity -> R.string.settings_permission_activity
         }
+    )
 
-private val LockatePermission.description: AnnotatedString
-    get() =
-        when (this) {
-            LockatePermission.PreciseLocation ->
-                AnnotatedString("So the group sees where you are, not just the area")
-            LockatePermission.LocationAllTheTime ->
-                buildAnnotatedString {
-                    append("Keeps sharing with the screen off. In Android settings, pick ")
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                        append("Allow all the time")
-                    }
-                    append(".")
+@Composable
+private fun LockatePermission.description(): AnnotatedString =
+    when (this) {
+        LockatePermission.PreciseLocation ->
+            AnnotatedString(stringResource(R.string.settings_permission_precise_description))
+        LockatePermission.LocationAllTheTime -> {
+            val option = stringResource(R.string.settings_permission_always_option)
+            val text = stringResource(R.string.settings_permission_always_description, option)
+            buildAnnotatedString {
+                append(text)
+                val start = text.indexOf(option)
+                if (start >= 0) {
+                    addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, start + option.length)
                 }
-            LockatePermission.Notifications ->
-                AnnotatedString("A quiet notice while you share, and arrivals at places you follow")
-            LockatePermission.PhysicalActivity ->
-                AnnotatedString(
-                    "Turns the GPS off while you're still, and shows if you walk, cycle or drive"
-                )
+            }
         }
+        LockatePermission.Notifications ->
+            AnnotatedString(stringResource(R.string.settings_permission_notifications_description))
+        LockatePermission.PhysicalActivity ->
+            AnnotatedString(stringResource(R.string.settings_permission_activity_description))
+    }
 
 @Composable
 private fun LockatePermission.icon(): Painter =

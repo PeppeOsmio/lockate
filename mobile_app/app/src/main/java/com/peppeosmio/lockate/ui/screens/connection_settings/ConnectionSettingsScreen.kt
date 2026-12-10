@@ -48,15 +48,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.ui.composables.ErrorDialog
 import com.peppeosmio.lockate.ui.composables.FormField
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
 import com.peppeosmio.lockate.ui.routes.ServerScreenMode
 import com.peppeosmio.lockate.ui.screens.join_anonymous_group.NewServerInvite
+import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -78,6 +82,7 @@ fun ConnectionSettingsScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(mode, connectionId) { viewModel.load(mode, connectionId, invite) }
@@ -87,7 +92,8 @@ fun ConnectionSettingsScreen(
     LaunchedEffect(true) {
         viewModel.navigateHomeEvents.collect { notice ->
             if (notice != null) {
-                coroutineScope.launch { snackbarHostState.showSnackbar(notice) }
+                val text = notice.resolve(context)
+                coroutineScope.launch { snackbarHostState.showSnackbar(text) }
                 delay(NOTICE_BEFORE_NAVIGATING)
             }
             navigateToHome()
@@ -99,7 +105,10 @@ fun ConnectionSettingsScreen(
             if (message.errorInfo != null) {
                 viewModel.showErrorDialog(message)
             } else {
-                snackbarHostState.showSnackbar(message = message.text, withDismissAction = true)
+                snackbarHostState.showSnackbar(
+                    message = message.text.resolve(context),
+                    withDismissAction = true,
+                )
             }
         }
     }
@@ -152,7 +161,7 @@ fun ConnectionSettingsScreen(
                 if (mode == ServerScreenMode.FirstLaunch) FirstLaunchIntro()
                 if (state.inviteLink != null) {
                     Text(
-                        "This invite is on a server you don't have yet. Add it to join.",
+                        stringResource(R.string.settings_server_invite_notice),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -174,16 +183,24 @@ private fun ServerTopBar(
 ) {
     TopAppBar(
         title = {
-            Text(if (state.mode == ServerScreenMode.Edit) state.savedName else "Add server")
+            Text(
+                if (state.mode == ServerScreenMode.Edit) state.savedName
+                else stringResource(R.string.settings_server_add_title)
+            )
         },
         navigationIcon = {
             IconButton(onClick = navigateBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.common_back),
+                )
             }
         },
         actions = {
             if (state.mode == ServerScreenMode.Edit) {
-                TextButton(onClick = onSave, enabled = !state.isWorking) { Text("Save") }
+                TextButton(onClick = onSave, enabled = !state.isWorking) {
+                    Text(stringResource(R.string.common_save))
+                }
             }
         },
     )
@@ -206,9 +223,12 @@ private fun FirstLaunchIntro() {
         )
     }
     Spacer(Modifier.size(16.dp))
-    Text("Connect to a server", style = MaterialTheme.typography.headlineMedium)
     Text(
-        "This is the server you use to share your location with others.",
+        stringResource(R.string.settings_server_intro_title),
+        style = MaterialTheme.typography.headlineMedium,
+    )
+    Text(
+        stringResource(R.string.settings_server_intro),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -222,10 +242,10 @@ private fun Fields(state: ConnectionSettingsState, viewModel: ConnectionSettings
             FormField(
                 value = state.url,
                 onValueChange = viewModel::onUrlChanged,
-                label = "Server address",
+                label = stringResource(R.string.settings_server_address),
                 supportingText =
                     if (state.mode == ServerScreenMode.FirstLaunch) {
-                        "From whoever runs the server, or your own"
+                        stringResource(R.string.settings_server_address_hint)
                     } else null,
                 enabled = !state.isWorking,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -236,8 +256,8 @@ private fun Fields(state: ConnectionSettingsState, viewModel: ConnectionSettings
             FormField(
                 value = state.name,
                 onValueChange = viewModel::onNameChanged,
-                label = "Name",
-                supportingText = "Any name you like",
+                label = stringResource(R.string.settings_server_name),
+                supportingText = stringResource(R.string.settings_server_name_hint),
                 enabled = !state.isWorking,
             )
         }
@@ -255,8 +275,12 @@ private fun Fields(state: ConnectionSettingsState, viewModel: ConnectionSettings
     FormField(
         value = state.apiKey,
         onValueChange = viewModel::onApiKeyChanged,
-        label = if (state.mode == ServerScreenMode.Edit) "API key" else "API key (optional)",
-        supportingText = "Only if the server asks for one",
+        label =
+            stringResource(
+                if (state.mode == ServerScreenMode.Edit) R.string.settings_server_api_key
+                else R.string.settings_server_api_key_optional
+            ),
+        supportingText = stringResource(R.string.settings_server_api_key_hint),
         password = true,
         enabled = !state.isWorking,
     )
@@ -266,7 +290,7 @@ private fun Fields(state: ConnectionSettingsState, viewModel: ConnectionSettings
 private fun EditExtras(state: ConnectionSettingsState) {
     if (state.groups.isNotEmpty()) {
         Text(
-            "Groups on this server",
+            stringResource(R.string.settings_server_groups),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(top = 16.dp),
@@ -277,14 +301,19 @@ private fun EditExtras(state: ConnectionSettingsState) {
                 leadingContent = { MemberAvatar(name = group.name, memberId = group.id) },
                 headlineContent = { Text(group.name) },
                 supportingContent = {
-                    Text(if (group.sendLocation) "Sharing" else "Not sharing")
+                    Text(
+                        stringResource(
+                            if (group.sendLocation) R.string.settings_server_group_sharing
+                            else R.string.settings_server_group_not_sharing
+                        )
+                    )
                 },
             )
         }
     }
     state.versionLabel?.let {
         Text(
-            it,
+            it.asString(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
@@ -304,10 +333,11 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
     ) {
         val hint =
             when (state.mode) {
-                ServerScreenMode.FirstLaunch -> "You can add more servers later from the menu"
+                ServerScreenMode.FirstLaunch ->
+                    UiText.Res(R.string.settings_server_first_launch_hint)
                 ServerScreenMode.Add ->
-                    if (state.inviteLink != null) ""
-                    else "It opens with no groups. Create or join one there."
+                    if (state.inviteLink != null) null
+                    else UiText.Res(R.string.settings_server_add_hint)
                 ServerScreenMode.Edit -> removeConsequence(state.groups)
             }
         if (state.mode == ServerScreenMode.Edit) {
@@ -322,10 +352,10 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
             ) {
                 Icon(Icons.Default.Delete, contentDescription = null, Modifier.size(18.dp))
                 Spacer(Modifier.size(8.dp))
-                Text("Remove from this phone")
+                Text(stringResource(R.string.settings_server_remove))
             }
         }
-        if (state.mode != ServerScreenMode.Edit && hint.isNotEmpty()) Hint(hint)
+        if (state.mode != ServerScreenMode.Edit && hint != null) Hint(hint.asString())
         if (state.mode != ServerScreenMode.Edit) {
             Button(
                 modifier = Modifier.fillMaxWidth(),
@@ -333,15 +363,17 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
                 enabled = !state.isWorking,
             ) {
                 Text(
-                    when {
-                        state.isWorking -> "Connecting…"
-                        state.inviteLink != null -> "Connect and join"
-                        else -> "Connect"
-                    }
+                    stringResource(
+                        when {
+                            state.isWorking -> R.string.settings_server_connecting
+                            state.inviteLink != null -> R.string.settings_server_connect_join
+                            else -> R.string.settings_server_connect
+                        }
+                    )
                 )
             }
         }
-        if (state.mode == ServerScreenMode.Edit) Hint(hint)
+        if (state.mode == ServerScreenMode.Edit) hint?.let { Hint(it.asString()) }
     }
 }
 
@@ -356,11 +388,11 @@ private fun Hint(text: String) {
 }
 
 /** What removing the server costs: the groups on it, which the others keep */
-internal fun removeConsequence(groups: List<AnonymousGroup>): String =
+internal fun removeConsequence(groups: List<AnonymousGroup>): UiText =
     when (groups.size) {
-        0 -> "No groups on this phone use it."
-        1 -> "You leave ${groups[0].name}. The others keep the group."
-        else -> "You leave ${groups.size} groups. The others keep them."
+        0 -> UiText.Res(R.string.settings_server_remove_none)
+        1 -> UiText.Res(R.string.settings_server_remove_one, UiText.Raw(groups[0].name))
+        else -> UiText.Plural(R.plurals.settings_server_remove_many, groups.size)
     }
 
 @Composable
@@ -371,26 +403,29 @@ private fun RemoveServerDialog(
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
-        title = { Text("Remove $serverName from this phone?") },
+        title = { Text(stringResource(R.string.settings_server_remove_title, serverName)) },
         text = {
             Text(
                 when (groups.size) {
-                    0 -> "You can add it again later."
+                    0 -> stringResource(R.string.settings_server_remove_dialog_none)
                     else ->
-                        "You leave " +
-                            groups.joinToString { it.name } +
-                            ". Coming back to a group takes a new invite."
+                        stringResource(
+                            R.string.settings_server_remove_dialog_groups,
+                            groups.joinToString { it.name },
+                        )
                 }
             )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
                 colors =
                     ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) {
-                Text("Remove")
+                Text(stringResource(R.string.common_remove))
             }
         },
         onDismissRequest = onDismiss,

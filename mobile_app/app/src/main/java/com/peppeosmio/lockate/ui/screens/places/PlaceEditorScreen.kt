@@ -78,9 +78,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -168,7 +170,10 @@ private fun BoxScope.BackButton(navigateBack: () -> Unit) {
         shadowElevation = 4.dp,
     ) {
         IconButton(onClick = navigateBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Navigate back")
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.places_navigate_back),
+            )
         }
     }
 }
@@ -184,6 +189,7 @@ private fun EditorContent(
     val screenWidthDp = LocalConfiguration.current.screenWidthDp.toDouble()
     val clipboard = LocalClipboard.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     val scaffoldState =
         rememberBottomSheetScaffoldState(
             // open, so the name and Save show from the start; it can go down to the handle
@@ -195,7 +201,9 @@ private fun EditorContent(
             snackbarHostState = snackbarHostState,
         )
     LaunchedEffect(Unit) {
-        viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
+        viewModel.snackbarEvents.collect {
+            snackbarHostState.showSnackbar(it.text.resolve(context))
+        }
     }
 
     val mapState =
@@ -309,12 +317,13 @@ private fun EditorContent(
         showPlaceWhenSheetSettles(recenter = false)
     }
 
+    val coordinatesCopied = stringResource(R.string.places_coordinates_copied)
     fun copyCoordinates(coordinates: Coordinates) {
         coroutineScope.launch {
             clipboard.setClipEntry(
                 ClipEntry(ClipData.newPlainText("coordinates", coordinates.toShareableString()))
             )
-            snackbarHostState.showSnackbar("Coordinates copied to clipboard")
+            snackbarHostState.showSnackbar(coordinatesCopied)
         }
     }
 
@@ -328,7 +337,9 @@ private fun EditorContent(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        if (state.isEditing) state.name.ifBlank { "Edit place" } else "New place",
+                        if (state.isEditing)
+                            state.name.ifBlank { stringResource(R.string.places_edit_title) }
+                        else stringResource(R.string.places_new_title),
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -336,7 +347,7 @@ private fun EditorContent(
                     val center = state.center
                     if (center == null) {
                         Text(
-                            "Tap the map, or search a place or coordinates",
+                            stringResource(R.string.places_tap_map_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -344,7 +355,7 @@ private fun EditorContent(
                         Row(
                             modifier =
                                 Modifier.clip(RoundedCornerShape(8.dp)).clickable(
-                                    onClickLabel = "Copy the coordinates"
+                                    onClickLabel = stringResource(R.string.places_copy_coordinates)
                                 ) {
                                     copyCoordinates(center)
                                 },
@@ -365,9 +376,13 @@ private fun EditorContent(
                         }
                     }
                 }
-                TextButton(onClick = navigateBack) { Text("Cancel") }
+                TextButton(onClick = navigateBack) { Text(stringResource(R.string.common_cancel)) }
                 Button(onClick = viewModel::save, enabled = state.canSave) {
-                    Text(if (state.isSaving) "Saving…" else "Save")
+                    Text(
+                        stringResource(
+                            if (state.isSaving) R.string.places_saving else R.string.common_save
+                        )
+                    )
                 }
             }
             EditorFields(
@@ -418,7 +433,7 @@ private fun EditorContent(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.outline_location_searching_24),
-                        contentDescription = "My location",
+                        contentDescription = stringResource(R.string.places_my_location),
                     )
                 }
             }
@@ -455,7 +470,10 @@ private fun SearchBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = navigateBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Navigate back")
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.places_navigate_back),
+                    )
                 }
                 TextField(
                     modifier = Modifier.weight(1f),
@@ -463,7 +481,7 @@ private fun SearchBar(
                     onValueChange = onQueryChange,
                     placeholder = {
                         Text(
-                            "Search a place or coordinates",
+                            stringResource(R.string.places_search_placeholder),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -493,7 +511,11 @@ private fun SearchBar(
                         CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                     } else if (state.searchQuery.isNotEmpty()) {
                         IconButton(onClick = onClear) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear the search")
+                            Icon(
+                                Icons.Default.Clear,
+                                contentDescription =
+                                    stringResource(R.string.places_clear_the_search),
+                            )
                         }
                     }
                 }
@@ -510,7 +532,7 @@ private fun SearchBar(
                         item {
                             SearchResult(
                                 headline = coordinates.toShareableString(),
-                                supporting = "Coordinates",
+                                supporting = stringResource(R.string.places_coordinates),
                                 onClick = {
                                     focusManager.clearFocus()
                                     onSelectCoordinates()
@@ -531,7 +553,7 @@ private fun SearchBar(
                     if (state.searchFailed) {
                         item {
                             Text(
-                                "Can't search right now",
+                                stringResource(R.string.places_search_failed),
                                 modifier = Modifier.padding(16.dp),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -574,11 +596,11 @@ private fun EditorFields(
         FormField(
             value = state.name,
             onValueChange = viewModel::setName,
-            label = "Name",
+            label = stringResource(R.string.places_field_name),
             supportingText =
                 state.groupName
                     .takeIf { it.isNotEmpty() }
-                    ?.let { "Everyone in $it sees this name" },
+                    ?.let { stringResource(R.string.places_name_visible, it) },
             enabled = !state.isSaving,
         )
         var hadFocus by remember { mutableStateOf(false) }
@@ -592,15 +614,18 @@ private fun EditorFields(
                 },
             value = state.radiusText,
             onValueChange = viewModel::setRadiusText,
-            label = { Text("Radius") },
-            suffix = { Text("m") },
+            label = { Text(stringResource(R.string.places_field_radius)) },
+            suffix = { Text(stringResource(R.string.places_radius_suffix)) },
             isError = !isRadiusValid,
             supportingText =
                 if (!isRadiusValid) {
                     {
                         Text(
-                            "Between ${formatRadius(PlaceEditorViewModel.MIN_RADIUS_METERS)} " +
-                                "and ${formatRadius(PlaceEditorViewModel.MAX_RADIUS_METERS)}"
+                            stringResource(
+                                R.string.places_radius_range,
+                                formatRadius(PlaceEditorViewModel.MIN_RADIUS_METERS).asString(),
+                                formatRadius(PlaceEditorViewModel.MAX_RADIUS_METERS).asString(),
+                            )
                         )
                     }
                 } else null,
@@ -619,13 +644,13 @@ private fun EditorFields(
             )
             Row {
                 Text(
-                    formatRadius(PlaceEditorViewModel.MIN_RADIUS_METERS),
+                    formatRadius(PlaceEditorViewModel.MIN_RADIUS_METERS).asString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    formatRadius(PlaceEditorViewModel.MAX_RADIUS_METERS),
+                    formatRadius(PlaceEditorViewModel.MAX_RADIUS_METERS).asString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -642,7 +667,7 @@ private fun EditorFields(
                     },
                     label = {
                         Text(
-                            formatRadius(preset),
+                            formatRadius(preset).asString(),
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
                             maxLines = 1,

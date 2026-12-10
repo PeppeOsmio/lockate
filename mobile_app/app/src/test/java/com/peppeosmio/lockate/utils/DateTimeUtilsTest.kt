@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.utils
 
+import com.peppeosmio.lockate.R
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
@@ -35,33 +36,33 @@ class DateTimeUtilsTest {
     }
 
     @OptIn(ExperimentalTime::class)
-    private fun relative(secondsAgo: Long): String {
+    private fun relative(secondsAgo: Long): UiText {
         val now = Instant.parse("2026-07-12T12:00:00Z")
         return DateTimeUtils.formatRelative(now - secondsAgo.seconds, now)
     }
 
     @Test
     fun `formatRelative says just now under a minute`() {
-        assertEquals("just now", relative(0))
-        assertEquals("just now", relative(59))
+        assertEquals(UiText.Res(R.string.map_ago_just_now), relative(0))
+        assertEquals(UiText.Res(R.string.map_ago_just_now), relative(59))
     }
 
     @Test
     fun `formatRelative uses minutes under an hour`() {
-        assertEquals("1 min ago", relative(60))
-        assertEquals("59 min ago", relative(59 * 60 + 59))
+        assertEquals(UiText.Res(R.string.map_ago_minutes, 1), relative(60))
+        assertEquals(UiText.Res(R.string.map_ago_minutes, 59), relative(59 * 60 + 59))
     }
 
     @Test
     fun `formatRelative uses hours under a day`() {
-        assertEquals("1 h ago", relative(3600))
-        assertEquals("23 h ago", relative(23 * 3600 + 3599))
+        assertEquals(UiText.Res(R.string.map_ago_hours, 1), relative(3600))
+        assertEquals(UiText.Res(R.string.map_ago_hours, 23), relative(23 * 3600 + 3599))
     }
 
     @Test
     fun `formatRelative uses days under a week`() {
-        assertEquals("1 d ago", relative(24 * 3600))
-        assertEquals("6 d ago", relative(6 * 24 * 3600 + 86399))
+        assertEquals(UiText.Res(R.string.map_ago_days, 1), relative(24 * 3600))
+        assertEquals(UiText.Res(R.string.map_ago_days, 6), relative(6 * 24 * 3600 + 86399))
     }
 
     @OptIn(ExperimentalTime::class)
@@ -72,7 +73,7 @@ class DateTimeUtilsTest {
 
         val expected = past.toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
 
-        assertEquals(expected, DateTimeUtils.formatRelative(past, now))
+        assertEquals(UiText.Raw(expected), DateTimeUtils.formatRelative(past, now))
     }
 
     @OptIn(ExperimentalTime::class)
@@ -80,6 +81,9 @@ class DateTimeUtilsTest {
     fun `formatRelative treats a timestamp slightly in the future as just now`() {
         val now = Instant.parse("2026-07-12T12:00:00Z")
 
-        assertEquals("just now", DateTimeUtils.formatRelative(now + 5.seconds, now))
+        assertEquals(
+            UiText.Res(R.string.map_ago_just_now),
+            DateTimeUtils.formatRelative(now + 5.seconds, now),
+        )
     }
 }

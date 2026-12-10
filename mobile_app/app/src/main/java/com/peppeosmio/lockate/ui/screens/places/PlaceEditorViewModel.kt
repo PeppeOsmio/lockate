@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.screens.places
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
@@ -21,6 +22,8 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.lastSeenFreshne
 import com.peppeosmio.lockate.ui.theme.memberColorSlots
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
+import com.peppeosmio.lockate.utils.UiText
+import java.util.Locale
 import java.util.UUID
 import kotlin.math.exp
 import kotlin.math.ln
@@ -133,12 +136,13 @@ internal fun sliderToRadius(position: Float): Double {
 }
 
 /** "250 m", "1 km", "1.5 km" */
-internal fun formatRadius(radiusMeters: Double): String =
-    if (radiusMeters < 1000) "${radiusMeters.roundToInt()} m"
+internal fun formatRadius(radiusMeters: Double, locale: Locale = Locale.getDefault()): UiText =
+    if (radiusMeters < 1000) UiText.Res(R.string.places_radius_m, radiusMeters.roundToInt())
     else {
         val km = radiusMeters / 1000
-        if (km == km.roundToInt().toDouble()) "${km.roundToInt()} km"
-        else "${"%.1f".format(java.util.Locale.ENGLISH, km)} km"
+        if (km == km.roundToInt().toDouble())
+            UiText.Res(R.string.places_radius_km, km.roundToInt().toString())
+        else UiText.Res(R.string.places_radius_km, String.format(locale, "%.1f", km))
     }
 
 class PlaceEditorViewModel(
@@ -217,7 +221,10 @@ class PlaceEditorViewModel(
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false) }
                 _snackbarEvents.trySend(
-                    SnackbarErrorMessage("Can't load the place", ErrorInfo.fromException(e))
+                    SnackbarErrorMessage(
+                        UiText.Res(R.string.places_editor_load_error),
+                        ErrorInfo.fromException(e),
+                    )
                 )
             }
         }
@@ -335,12 +342,18 @@ class PlaceEditorViewModel(
                     throw e
                 } catch (_: LocationDisabledException) {
                     _snackbarEvents.trySend(
-                        SnackbarErrorMessage("Geolocation is disabled", errorInfo = null)
+                        SnackbarErrorMessage(
+                            UiText.Res(R.string.places_geolocation_disabled),
+                            errorInfo = null,
+                        )
                     )
                     return@launch
                 } catch (_: NoPermissionException) {
                     _snackbarEvents.trySend(
-                        SnackbarErrorMessage("No location permissions", errorInfo = null)
+                        SnackbarErrorMessage(
+                            UiText.Res(R.string.places_no_location_permission),
+                            errorInfo = null,
+                        )
                     )
                     return@launch
                 } catch (_: Exception) {
@@ -348,7 +361,10 @@ class PlaceEditorViewModel(
                 }
             if (coordinates == null) {
                 _snackbarEvents.trySend(
-                    SnackbarErrorMessage("Can't find your location", errorInfo = null)
+                    SnackbarErrorMessage(
+                        UiText.Res(R.string.places_location_not_found),
+                        errorInfo = null,
+                    )
                 )
                 return@launch
             }
@@ -382,7 +398,10 @@ class PlaceEditorViewModel(
             } catch (e: Exception) {
                 _state.update { it.copy(isSaving = false) }
                 _snackbarEvents.trySend(
-                    SnackbarErrorMessage("Can't save the place", ErrorInfo.fromException(e))
+                    SnackbarErrorMessage(
+                        UiText.Res(R.string.places_save_error),
+                        ErrorInfo.fromException(e),
+                    )
                 )
             }
         }
