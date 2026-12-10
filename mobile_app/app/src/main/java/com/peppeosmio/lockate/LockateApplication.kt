@@ -29,7 +29,7 @@ class LockateApplication : Application() {
             val channel =
                 NotificationChannel(
                     AndroidSendLocationService.NOTIFICATION_CHANNEL_ID,
-                    "Location",
+                    this@LockateApplication.getString(R.string.system_channel_location),
                     NotificationManager.IMPORTANCE_LOW,
                 )
             val notificationManager =
@@ -40,14 +40,14 @@ class LockateApplication : Application() {
             notificationManager.createNotificationChannel(
                 NotificationChannel(
                     AndroidSendLocationService.PLACE_NOTIFICATION_CHANNEL_ID,
-                    "Places",
+                    this@LockateApplication.getString(R.string.system_channel_places),
                     NotificationManager.IMPORTANCE_DEFAULT,
                 )
             )
             notificationManager.createNotificationChannel(
                 NotificationChannel(
                     HealthNotifier.CHANNEL_ID,
-                    "Server problems",
+                    this@LockateApplication.getString(R.string.system_channel_server_problems),
                     NotificationManager.IMPORTANCE_DEFAULT,
                 )
             )

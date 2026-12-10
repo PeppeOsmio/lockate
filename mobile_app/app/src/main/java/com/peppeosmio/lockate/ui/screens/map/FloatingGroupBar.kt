@@ -49,11 +49,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
+import com.peppeosmio.lockate.utils.UiText
 
 /**
  * Pill floating on top of the map. Tapping the group name expands it downwards into the group
@@ -102,7 +104,7 @@ fun FloatingGroupBar(
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.size(8.dp))
-                        Text("New group")
+                        Text(stringResource(R.string.map_picker_new_group))
                     }
                     FilledTonalButton(onClick = onJoinGroup, modifier = Modifier.weight(1f)) {
                         Icon(
@@ -111,7 +113,7 @@ fun FloatingGroupBar(
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.size(8.dp))
-                        Text("Join")
+                        Text(stringResource(R.string.map_picker_join))
                     }
                 }
                 LazyColumn(
@@ -158,7 +160,10 @@ private fun CollapsedBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onOpenDrawer) {
-            Icon(Icons.Default.Menu, contentDescription = "Servers and settings")
+            Icon(
+                Icons.Default.Menu,
+                contentDescription = stringResource(R.string.map_servers_and_settings),
+            )
         }
         Row(
             modifier =
@@ -177,7 +182,7 @@ private fun CollapsedBar(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = selectedGroup?.name ?: "No groups yet",
+                    text = selectedGroup?.name ?: stringResource(R.string.map_no_groups_yet),
                     style =
                         if (selectedGroup != null) MaterialTheme.typography.titleMedium
                         else MaterialTheme.typography.bodyLarge,
@@ -189,7 +194,7 @@ private fun CollapsedBar(
                 )
                 if (isRemoved) {
                     Text(
-                        text = "Removed",
+                        text = stringResource(R.string.map_group_removed),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         maxLines = 1,
@@ -197,13 +202,19 @@ private fun CollapsedBar(
                 }
             }
             if (selectedGroup != null) {
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Choose group")
+                Icon(
+                    Icons.Default.KeyboardArrowDown,
+                    contentDescription = stringResource(R.string.map_choose_group),
+                )
             }
         }
         if (selectedGroup != null) {
             Box {
                 IconButton(onClick = { isMenuOpen = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Group menu")
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = stringResource(R.string.map_group_menu),
+                    )
                 }
                 DropdownMenu(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
                     groupMenu { isMenuOpen = false }
@@ -225,14 +236,17 @@ private fun PickerHeader(query: String, onQueryChange: (String) -> Unit, onClose
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onClose) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close")
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.common_close),
+            )
         }
         TextField(
             modifier = Modifier.weight(1f).focusRequester(focusRequester),
             value = query,
             onValueChange = onQueryChange,
             singleLine = true,
-            placeholder = { Text("Search groups") },
+            placeholder = { Text(stringResource(R.string.map_search_groups)) },
             colors =
                 TextFieldDefaults.colors(
                     focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -243,7 +257,10 @@ private fun PickerHeader(query: String, onQueryChange: (String) -> Unit, onClose
         )
         if (query.isNotEmpty()) {
             IconButton(onClick = { onQueryChange("") }) {
-                Icon(Icons.Default.Close, contentDescription = "Clear search")
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = stringResource(R.string.map_clear_search),
+                )
             }
         }
     }
@@ -260,10 +277,15 @@ private fun GroupRow(
         modifier = Modifier.clickable(onClick = onClick),
         leadingContent = { MemberAvatar(name = group.name, memberId = group.id) },
         headlineContent = { Text(group.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        supportingContent = { Text(groupStatus(group, memberCount)) },
+        supportingContent = { Text(groupStatus(group, memberCount).asString()) },
         trailingContent =
             if (isSelected) {
-                { Icon(Icons.Default.Check, contentDescription = "Selected") }
+                {
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = stringResource(R.string.map_selected),
+                    )
+                }
             } else null,
         colors =
             ListItemDefaults.colors(
@@ -275,15 +297,16 @@ private fun GroupRow(
 }
 
 /** "Sharing · 3 members", "Not sharing · only you", or why the group can't be used anymore */
-internal fun groupStatus(group: AnonymousGroup, memberCount: Int?): String {
-    if (!group.existsRemote) return "Deleted"
-    if (!group.isMember) return "Removed"
-    val sharing = if (group.sendLocation) "Sharing" else "Not sharing"
+internal fun groupStatus(group: AnonymousGroup, memberCount: Int?): UiText {
+    if (!group.existsRemote) return UiText.Res(R.string.map_group_deleted)
+    if (!group.isMember) return UiText.Res(R.string.map_group_removed)
+    val sharing =
+        UiText.Res(if (group.sendLocation) R.string.map_sharing else R.string.map_not_sharing)
     val members =
         when (memberCount) {
             null -> null
-            1 -> "only you"
-            else -> "$memberCount members"
+            1 -> UiText.Res(R.string.map_only_you)
+            else -> UiText.Plural(R.plurals.map_members_count, memberCount)
         }
-    return listOfNotNull(sharing, members).joinToString(" · ")
+    return members?.let { UiText.Res(R.string.map_join_dot, sharing, it) } ?: sharing
 }

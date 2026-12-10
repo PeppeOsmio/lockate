@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification channels -->
+    <string name="system_channel_location">Posizione</string>
+    <string name="system_channel_places">Luoghi</string>
+    <string name="system_channel_server_problems">Problemi del server</string>
+
+    <!-- Sharing notification -->
+    <string name="system_sharing_loading">Caricamento…</string>
+    <string name="system_sharing_stop">Ferma</string>
+    <string name="system_sharing_restart">Riavvia</string>
+    <string name="system_sharing_location">Stai condividendo la tua posizione</string>
+    <string name="system_sharing_location_off">La posizione è disattivata</string>
+
+    <!-- Server health notifications -->
+    <string name="system_health_server_too_old_title">%1$s richiede un aggiornamento</string>
+    <string name="system_health_server_too_old_text">Usa una versione di Lockate più vecchia, quindi i tuoi gruppi su questo server non vengono aggiornati.</string>
+    <string name="system_health_app_too_old_title">Aggiorna Lockate per usare %1$s</string>
+    <string name="system_health_app_too_old_text">Usa una versione di Lockate più recente, quindi i tuoi gruppi su questo server non vengono aggiornati.</string>
+    <string name="system_place_arrived">%1$s è arrivato a %2$s</string>
+    <string name="system_place_left">%1$s ha lasciato %2$s</string>
+    <string name="system_presence_online">%1$s condivide di nuovo la sua posizione</string>
+    <string name="system_presence_offline">%1$s ha smesso di condividere la sua posizione</string>
+    <string name="system_presence_offline_since">%1$s ha smesso di condividere la sua posizione (visto alle %2$s)</string>
+</resources>

@@ -39,8 +39,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.history.Move
 import com.peppeosmio.lockate.domain.history.Stay
@@ -48,6 +50,7 @@ import com.peppeosmio.lockate.ui.composables.DayChips
 import com.peppeosmio.lockate.ui.composables.badgeIcon
 import com.peppeosmio.lockate.ui.theme.LockateTheme
 import com.peppeosmio.lockate.ui.theme.memberColor
+import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
@@ -78,7 +81,7 @@ internal fun HistoryList(
                 IconButton(onClick = onBack) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back to the map",
+                        contentDescription = stringResource(R.string.history_back_to_map),
                     )
                 }
                 Text(
@@ -100,8 +103,8 @@ internal fun HistoryList(
                 if (timeline.entries.isEmpty()) {
                     item {
                         Text(
-                            if (state.isToday) "No positions saved today yet"
-                            else "No positions saved this day",
+                            if (state.isToday) stringResource(R.string.history_empty_today)
+                            else stringResource(R.string.history_empty_day),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(16.dp),
@@ -114,13 +117,13 @@ internal fun HistoryList(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             StatCard(
-                                formatDistance(timeline.distanceMeters),
-                                "travelled",
+                                formatDistance(timeline.distanceMeters).asString(),
+                                stringResource(R.string.history_travelled),
                                 Modifier.weight(1f),
                             )
                             StatCard(
-                                formatDuration(timeline.movingDuration),
-                                "moving",
+                                formatDuration(timeline.movingDuration).asString(),
+                                stringResource(R.string.history_moving_label),
                                 Modifier.weight(1f),
                             )
                         }
@@ -182,7 +185,7 @@ private fun TimeColumn(time: String) {
 private fun StayRow(
     stay: Stay,
     time: String,
-    line: String,
+    line: UiText,
     isFirst: Boolean,
     isLast: Boolean,
     isNow: Boolean,
@@ -225,12 +228,16 @@ private fun StayRow(
         }
         Column(Modifier.weight(1f).padding(top = 12.dp, bottom = 12.dp)) {
             Text(
-                if (stay.place == null) "Stop · ${formatDuration(stay.shownDuration)}"
-                else stay.name,
+                if (stay.place == null)
+                    stringResource(
+                        R.string.history_stop_duration,
+                        formatDuration(stay.shownDuration).asString(),
+                    )
+                else stay.name.asString(),
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
-                line,
+                line.asString(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -246,9 +253,11 @@ private fun StayRow(
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Add place here")
+                        Text(stringResource(R.string.history_add_place_here))
                     }
-                    OutlinedButton(onClick = onShowOnMap) { Text("On map") }
+                    OutlinedButton(onClick = onShowOnMap) {
+                        Text(stringResource(R.string.history_on_map))
+                    }
                 }
             }
         }
@@ -295,7 +304,7 @@ private fun MoveRow(move: Move, time: String) {
             Spacer(Modifier.width(8.dp))
         }
         Text(
-            moveLine(move),
+            moveLine(move).asString(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

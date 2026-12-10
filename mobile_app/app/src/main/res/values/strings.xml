@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Words many screens share; each area keeps its own texts in strings_<area>.xml -->
+    <string name="common_cancel">Cancel</string>
+    <string name="common_ok">OK</string>
+    <string name="common_save">Save</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_remove">Remove</string>
+    <string name="common_dismiss">Dismiss</string>
+    <string name="common_try_again">Try again</string>
+    <string name="common_back">Back</string>
+    <string name="common_close">Close</string>
+    <string name="common_edit">Edit</string>
+    <string name="common_add">Add</string>
+    <string name="common_more_options">More options</string>
+
+    <!-- ErrorInfo -->
+    <string name="error_group_not_found">Anonymous group not found</string>
+    <string name="error_group_not_found_body">This anonymous group doesn\'t exist.</string>
+    <string name="error_local_group_not_found">Group not found on this phone</string>
+    <string name="error_local_group_not_found_body">The anonymous group was not found in the local database.</string>
+    <string name="error_connection">Connection error</string>
+    <string name="error_connection_body">The server is unreachable. Maybe check your Internet connection?</string>
+    <string name="error_invalid_response">Invalid JSON response</string>
+    <string name="error_invalid_api_key">Invalid API key</string>
+    <string name="error_invalid_api_key_body">The API key you entered before is invalid or expired.</string>
+    <string name="error_not_member">You\'re not a member of the group</string>
+    <string name="error_not_member_body">You were removed from this anonymous group by an admin.</string>
+    <string name="error_server">Server error</string>
+    <string name="error_unknown">Unknown error</string>
+    <string name="error_no_details">no details</string>
+</resources>

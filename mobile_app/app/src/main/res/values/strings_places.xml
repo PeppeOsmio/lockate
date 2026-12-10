@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Places list -->
+    <string name="places_title">Places</string>
+    <string name="places_group_title">%1$s\'s places</string>
+    <string name="places_add">Add place</string>
+    <string name="places_empty">No places yet. Add the places that matter, like home or school, to know when someone arrives or leaves.</string>
+    <plurals name="places_search">
+        <item quantity="one">Search %1$d place</item>
+        <item quantity="other">Search %1$d places</item>
+    </plurals>
+    <string name="places_no_match">No place is called “%1$s”</string>
+    <string name="places_menu">Places menu</string>
+    <string name="places_notify_all">Notify for all places</string>
+    <string name="places_mute_all">Mute all places</string>
+    <string name="places_clear_search">Clear search</string>
+    <string name="places_bell_hint">Tap the bell to be notified when someone arrives or leaves. Only on this phone.</string>
+    <string name="places_notifications_about">Notifications about %1$s</string>
+    <string name="places_load_error">Can\'t load the places</string>
+    <string name="places_delete_error">Can\'t delete the place</string>
+
+    <!-- Radius -->
+    <string name="places_radius_m">%1$d m</string>
+    <string name="places_radius_km">%1$s km</string>
+
+    <!-- Place details -->
+    <string name="places_edit_named">Edit %1$s</string>
+    <string name="places_radius_visibility">%1$s radius · everyone in %2$s sees it</string>
+    <string name="places_notifications">Notifications</string>
+    <string name="places_notifications_summary">When someone arrives or leaves, only on this phone</string>
+    <string name="places_here_now">Here now</string>
+    <string name="places_nobody_here">No one is here now</string>
+    <string name="places_you">You</string>
+    <string name="places_delete">Delete place</string>
+    <string name="places_delete_title">Delete %1$s?</string>
+    <string name="places_delete_body">The place disappears for everyone in %1$s.</string>
+
+    <!-- Place editor -->
+    <string name="places_navigate_back">Navigate back</string>
+    <string name="places_edit_title">Edit place</string>
+    <string name="places_new_title">New place</string>
+    <string name="places_tap_map_hint">Tap the map, or search a place or coordinates</string>
+    <string name="places_copy_coordinates">Copy the coordinates</string>
+    <string name="places_coordinates_copied">Coordinates copied to clipboard</string>
+    <string name="places_saving">Saving…</string>
+    <string name="places_my_location">My location</string>
+    <string name="places_search_placeholder">Search a place or coordinates</string>
+    <string name="places_clear_the_search">Clear the search</string>
+    <string name="places_coordinates">Coordinates</string>
+    <string name="places_search_failed">Can\'t search right now</string>
+    <string name="places_field_name">Name</string>
+    <string name="places_name_visible">Everyone in %1$s sees this name</string>
+    <string name="places_field_radius">Radius</string>
+    <string name="places_radius_suffix">m</string>
+    <string name="places_radius_range">Between %1$s and %2$s</string>
+    <string name="places_editor_load_error">Can\'t load the place</string>
+    <string name="places_save_error">Can\'t save the place</string>
+    <string name="places_geolocation_disabled">Geolocation is disabled</string>
+    <string name="places_no_location_permission">No location permissions</string>
+    <string name="places_location_not_found">Can\'t find your location</string>
+</resources>

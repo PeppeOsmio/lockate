@@ -1,6 +1,8 @@
 package com.peppeosmio.lockate.service.version
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.data.version.ServerVersionDto
+import com.peppeosmio.lockate.utils.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -30,12 +32,19 @@ class ApiCompatibilityTest {
     @Test
     fun `the server list shows the version and what to update`() {
         assertEquals(
-            "Server 1.2.0",
+            UiText.Res(R.string.settings_server_version, "1.2.0"),
             serverVersionLabel(ServerVersionDto("1.2.0", listOf(APP_API))),
         )
-        assertEquals("Server needs an update", serverVersionLabel(null))
         assertEquals(
-            "Server 2.0.0, needs a newer Lockate",
+            UiText.Res(R.string.settings_server_version_unknown),
+            serverVersionLabel(null),
+        )
+        assertEquals(
+            UiText.Res(R.string.settings_server_version_old, "0.9.0"),
+            serverVersionLabel(ServerVersionDto("0.9.0", listOf(APP_API - 1))),
+        )
+        assertEquals(
+            UiText.Res(R.string.settings_server_version_app_old, "2.0.0"),
             serverVersionLabel(ServerVersionDto("2.0.0", listOf(APP_API + 1))),
         )
     }
@@ -44,11 +53,11 @@ class ApiCompatibilityTest {
     fun `only an incompatible server is refused, saying what to update`() {
         assertEquals(null, incompatibilityMessage(ApiCompatibility.Compatible))
         assertEquals(
-            "This server needs an update to work with this Lockate",
+            UiText.Res(R.string.settings_server_incompatible_old),
             incompatibilityMessage(ApiCompatibility.ServerTooOld),
         )
         assertEquals(
-            "This server needs a newer version of Lockate",
+            UiText.Res(R.string.settings_server_incompatible_app_old),
             incompatibilityMessage(ApiCompatibility.AppTooOld),
         )
     }

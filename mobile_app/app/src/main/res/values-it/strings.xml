@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_cancel">Annulla</string>
+    <string name="common_ok">OK</string>
+    <string name="common_save">Salva</string>
+    <string name="common_delete">Elimina</string>
+    <string name="common_remove">Rimuovi</string>
+    <string name="common_dismiss">Chiudi</string>
+    <string name="common_try_again">Riprova</string>
+    <string name="common_back">Indietro</string>
+    <string name="common_close">Chiudi</string>
+    <string name="common_edit">Modifica</string>
+    <string name="common_add">Aggiungi</string>
+    <string name="common_more_options">Altre opzioni</string>
+
+    <string name="error_group_not_found">Gruppo anonimo non trovato</string>
+    <string name="error_group_not_found_body">Questo gruppo anonimo non esiste.</string>
+    <string name="error_local_group_not_found">Gruppo non trovato sul telefono</string>
+    <string name="error_local_group_not_found_body">Il gruppo anonimo non è nel database locale.</string>
+    <string name="error_connection">Errore di connessione</string>
+    <string name="error_connection_body">Il server non è raggiungibile. Controlla la connessione a Internet.</string>
+    <string name="error_invalid_response">Risposta JSON non valida</string>
+    <string name="error_invalid_api_key">Chiave API non valida</string>
+    <string name="error_invalid_api_key_body">La chiave API inserita non è valida o è scaduta.</string>
+    <string name="error_not_member">Non sei membro del gruppo</string>
+    <string name="error_not_member_body">Un admin ti ha rimosso da questo gruppo anonimo.</string>
+    <string name="error_server">Errore del server</string>
+    <string name="error_unknown">Errore sconosciuto</string>
+    <string name="error_no_details">nessun dettaglio</string>
+</resources>

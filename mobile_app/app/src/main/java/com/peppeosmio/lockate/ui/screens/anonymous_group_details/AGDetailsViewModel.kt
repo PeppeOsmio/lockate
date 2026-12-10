@@ -3,6 +3,7 @@ package com.peppeosmio.lockate.ui.screens.anonymous_group_details
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.UserActivity
@@ -24,6 +25,7 @@ import com.peppeosmio.lockate.utils.ErrorHandler
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.LoadingState
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
+import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CancellationException
@@ -464,17 +466,16 @@ class AGDetailsViewModel(
                 getAndMoveToMyLocation()
             } catch (e: LocationDisabledException) {
                 _snackbarEvents.trySend(
-                    SnackbarErrorMessage(
-                        "Geolocation is disabled",
-                        errorInfo = null,
-                    )
+                    SnackbarErrorMessage(UiText.Res(R.string.map_error_location_disabled))
                 )
             } catch (e: NoPermissionException) {
-                _snackbarEvents.trySend(SnackbarErrorMessage("No location permissions"))
+                _snackbarEvents.trySend(
+                    SnackbarErrorMessage(UiText.Res(R.string.map_error_no_location_permission))
+                )
             } catch (e: Exception) {
                 _snackbarEvents.trySend(
                     SnackbarErrorMessage(
-                        "Can't get location",
+                        UiText.Res(R.string.map_error_get_location),
                         errorInfo = ErrorInfo.fromException(e),
                     )
                 )
@@ -493,7 +494,7 @@ class AGDetailsViewModel(
             }
             _snackbarEvents.trySend(
                 SnackbarErrorMessage(
-                    text = "Can't get local anonymous group",
+                    text = UiText.Res(R.string.map_error_get_local_group),
                     errorInfo = result.errorInfo,
                 )
             )
@@ -528,7 +529,7 @@ class AGDetailsViewModel(
         } catch (e: Exception) {
             _snackbarEvents.trySend(
                 SnackbarErrorMessage(
-                    text = "Can't get local members",
+                    text = UiText.Res(R.string.map_error_get_local_members),
                     errorInfo = ErrorInfo.fromException(e),
                 )
             )
@@ -595,7 +596,7 @@ class AGDetailsViewModel(
                 }
                 _snackbarEvents.trySend(
                     SnackbarErrorMessage(
-                        text = "You are no longer an admin of this group",
+                        text = UiText.Res(R.string.map_error_not_admin_anymore),
                         errorInfo = ErrorInfo.fromException(e),
                     )
                 )
@@ -605,7 +606,7 @@ class AGDetailsViewModel(
                 }
                 _snackbarEvents.trySend(
                     SnackbarErrorMessage(
-                        text = "Can't make member admin",
+                        text = UiText.Res(R.string.map_error_make_admin),
                         errorInfo = ErrorInfo.fromException(e),
                     )
                 )

@@ -1,6 +1,8 @@
 package com.peppeosmio.lockate.ui.screens.anonymous_group_details
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
+import com.peppeosmio.lockate.utils.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,9 +28,18 @@ class MemberGroupsTest {
 
     @Test
     fun `the label names two people, or the first and how many others`() {
-        assertEquals("Marco and Luca", groupLabel(listOf("Marco", "Luca")))
-        assertEquals("Marco and 2 others", groupLabel(listOf("Marco", "Luca", "Sara")))
-        assertEquals("Marco and 3 others", groupLabel(listOf("Marco", "Luca", "Sara", "Anna")))
+        assertEquals(
+            UiText.Res(R.string.map_group_label_two, "Marco", "Luca"),
+            groupLabel(listOf("Marco", "Luca")),
+        )
+        assertEquals(
+            UiText.Plural(R.plurals.map_group_label_others, 2, listOf("Marco", 2)),
+            groupLabel(listOf("Marco", "Luca", "Sara")),
+        )
+        assertEquals(
+            UiText.Plural(R.plurals.map_group_label_others, 3, listOf("Marco", 3)),
+            groupLabel(listOf("Marco", "Luca", "Sara", "Anna")),
+        )
     }
 
     @Test

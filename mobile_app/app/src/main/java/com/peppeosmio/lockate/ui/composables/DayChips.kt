@@ -16,6 +16,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.peppeosmio.lockate.R
+import com.peppeosmio.lockate.utils.UiText
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.datetime.DatePeriod
@@ -46,7 +48,7 @@ fun DayChips(
             ElevatedFilterChip(
                 selected = isSelected,
                 onClick = { onSelect(day) },
-                label = { Text(dayLabel(day, daysAgo)) },
+                label = { Text(dayLabel(day, daysAgo).asString()) },
                 leadingIcon =
                     if (isSelected) {
                         {
@@ -62,12 +64,14 @@ fun DayChips(
     }
 }
 
-internal fun dayLabel(day: LocalDate, daysAgo: Int): String =
+internal fun dayLabel(day: LocalDate, daysAgo: Int, locale: Locale = Locale.getDefault()): UiText =
     when (daysAgo) {
-        0 -> "Today"
-        1 -> "Yesterday"
+        0 -> UiText.Res(R.string.map_day_chip_today)
+        1 -> UiText.Res(R.string.map_day_chip_yesterday)
         else ->
-            "${day.toJavaLocalDate().dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)} ${day.day}"
+            UiText.Raw(
+                "${day.toJavaLocalDate().dayOfWeek.getDisplayName(TextStyle.SHORT, locale)} ${day.day}"
+            )
     }
 
 @ThemePreviews

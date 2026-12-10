@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -106,12 +107,12 @@ private fun AppearanceContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Appearance") },
+                title = { Text(stringResource(R.string.settings_appearance)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Navigate back",
+                            contentDescription = stringResource(R.string.settings_navigate_back),
                         )
                     }
                 },
@@ -121,9 +122,9 @@ private fun AppearanceContent(
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
         ) {
-            SectionTitle("Theme")
+            SectionTitle(stringResource(R.string.settings_section_theme))
             ThemeModeButtons(appearance.themeMode, onThemeMode)
-            SectionTitle("Colour")
+            SectionTitle(stringResource(R.string.settings_section_colour))
             Swatches(appearance.accent, onAccent, onCustom)
             HorizontalDivider(Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp))
             AppIconRow(appearance, onIconFollowsAccent)
@@ -131,6 +132,7 @@ private fun AppearanceContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ThemeModeButtons(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -140,7 +142,7 @@ private fun ThemeModeButtons(selected: ThemeMode, onSelect: (ThemeMode) -> Unit)
                 onClick = { onSelect(mode) },
                 shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
             ) {
-                Text(mode.name)
+                Text(mode.label().asString())
             }
         }
     }
@@ -156,7 +158,7 @@ private fun Swatches(selected: Accent, onAccent: (Accent) -> Unit, onCustom: () 
     val swatches =
         listOf(
             SwatchItem(
-                "System",
+                stringResource(R.string.settings_swatch_system),
                 selected == Accent.System,
                 SolidFill(system),
                 icon = R.drawable.outline_smartphone_24,
@@ -166,12 +168,16 @@ private fun Swatches(selected: Accent, onAccent: (Accent) -> Unit, onCustom: () 
         ) +
             AccentPreset.entries.map { preset ->
                 val accent = Accent.Preset(preset)
-                SwatchItem(preset.name, selected == accent, SolidFill(Color(preset.seed))) {
+                SwatchItem(
+                    preset.label().asString(),
+                    selected == accent,
+                    SolidFill(Color(preset.seed)),
+                ) {
                     onAccent(accent)
                 }
             } +
             SwatchItem(
-                "Custom",
+                stringResource(R.string.settings_swatch_custom),
                 selected is Accent.Custom,
                 (selected as? Accent.Custom)?.let { SolidFill(Color(it.argb)) } ?: HueWheel,
                 onClick = onCustom,
@@ -310,8 +316,10 @@ private fun AppIconRow(appearance: Appearance, onIconFollowsAccent: (Boolean) ->
                     ),
                 colors = transparent,
                 leadingContent = icon,
-                headlineContent = { Text("App icon in this colour") },
-                supportingContent = { Text("Changes on the home screen when you leave the app") },
+                headlineContent = { Text(stringResource(R.string.settings_icon_follows)) },
+                supportingContent = {
+                    Text(stringResource(R.string.settings_icon_follows_hint))
+                },
                 trailingContent = {
                     Switch(checked = appearance.iconFollowsAccent, onCheckedChange = null)
                 },
@@ -321,19 +329,19 @@ private fun AppIconRow(appearance: Appearance, onIconFollowsAccent: (Boolean) ->
             ListItem(
                 colors = transparent,
                 leadingContent = icon,
-                headlineContent = { Text("App icon") },
+                headlineContent = { Text(stringResource(R.string.settings_icon)) },
                 supportingContent = {
                     Text(
-                        if (accent == Accent.System) "Stays orange with system colours"
-                        else "Stays orange with a custom colour"
+                        stringResource(
+                            if (accent == Accent.System) R.string.settings_icon_stays_system
+                            else R.string.settings_icon_stays_custom
+                        )
                     )
                 },
             )
             if (accent == Accent.System) {
                 InfoCard(
-                    text =
-                        "To match the icon to your system colours, turn on themed icons in your " +
-                            "home screen settings.",
+                    text = stringResource(R.string.settings_icon_themed_hint),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 )
             }
@@ -372,11 +380,11 @@ private fun CustomColorDialog(
     val color = draft.color
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Custom colour") },
+        title = { Text(stringResource(R.string.settings_custom_title)) },
         text = {
             Column {
                 Text(
-                    "Lockate builds every shade, light and dark, from this colour.",
+                    stringResource(R.string.settings_custom_explanation),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Row(
@@ -385,20 +393,20 @@ private fun CustomColorDialog(
                 ) {
                     Box(Modifier.size(56.dp).background(Color(color.argb), CircleShape))
                     Text(
-                        "The app icon stays orange with a custom colour.",
+                        stringResource(R.string.settings_custom_icon_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 16.dp),
                     )
                 }
-                SliderLabel("Hue")
+                SliderLabel(stringResource(R.string.settings_custom_hue))
                 GradientSlider(
                     value = color.hue,
                     onValueChange = onHueChange,
                     range = 0f..360f,
                     brush = Brush.horizontalGradient(hueStops()),
                 )
-                SliderLabel("Vividness")
+                SliderLabel(stringResource(R.string.settings_custom_vividness))
                 GradientSlider(
                     value = color.chroma.coerceAtMost(CustomColor.MAX_CHROMA),
                     onValueChange = onChromaChange,
@@ -414,17 +422,23 @@ private fun CustomColorDialog(
                 FormField(
                     value = draft.hexText,
                     onValueChange = onHexChange,
-                    label = "Hex code",
-                    errorText = if (draft.isHexError) "Six digits from 0 to F" else null,
+                    label = stringResource(R.string.settings_custom_hex),
+                    errorText =
+                        if (draft.isHexError) stringResource(R.string.settings_custom_hex_error)
+                        else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                     modifier = Modifier.padding(top = 16.dp),
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = onSave, enabled = !draft.isHexError) { Text("Use colour") }
+            TextButton(onClick = onSave, enabled = !draft.isHexError) {
+                Text(stringResource(R.string.settings_custom_use))
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        },
     )
 }
 

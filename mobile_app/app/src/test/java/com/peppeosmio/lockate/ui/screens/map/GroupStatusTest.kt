@@ -1,6 +1,8 @@
 package com.peppeosmio.lockate.ui.screens.map
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
+import com.peppeosmio.lockate.utils.UiText
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -30,14 +32,31 @@ class GroupStatusTest {
 
     @Test
     fun `sharing and how many are in it`() {
-        assertEquals("Sharing · 3 members", groupStatus(group(), 3))
-        assertEquals("Not sharing · only you", groupStatus(group(sharing = false), 1))
-        assertEquals("Sharing", groupStatus(group(), null))
+        assertEquals(
+            UiText.Res(
+                R.string.map_join_dot,
+                UiText.Res(R.string.map_sharing),
+                UiText.Plural(R.plurals.map_members_count, 3),
+            ),
+            groupStatus(group(), 3),
+        )
+        assertEquals(
+            UiText.Res(
+                R.string.map_join_dot,
+                UiText.Res(R.string.map_not_sharing),
+                UiText.Res(R.string.map_only_you),
+            ),
+            groupStatus(group(sharing = false), 1),
+        )
+        assertEquals(UiText.Res(R.string.map_sharing), groupStatus(group(), null))
     }
 
     @Test
     fun `a group this phone can't use anymore says why`() {
-        assertEquals("Removed", groupStatus(group(isMember = false), 3))
-        assertEquals("Deleted", groupStatus(group(exists = false), 3))
+        assertEquals(
+            UiText.Res(R.string.map_group_removed),
+            groupStatus(group(isMember = false), 3),
+        )
+        assertEquals(UiText.Res(R.string.map_group_deleted), groupStatus(group(exists = false), 3))
     }
 }

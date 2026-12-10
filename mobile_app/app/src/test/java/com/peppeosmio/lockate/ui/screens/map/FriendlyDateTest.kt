@@ -1,5 +1,8 @@
 package com.peppeosmio.lockate.ui.screens.map
 
+import com.peppeosmio.lockate.R
+import com.peppeosmio.lockate.utils.UiText
+import java.util.Locale
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
@@ -12,25 +15,44 @@ class FriendlyDateTest {
     private val rome = TimeZone.of("Europe/Rome")
     private val now = Instant.parse("2026-11-22T13:42:00Z")
 
+    private fun dateTime(utc: LocalDateTime, locale: Locale = Locale.ENGLISH) =
+        friendlyDateTime(utc, now, rome, locale)
+
+    private fun day(utc: LocalDateTime, locale: Locale = Locale.ENGLISH) =
+        friendlyDay(utc, now, rome, locale)
+
     @Test
     fun `today and yesterday by name, in the local time zone`() {
         assertEquals(
-            "Today at 14:25",
-            friendlyDateTime(LocalDateTime(2026, 11, 22, 13, 25), now, rome),
+            UiText.Res(R.string.map_datetime_today, "14:25"),
+            dateTime(LocalDateTime(2026, 11, 22, 13, 25)),
         )
         assertEquals(
-            "Yesterday at 9:05",
-            friendlyDateTime(LocalDateTime(2026, 11, 21, 8, 5), now, rome),
+            UiText.Res(R.string.map_datetime_yesterday, "9:05"),
+            dateTime(LocalDateTime(2026, 11, 21, 8, 5)),
         )
     }
 
     @Test
     fun `older days by date, with the year only when it isn't this one`() {
         assertEquals(
-            "3 Nov at 19:40",
-            friendlyDateTime(LocalDateTime(2026, 11, 3, 18, 40), now, rome),
+            UiText.Res(R.string.map_datetime_date, "3 Nov", "19:40"),
+            dateTime(LocalDateTime(2026, 11, 3, 18, 40)),
         )
-        assertEquals("today", friendlyDay(LocalDateTime(2026, 11, 22, 0, 30), now, rome))
-        assertEquals("3 Nov 2025", friendlyDay(LocalDateTime(2025, 11, 3, 12, 0), now, rome))
+        assertEquals(UiText.Res(R.string.map_day_today), day(LocalDateTime(2026, 11, 22, 0, 30)))
+        assertEquals(UiText.Raw("3 Nov 2025"), day(LocalDateTime(2025, 11, 3, 12, 0)))
+    }
+
+    @Test
+    fun `month names follow the language`() {
+        assertEquals(
+            UiText.Res(R.string.map_datetime_date, "3 nov", "19:40"),
+            dateTime(LocalDateTime(2026, 11, 3, 18, 40), Locale.ITALIAN),
+        )
+        assertEquals(
+            UiText.Raw("3 nov 2025"),
+            day(LocalDateTime(2025, 11, 3, 12, 0), Locale.ITALIAN),
+        )
+        assertEquals(UiText.Raw("14 mar"), day(LocalDateTime(2026, 3, 14, 12, 0), Locale.ITALIAN))
     }
 }

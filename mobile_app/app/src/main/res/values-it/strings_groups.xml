@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Create group -->
+    <string name="groups_create_title">Nuovo gruppo</string>
+    <string name="groups_create_group_name">Nome del gruppo</string>
+    <string name="groups_your_name">Il tuo nome in questo gruppo</string>
+    <string name="groups_create_creating">Creazione…</string>
+    <string name="groups_create_button">Crea gruppo</string>
+    <string name="groups_create_error_group_name">Inserisci il nome del gruppo</string>
+    <string name="groups_create_error_user_name">Inserisci il tuo nome</string>
+    <string name="groups_create_failed">Impossibile creare il gruppo anonimo</string>
+
+    <!-- Join group -->
+    <string name="groups_join_title">Unisciti a un gruppo</string>
+    <string name="groups_join_intro">Chiedi a qualcuno del gruppo un link di invito e toccalo. Se non apre Lockate, copia il suo messaggio e incollalo qui. Se siete insieme, scansiona il QR code sul suo telefono.</string>
+    <string name="groups_join_reading">Lettura dell\'invito…</string>
+    <string name="groups_join_paste">Incolla link</string>
+    <string name="groups_join_scan">Scansiona QR code</string>
+    <string name="groups_join_gone_title">Questo link non funziona più</string>
+    <string name="groups_join_gone_body">I link durano un\'ora e funzionano una sola volta: questo è scaduto, è già stato usato o è stato revocato. Chiedine uno nuovo.</string>
+    <string name="groups_join_example_title">Come appare un invito</string>
+    <string name="groups_invite_message">Unisciti al mio gruppo su Lockate: %1$s</string>
+    <string name="groups_join_confirm_title">Unirti a %1$s?</string>
+    <string name="groups_join_invited_by">%1$s ti ha invitato · su %2$s</string>
+    <string name="groups_join_name_hint">Gli altri vedono questo nome. Solo il gruppo può leggerlo.</string>
+    <string name="groups_join_info">Dopo l\'ingresso, i membri di %1$s vedono dove sei ogni volta che condividi la tua posizione con loro.</string>
+    <string name="groups_join_button">Unisciti a %1$s</string>
+    <string name="groups_join_not_now">Non ora</string>
+    <string name="groups_join_cancel_description">Annulla l\'ingresso</string>
+    <string name="groups_join_joining">Ingresso in %1$s</string>
+    <string name="groups_join_not_invite_link">Questo non è un link di invito a Lockate</string>
+    <string name="groups_join_scan_failed">Impossibile aprire lo scanner di QR code</string>
+    <string name="groups_join_paste_empty">Non c\'è nessun link da incollare</string>
+    <string name="groups_join_read_failed">Impossibile leggere l\'invito</string>
+    <string name="groups_join_enter_name">Inserisci il tuo nome</string>
+    <string name="groups_join_too_many">Troppi tentativi. Riprova tra un minuto.</string>
+    <string name="groups_join_already">Fai già parte di questo gruppo anonimo</string>
+    <string name="groups_join_failed">Impossibile unirsi al gruppo anonimo</string>
+
+    <!-- Invite -->
+    <string name="groups_invite_title">Invito a %1$s</string>
+    <string name="groups_invite_title_plain">Invito</string>
+    <string name="groups_invite_link_copied">Link copiato negli appunti</string>
+    <string name="groups_invite_creating">Creazione del link</string>
+    <string name="groups_invite_create_intro">Crea un link e invialo alla persona che vuoi invitare. Può usarlo entro un\'ora, anche se il tuo telefono è spento.</string>
+    <string name="groups_invite_create">Crea link</string>
+    <string name="groups_invite_send_prompt">Invia questo link alla persona che inviti</string>
+    <string name="groups_invite_share">Condividi</string>
+    <string name="groups_invite_copy">Copia</string>
+    <string name="groups_invite_or_scan">oppure fallo scansionare</string>
+    <string name="groups_invite_qr_description">QR code del link di invito</string>
+    <string name="groups_invite_expires_at">Scade tra un\'ora, alle %1$s</string>
+    <string name="groups_invite_warning_bold">Chiunque riceva questo link può unirsi.</string>
+    <string name="groups_invite_warning">Invialo solo alla persona che inviti</string>
+    <string name="groups_invite_open_title">Inviti aperti</string>
+    <plurals name="groups_invite_open_count">
+        <item quantity="one">%1$d non ancora usato</item>
+        <item quantity="many">%1$d non ancora usati</item>
+        <item quantity="other">%1$d non ancora usati</item>
+    </plurals>
+    <string name="groups_invite_revoke">Revoca</string>
+    <string name="groups_invite_revoke_failed">Impossibile revocare il link</string>
+    <string name="groups_invite_load_failed">Impossibile caricare gli inviti aperti</string>
+    <string name="groups_invite_expired">Scaduto</string>
+    <string name="groups_invite_expires_soon">Scade tra meno di un minuto</string>
+    <string name="groups_invite_expires_in_minutes">Scade tra %1$d min</string>
+    <string name="groups_invite_made_by_you">Creato da te</string>
+    <string name="groups_invite_made_by_name">Creato da %1$s</string>
+    <string name="groups_invite_made_by_member">Creato da un membro</string>
+
+    <!-- Group settings -->
+    <string name="groups_settings_title">Impostazioni del gruppo</string>
+    <string name="groups_settings_share_location">Condividi la mia posizione</string>
+    <string name="groups_settings_share_waiting">In attesa del permesso di posizione</string>
+    <string name="groups_settings_share_everyone">Tutti in %1$s vedono dove sei</string>
+    <string name="groups_settings_place_events">Avvisa gli altri dei miei luoghi</string>
+    <string name="groups_settings_place_events_body">Ricevono una notifica quando arrivi in un luogo o ne esci</string>
+    <string name="groups_settings_notifications">Notifiche da %1$s</string>
+    <string name="groups_settings_notifications_body">Luoghi e condivisione. Se disattivate, silenzia tutto il gruppo.</string>
+    <string name="groups_settings_leave">Esci dal gruppo</string>
+    <string name="groups_settings_delete">Elimina gruppo</string>
+    <string name="groups_settings_delete_body">Per tutti · solo admin</string>
+    <string name="groups_settings_load_failed">Impossibile caricare il gruppo</string>
+    <string name="groups_settings_change_sharing_failed">Impossibile cambiare la condivisione</string>
+    <string name="groups_settings_change_places_failed">Impossibile cambiare l\'impostazione dei luoghi</string>
+    <string name="groups_settings_change_notifications_failed">Impossibile cambiare le notifiche</string>
+    <string name="groups_settings_leave_failed">Impossibile uscire dal gruppo</string>
+    <string name="groups_settings_delete_failed">Impossibile eliminare il gruppo</string>
+</resources>

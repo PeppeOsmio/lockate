@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.screens.places
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AGChannelFrame
 import com.peppeosmio.lockate.domain.anonymous_group.AGLocationUpdate
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
@@ -12,6 +13,7 @@ import com.peppeosmio.lockate.service.MapStyleUrls
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
+import com.peppeosmio.lockate.utils.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -75,7 +77,10 @@ class PlacesViewModel(
                 } catch (e: Exception) {
                     _state.update { it.copy(isLoading = false) }
                     _snackbarEvents.trySend(
-                        SnackbarErrorMessage("Can't load the places", ErrorInfo.fromException(e))
+                        SnackbarErrorMessage(
+                            UiText.Res(R.string.places_load_error),
+                            ErrorInfo.fromException(e),
+                        )
                     )
                     return@launch
                 }
@@ -208,7 +213,10 @@ class PlacesViewModel(
             } catch (e: Exception) {
                 _state.update { it.copy(isDeleting = false) }
                 _snackbarEvents.trySend(
-                    SnackbarErrorMessage("Can't delete the place", ErrorInfo.fromException(e))
+                    SnackbarErrorMessage(
+                        UiText.Res(R.string.places_delete_error),
+                        ErrorInfo.fromException(e),
+                    )
                 )
             }
         }

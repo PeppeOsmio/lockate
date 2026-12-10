@@ -1,5 +1,7 @@
 package com.peppeosmio.lockate.service.geofence
 
+import com.peppeosmio.lockate.R
+import com.peppeosmio.lockate.utils.UiText
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -11,11 +13,11 @@ fun presenceText(
     online: Boolean,
     lastSeen: LocalDateTime?,
     timeZone: TimeZone,
-): String {
-    if (online) return "$memberName is sharing their location again"
+): UiText {
+    if (online) return UiText.Res(R.string.system_presence_online, memberName)
     val local =
         lastSeen?.toInstant(TimeZone.UTC)?.toLocalDateTime(timeZone)
-            ?: return "$memberName stopped sharing their location"
+            ?: return UiText.Res(R.string.system_presence_offline, memberName)
     val time = "%02d:%02d".format(local.hour, local.minute)
-    return "$memberName stopped sharing their location (last seen $time)"
+    return UiText.Res(R.string.system_presence_offline_since, memberName, time)
 }

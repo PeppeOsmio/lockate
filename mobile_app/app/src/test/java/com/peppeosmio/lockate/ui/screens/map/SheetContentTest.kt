@@ -1,8 +1,10 @@
 package com.peppeosmio.lockate.ui.screens.map
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.AGDetailsState
+import com.peppeosmio.lockate.utils.UiText
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -189,14 +191,17 @@ class SheetContentTest {
         val anna = member("anna").copy(name = "Anna")
         val bob = member("bob").copy(invitedByMemberId = "anna")
 
-        assertEquals("Anna's link", joinedThrough(bob, mapOf("anna" to anna, "bob" to bob)))
+        assertEquals(
+            UiText.Res(R.string.map_link_of, "Anna"),
+            joinedThrough(bob, mapOf("anna" to anna, "bob" to bob)),
+        )
     }
 
     @Test
     fun `a link whose inviter left is still a link`() {
         val bob = member("bob").copy(invitedByMemberId = "gone")
 
-        assertEquals("a link", joinedThrough(bob, mapOf("bob" to bob)))
+        assertEquals(UiText.Res(R.string.map_a_link), joinedThrough(bob, mapOf("bob" to bob)))
     }
 
     @Test

@@ -2,10 +2,8 @@ package com.peppeosmio.lockate.utils
 
 import com.peppeosmio.lockate.data.anonymous_group.remote.ErrorResponseDto
 import com.peppeosmio.lockate.exceptions.AGMemberNotAdminException
-import com.peppeosmio.lockate.exceptions.AGMemberUnauthorizedException
 import com.peppeosmio.lockate.exceptions.APIException
 import com.peppeosmio.lockate.exceptions.InvalidApiKeyException
-import com.peppeosmio.lockate.exceptions.LocalAGNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGMemberNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
 import com.peppeosmio.lockate.exceptions.UnauthorizedException
@@ -14,8 +12,6 @@ import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.serialization.JsonConvertException
-import java.net.ConnectException
-import java.net.NoRouteToHostException
 import kotlinx.serialization.SerializationException
 
 object ErrorHandler {
@@ -95,21 +91,9 @@ object ErrorHandler {
                 throw e
             }
         } catch (e: Throwable) {
-            val errorInfo =
-                when (e) {
-                    is RemoteAGNotFoundException -> ErrorInfo.remoteAGNotFoundException(e)
-                    is LocalAGNotFoundException -> ErrorInfo.localAGNotFoundException(e)
-                    is ConnectException,
-                    is NoRouteToHostException -> ErrorInfo.connectException(e)
-                    is SerializationException -> ErrorInfo.serializationException(e)
-                    is InvalidApiKeyException -> ErrorInfo.invalidApiKeyException(e)
-                    is AGMemberUnauthorizedException -> ErrorInfo.notMemberOfAGException(e)
-                    is APIException -> ErrorInfo.apiException(e)
-                    else -> {
-                        e.printStackTrace()
-                        ErrorInfo.exception(e)
-                    }
-                }
+            val errorInfo = ErrorInfo.fromException(e)
+            // Only exceptions ErrorInfo doesn't know get a raw title: those are bugs
+            if (errorInfo.title is UiText.Raw) e.printStackTrace()
             return ResultWithError(value = null, errorInfo = errorInfo)
         }
     }

@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.ui.screens.map
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.Place
@@ -9,7 +10,9 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshne
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.label
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.lastSeenFreshness
 import com.peppeosmio.lockate.utils.DateTimeUtils
+import com.peppeosmio.lockate.utils.UiText
 import java.time.format.TextStyle
+import java.util.Locale
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.datetime.DatePeriod
@@ -77,17 +80,26 @@ fun memberStatus(
     member: AGMember,
     places: List<Place>,
     now: Instant,
-): String {
-    val record = member.lastLocationRecord ?: return "No location yet"
+): UiText {
+    val record = member.lastLocationRecord ?: return UiText.Res(R.string.map_no_location_yet)
     val ago = DateTimeUtils.formatRelative(record.timestamp.toInstant(TimeZone.UTC), now)
-    val place = places.nearestContaining(record.coordinates)?.let { "At ${it.name}" }
+    val place =
+        places.nearestContaining(record.coordinates)?.let {
+            UiText.Res(R.string.map_at_place, it.name)
+        }
     val activity =
         when (record.activity) {
             UserActivity.Unknown -> null
-            UserActivity.Still -> if (place != null) "still" else "Still"
+            UserActivity.Still ->
+                UiText.Res(
+                    if (place != null) R.string.map_activity_still_lowercase
+                    else R.string.map_activity_still
+                )
             else -> record.activity.label
         }
-    return listOfNotNull(place, activity, ago).joinToString(" · ")
+    return listOfNotNull(place, activity, ago).reduce { first, second ->
+        UiText.Res(R.string.map_join_dot, first, second)
+    }
 }
 
 /** The place the member's last position is in, if any */
@@ -121,10 +133,16 @@ fun friendlyDateTime(
     utc: LocalDateTime,
     now: Instant,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
-): String {
+    locale: Locale = Locale.getDefault(),
+): UiText {
     val local = utc.toInstant(TimeZone.UTC).toLocalDateTime(timeZone)
     val time = "${local.hour}:${local.minute.toString().padStart(2, '0')}"
-    return "${dayName(local.date, now, timeZone, capitalized = true)} at $time"
+    val today = now.toLocalDateTime(timeZone).date
+    return when (local.date) {
+        today -> UiText.Res(R.string.map_datetime_today, time)
+        today.minus(DatePeriod(days = 1)) -> UiText.Res(R.string.map_datetime_yesterday, time)
+        else -> UiText.Res(R.string.map_datetime_date, shortDate(local.date, today, locale), time)
+    }
 }
 
 /** The day of a UTC time: "today", "yesterday", "3 Nov" or "3 Nov 2025" */
@@ -133,29 +151,20 @@ fun friendlyDay(
     utc: LocalDateTime,
     now: Instant,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
-): String = dayName(utc.toInstant(TimeZone.UTC).toLocalDateTime(timeZone).date, now, timeZone)
-
-@OptIn(ExperimentalTime::class)
-private fun dayName(
-    day: LocalDate,
-    now: Instant,
-    timeZone: TimeZone,
-    capitalized: Boolean = false,
-): String {
+    locale: Locale = Locale.getDefault(),
+): UiText {
+    val day = utc.toInstant(TimeZone.UTC).toLocalDateTime(timeZone).date
     val today = now.toLocalDateTime(timeZone).date
-    val name =
-        when (day) {
-            today -> "today"
-            today.minus(DatePeriod(days = 1)) -> "yesterday"
-            else -> {
-                val month =
-                    day.month
-                        .toJavaMonth()
-                        .getDisplayName(TextStyle.SHORT, java.util.Locale.ENGLISH)
-                if (day.year == today.year) "${day.day} $month" else "${day.day} $month ${day.year}"
-            }
-        }
-    return if (capitalized) name.replaceFirstChar { it.uppercase() } else name
+    return when (day) {
+        today -> UiText.Res(R.string.map_day_today)
+        today.minus(DatePeriod(days = 1)) -> UiText.Res(R.string.map_day_yesterday)
+        else -> UiText.Raw(shortDate(day, today, locale))
+    }
+}
+
+private fun shortDate(day: LocalDate, today: LocalDate, locale: Locale): String {
+    val month = day.month.toJavaMonth().getDisplayName(TextStyle.SHORT, locale)
+    return if (day.year == today.year) "${day.day} $month" else "${day.day} $month ${day.year}"
 }
 
 /** Who is inside a place, this phone's member first, then by name */
@@ -176,17 +185,28 @@ internal fun placeDots(inside: List<AGMember>, myMemberId: String): List<PlaceDo
 }
 
 /** Who is inside a place, as one line: "You're here", "Marco and Sara are here" */
-internal fun whoIsHere(inside: List<AGMember>, myMemberId: String): String {
-    val names = youFirst(inside, myMemberId).map { if (it.id == myMemberId) "You" else it.name }
+internal fun whoIsHere(inside: List<AGMember>, myMemberId: String): UiText {
+    val sorted = youFirst(inside, myMemberId)
+    val names: List<Any> = sorted.map {
+        if (it.id == myMemberId) UiText.Res(R.string.map_you) else it.name
+    }
     return when (names.size) {
-        1 -> if (names[0] == "You") "You're here" else "${names[0]} is here"
-        2 -> "${names[0]} and ${names[1]} are here"
-        else -> "${names[0]}, ${names[1]} and ${names.size - 2} more are here"
+        1 ->
+            if (sorted[0].id == myMemberId) UiText.Res(R.string.map_here_you)
+            else UiText.Res(R.string.map_here_one, names[0])
+        2 -> UiText.Res(R.string.map_here_two, names[0], names[1])
+        else ->
+            UiText.Plural(
+                R.plurals.map_here_many,
+                names.size - 2,
+                listOf(names[0], names[1], names.size - 2),
+            )
     }
 }
 
 /** Whose link a member joined through, as "Anna's link"; null when they didn't join through one */
-fun joinedThrough(member: AGMember, members: Map<String, AGMember>): String? {
+fun joinedThrough(member: AGMember, members: Map<String, AGMember>): UiText? {
     val inviterId = member.invitedByMemberId ?: return null
-    return members[inviterId]?.let { "${it.name}'s link" } ?: "a link"
+    return members[inviterId]?.let { UiText.Res(R.string.map_link_of, it.name) }
+        ?: UiText.Res(R.string.map_a_link)
 }

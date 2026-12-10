@@ -1,5 +1,7 @@
 package com.peppeosmio.lockate.service.geofence
 
+import com.peppeosmio.lockate.utils.UiText
+
 const val PLACE_NOTIFICATION_TIMEOUT_MILLIS = 60 * 60 * 1000L
 
 /** The texts of one member's transitions in a group, ready to be notified. */
@@ -7,15 +9,15 @@ data class PlaceEvents(
     val groupId: String,
     val groupName: String,
     val memberId: String,
-    val texts: List<String>,
+    val texts: List<UiText>,
 )
 
 data class PlaceNotification(
     val tag: String,
     val groupKey: String,
     val title: String,
-    val text: String,
-    val lines: List<String>,
+    val text: UiText,
+    val lines: List<UiText>,
     val whenMillis: Long,
 )
 
@@ -31,7 +33,7 @@ data class PlaceNotificationUpdate(
  * [PLACE_NOTIFICATION_TIMEOUT_MILLIS] are forgotten, like the notifications that expire with them.
  */
 class PlaceNotificationBook(private val now: () -> Long) {
-    private class Entry(val texts: List<String>, val atMillis: Long)
+    private class Entry(val texts: List<UiText>, val atMillis: Long)
 
     private val groups = mutableMapOf<String, MutableMap<String, Entry>>()
 
