@@ -120,6 +120,7 @@ val viewModelModule = module {
             mapStyleService = get<MapStyleService>(),
             placeSearchService = get<PlaceSearchService>(),
             permissionsService = get<PermissionsService>(),
+            languageService = get(),
         )
     }
 
