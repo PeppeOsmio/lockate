@@ -260,7 +260,7 @@ private fun HistoryMap(
 
 /**
  * The day's moves in their activity's colour, faded after [selectedTime], and a ring on every stop
- * outside the places.
+ * outside the places but the one the member is at.
  */
 @OptIn(ExperimentalTime::class)
 @Composable
@@ -303,8 +303,10 @@ private fun RouteOverlay(mapState: MapState, timeline: DayTimeline, selectedTime
                 routeRuns(points, selectedTime) { _, _ -> false }.map { RouteStroke(it, color) }
             }
         drawRoutes(strokes, halo, 5.dp)
+        val memberStay = timeline.stayAt(selectedTime)
         timeline.entries.zip(offsets).forEach { (entry, points) ->
-            if (entry !is Stay || entry.place != null) return@forEach
+            // the member's pin already shows the stop they are at
+            if (entry !is Stay || entry.place != null || entry === memberStay) return@forEach
             val center = points.firstOrNull()?.second ?: return@forEach
             val alpha = if (entry.start <= selectedTime) 1f else FUTURE_ALPHA
             drawCircle(halo.copy(alpha = alpha), 7.dp.toPx(), center)

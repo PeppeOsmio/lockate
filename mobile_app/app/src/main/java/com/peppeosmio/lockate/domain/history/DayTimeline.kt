@@ -73,6 +73,16 @@ data class DayTimeline(val entries: List<TimelineEntry>, val points: List<Histor
         it.start <= time && time <= it.end
     }
 
+    /**
+     * The stay [positionAt] puts the member in at [time]. Before the day's first position and after
+     * its last the member is held at that position, so [time] is held to them too.
+     */
+    fun stayAt(time: Instant): Stay? {
+        if (points.isEmpty()) return null
+        val held = time.coerceIn(points.first().time, points.last().time)
+        return entries.lastOrNull { it is Stay && it.start <= held && held <= it.end } as Stay?
+    }
+
     /** Where the member was at [time], on the line between the saved positions around it */
     fun positionAt(time: Instant): Coordinates? {
         if (points.isEmpty()) return null
@@ -228,13 +238,19 @@ private fun entryOf(runs: List<Run>, i: Int, run: Run): TimelineEntry =
                 start = run.points.first().time,
                 end = run.points.last().time,
                 place = null,
-                center =
-                    Coordinates(
-                        latitude = run.points.map { it.coordinates.latitude }.average(),
-                        longitude = run.points.map { it.coordinates.longitude }.average(),
-                    ),
+                center = run.points.map { it.coordinates }.nearestToAverage(),
             )
     }
+
+/** The average can fall where the member never was, across a street or inside a building */
+private fun List<Coordinates>.nearestToAverage(): Coordinates {
+    val average =
+        Coordinates(
+            latitude = map { it.latitude }.average(),
+            longitude = map { it.longitude }.average(),
+        )
+    return minBy { it.distanceMetersTo(average) }
+}
 
 /** Two stays one after the other were joined by travel no position was saved during */
 @OptIn(ExperimentalTime::class)

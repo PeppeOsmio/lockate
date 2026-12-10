@@ -95,6 +95,44 @@ class DayTimelineTest {
     }
 
     @Test
+    fun `a stop is centred on its saved position nearest the average`() {
+        val nearest = Coordinates(40.8601, 14.27)
+        val records =
+            listOf(
+                record(13, 0, north(5), UserActivity.OnFoot),
+                record(13, 10, Coordinates(40.8596, 14.27), UserActivity.Still),
+                record(13, 40, nearest, UserActivity.Still),
+                record(14, 0, Coordinates(40.8604, 14.27), UserActivity.Still),
+            )
+
+        val timeline = buildTimeline(records, emptyList())
+
+        // the average, 40.86003, is where no position was saved
+        assertEquals(nearest, (timeline.entries.last() as Stay).center)
+    }
+
+    @Test
+    fun `the member is at a stay between its first and last position, and past the day's ends`() {
+        val stop = north(20)
+        val records =
+            listOf(
+                record(8, 0, home.center, UserActivity.Still),
+                record(8, 30, home.center, UserActivity.Still),
+                record(8, 45, north(10), UserActivity.OnFoot),
+                record(9, 0, stop, UserActivity.Still),
+                record(9, 20, stop, UserActivity.Still),
+            )
+
+        val timeline = buildTimeline(records, listOf(home))
+
+        assertEquals(home, timeline.stayAt(instant(7, 0))?.place)
+        assertEquals(home, timeline.stayAt(instant(8, 15))?.place)
+        assertNull(timeline.stayAt(instant(8, 40)))
+        assertEquals(stop, timeline.stayAt(instant(9, 10))?.center)
+        assertEquals(stop, timeline.stayAt(instant(23, 0))?.center)
+    }
+
+    @Test
     fun `a short stop between two moves is part of the move`() {
         val records =
             listOf(
