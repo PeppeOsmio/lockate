@@ -13,7 +13,7 @@ class PresenceTextTest {
     @Test
     fun `going offline tells the last seen time in the local time zone`() {
         assertEquals(
-            UiText.Res(R.string.system_presence_offline_since, "Mario", "13:03"),
+            UiText.Plural(R.plurals.system_presence_offline_since, 13, listOf("Mario", "13:03")),
             presenceText(
                 "Mario",
                 online = false,

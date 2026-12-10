@@ -27,9 +27,21 @@
     <string name="map_ago_days">%1$d d ago</string>
     <string name="map_no_location_yet">No location yet</string>
     <string name="map_at_place">At %1$s</string>
-    <string name="map_datetime_today">Today at %1$s</string>
-    <string name="map_datetime_yesterday">Yesterday at %1$s</string>
-    <string name="map_datetime_date">%1$s at %2$s</string>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="map_datetime_today">
+        <item quantity="one">Today at %1$s</item>
+        <item quantity="other">Today at %1$s</item>
+    </plurals>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="map_datetime_yesterday">
+        <item quantity="one">Yesterday at %1$s</item>
+        <item quantity="other">Yesterday at %1$s</item>
+    </plurals>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="map_datetime_date">
+        <item quantity="one">%1$s at %2$s</item>
+        <item quantity="other">%1$s at %2$s</item>
+    </plurals>
     <string name="map_day_today">today</string>
     <string name="map_day_yesterday">yesterday</string>
     <string name="map_day_chip_today">Today</string>
@@ -37,6 +49,7 @@
     <string name="map_here_you">You\'re here</string>
     <string name="map_here_one">%1$s is here</string>
     <string name="map_here_two">%1$s and %2$s are here</string>
+    <string name="map_here_two_you">You and %1$s are here</string>
     <string name="map_link_of">%1$s\'s link</string>
     <string name="map_a_link">a link</string>
     <string name="map_group_label_two">%1$s and %2$s</string>
@@ -128,6 +141,10 @@
     <plurals name="map_here_many">
         <item quantity="one">%1$s, %2$s and %3$d more are here</item>
         <item quantity="other">%1$s, %2$s and %3$d more are here</item>
+    </plurals>
+    <plurals name="map_here_many_you">
+        <item quantity="one">You, %1$s and %2$d more are here</item>
+        <item quantity="other">You, %1$s and %2$d more are here</item>
     </plurals>
     <plurals name="map_members_count">
         <item quantity="one">%1$d member</item>

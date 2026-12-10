@@ -19,5 +19,9 @@ fun presenceText(
         lastSeen?.toInstant(TimeZone.UTC)?.toLocalDateTime(timeZone)
             ?: return UiText.Res(R.string.system_presence_offline, memberName)
     val time = "%02d:%02d".format(local.hour, local.minute)
-    return UiText.Res(R.string.system_presence_offline_since, memberName, time)
+    return UiText.Plural(
+        R.plurals.system_presence_offline_since,
+        local.hour,
+        listOf(memberName, time),
+    )
 }
