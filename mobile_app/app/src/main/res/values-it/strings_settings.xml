@@ -7,7 +7,6 @@
     <string name="settings_appearance">Aspetto</string>
     <string name="settings_language">Lingua</string>
     <string name="settings_language_phone">Lingua del telefono</string>
-    <string name="settings_language_text">Lockate cambia lingua subito.</string>
     <string name="settings_permissions">Permessi</string>
     <string name="settings_map_info">Le mappe e le ricerche passano direttamente da questo telefono a questi servizi. Possono capire quale zona guardi.</string>
     <string name="settings_reset_map">Ripristina mappa e ricerca ai valori predefiniti</string>

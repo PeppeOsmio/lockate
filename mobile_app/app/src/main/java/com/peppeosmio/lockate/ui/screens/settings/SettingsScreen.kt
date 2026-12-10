@@ -221,11 +221,6 @@ private fun LanguageDialog(
         title = { Text(stringResource(R.string.settings_language)) },
         text = {
             Column(Modifier.selectableGroup()) {
-                Text(
-                    stringResource(R.string.settings_language_text),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
                 LanguageOption(
                     title = stringResource(R.string.settings_language_phone),
                     subtitle = languageName(language.phone),
