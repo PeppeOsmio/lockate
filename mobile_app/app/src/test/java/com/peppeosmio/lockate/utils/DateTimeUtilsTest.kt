@@ -1,6 +1,7 @@
 package com.peppeosmio.lockate.utils
 
 import com.peppeosmio.lockate.R
+import java.util.Locale
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
@@ -67,13 +68,18 @@ class DateTimeUtilsTest {
 
     @OptIn(ExperimentalTime::class)
     @Test
-    fun `formatRelative falls back to the local date after a week`() {
+    fun `formatRelative gives the date and time after a week`() {
         val now = Instant.parse("2026-07-12T12:00:00Z")
-        val past = now - 7.days
+        val rome = TimeZone.of("Europe/Rome")
 
-        val expected = past.toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
-
-        assertEquals(UiText.Raw(expected), DateTimeUtils.formatRelative(past, now))
+        assertEquals(
+            UiText.Plural(R.plurals.map_datetime_date, 14, listOf("5 Jul", "14:00")),
+            DateTimeUtils.formatRelative(now - 7.days, now, rome, Locale.ENGLISH),
+        )
+        assertEquals(
+            UiText.Plural(R.plurals.map_datetime_date, 14, listOf("5 lug", "14:00")),
+            DateTimeUtils.formatRelative(now - 7.days, now, rome, Locale.ITALIAN),
+        )
     }
 
     @OptIn(ExperimentalTime::class)

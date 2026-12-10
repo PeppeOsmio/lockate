@@ -1,7 +1,6 @@
-package com.peppeosmio.lockate.ui.screens.map
+package com.peppeosmio.lockate.utils
 
 import com.peppeosmio.lockate.R
-import com.peppeosmio.lockate.utils.UiText
 import java.util.Locale
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -24,11 +23,11 @@ class FriendlyDateTest {
     @Test
     fun `today and yesterday by name, in the local time zone`() {
         assertEquals(
-            UiText.Res(R.string.map_datetime_today, "14:25"),
+            UiText.Plural(R.plurals.map_datetime_today, 14, listOf("14:25")),
             dateTime(LocalDateTime(2026, 11, 22, 13, 25)),
         )
         assertEquals(
-            UiText.Res(R.string.map_datetime_yesterday, "9:05"),
+            UiText.Plural(R.plurals.map_datetime_yesterday, 9, listOf("9:05")),
             dateTime(LocalDateTime(2026, 11, 21, 8, 5)),
         )
     }
@@ -36,7 +35,7 @@ class FriendlyDateTest {
     @Test
     fun `older days by date, with the year only when it isn't this one`() {
         assertEquals(
-            UiText.Res(R.string.map_datetime_date, "3 Nov", "19:40"),
+            UiText.Plural(R.plurals.map_datetime_date, 19, listOf("3 Nov", "19:40")),
             dateTime(LocalDateTime(2026, 11, 3, 18, 40)),
         )
         assertEquals(UiText.Res(R.string.map_day_today), day(LocalDateTime(2026, 11, 22, 0, 30)))
@@ -46,7 +45,7 @@ class FriendlyDateTest {
     @Test
     fun `month names follow the language`() {
         assertEquals(
-            UiText.Res(R.string.map_datetime_date, "3 nov", "19:40"),
+            UiText.Plural(R.plurals.map_datetime_date, 19, listOf("3 nov", "19:40")),
             dateTime(LocalDateTime(2026, 11, 3, 18, 40), Locale.ITALIAN),
         )
         assertEquals(
@@ -54,5 +53,13 @@ class FriendlyDateTest {
             day(LocalDateTime(2025, 11, 3, 12, 0), Locale.ITALIAN),
         )
         assertEquals(UiText.Raw("14 mar"), day(LocalDateTime(2026, 3, 14, 12, 0), Locale.ITALIAN))
+    }
+
+    @Test
+    fun `the hour picks the phrase, so Italian can elide the article at one o'clock`() {
+        assertEquals(
+            UiText.Plural(R.plurals.map_datetime_today, 1, listOf("1:05")),
+            dateTime(LocalDateTime(2026, 11, 22, 0, 5)),
+        )
     }
 }

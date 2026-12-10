@@ -49,7 +49,11 @@
     <string name="groups_invite_copy">Copy</string>
     <string name="groups_invite_or_scan">or let them scan it</string>
     <string name="groups_invite_qr_description">QR code of the invite link</string>
-    <string name="groups_invite_expires_at">Expires in an hour, at %1$s</string>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="groups_invite_expires_at">
+        <item quantity="one">Expires in an hour, at %1$s</item>
+        <item quantity="other">Expires in an hour, at %1$s</item>
+    </plurals>
     <string name="groups_invite_warning_bold">Whoever gets this link can join.</string>
     <string name="groups_invite_warning">Send it only to the person you\'re inviting</string>
     <string name="groups_invite_open_title">Open invites</string>
