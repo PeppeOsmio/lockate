@@ -91,8 +91,16 @@
     <string name="settings_server_api_key_optional">Chiave API (facoltativa)</string>
     <string name="settings_server_api_key_hint">Solo se il server la richiede</string>
     <string name="settings_server_groups">Gruppi su questo server</string>
-    <string name="settings_server_group_sharing">Condivide</string>
-    <string name="settings_server_group_not_sharing">Non condivide</string>
+    <plurals name="settings_server_group_sharing">
+        <item quantity="one">%1$d membro · condivide</item>
+        <item quantity="many">%1$d membri · condivide</item>
+        <item quantity="other">%1$d membri · condivide</item>
+    </plurals>
+    <plurals name="settings_server_group_not_sharing">
+        <item quantity="one">%1$d membro · non condivide</item>
+        <item quantity="many">%1$d membri · non condivide</item>
+        <item quantity="other">%1$d membri · non condivide</item>
+    </plurals>
     <string name="settings_server_first_launch_hint">Potrai aggiungere altri server più tardi dal menu</string>
     <string name="settings_server_add_hint">Si apre senza gruppi. Creane uno o unisciti a uno lì.</string>
     <string name="settings_server_remove">Rimuovi da questo telefono</string>
