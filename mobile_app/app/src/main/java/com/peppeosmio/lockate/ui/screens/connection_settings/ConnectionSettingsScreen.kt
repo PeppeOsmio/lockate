@@ -143,9 +143,13 @@ fun ConnectionSettingsScreen(
         }
         val scrollState = rememberScrollState()
         val imeVisible = WindowInsets.isImeVisible
-        // Connect sits under the fields: show it when the keyboard opens
+        // Connect sits under the fields: show it when the keyboard opens. Edit saves from the top
+        // bar
+        // keyed on maxValue too, which grows while the keyboard slides in
         LaunchedEffect(imeVisible, scrollState.maxValue) {
-            if (imeVisible) scrollState.animateScrollTo(scrollState.maxValue)
+            if (imeVisible && mode != ServerScreenMode.Edit) {
+                scrollState.animateScrollTo(scrollState.maxValue)
+            }
         }
         Column(
             modifier =
