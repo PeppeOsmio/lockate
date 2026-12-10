@@ -3,6 +3,8 @@ package com.peppeosmio.lockate.ui.screens.settings
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Accent
 import com.peppeosmio.lockate.domain.Appearance
+import com.peppeosmio.lockate.domain.LanguageChoice
+import com.peppeosmio.lockate.domain.languageName
 import com.peppeosmio.lockate.ui.screens.appearance.label
 import com.peppeosmio.lockate.ui.screens.appearance.summaryLabel
 import com.peppeosmio.lockate.utils.LockatePermission
@@ -29,6 +31,9 @@ data class SettingsState(
     val urls: Map<SettingsUrl, String?> = emptyMap(),
     val draft: UrlDraft? = null,
     val permissions: Map<LockatePermission, Boolean> = emptyMap(),
+    /** Null where the app can't have its own language (Android 12) */
+    val language: LanguageChoice? = null,
+    val isLanguageDialogOpen: Boolean = false,
 )
 
 /** A saved URL as the row shows it: the default's name, or the address without its scheme */
@@ -74,6 +79,14 @@ fun appearanceSummary(appearance: Appearance): UiText {
         }
     return joinSummary(appearance.themeMode.summaryLabel(), accent)
 }
+
+/** The Language row: "Phone's language · English", or the language chosen: "Italiano" */
+fun languageSummary(language: LanguageChoice): UiText =
+    language.selected?.let { UiText.Raw(languageName(it)) }
+        ?: joinSummary(
+            UiText.Res(R.string.settings_language_phone),
+            UiText.Raw(languageName(language.phone)),
+        )
 
 private fun joinSummary(first: UiText, second: UiText?): UiText =
     second?.let { UiText.Res(R.string.settings_summary_join, first, it) } ?: first

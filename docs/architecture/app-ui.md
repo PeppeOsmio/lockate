@@ -360,10 +360,18 @@ names the server. The pencil on a row opens the server screen, which has three m
 
 ## Languages
 
-The app speaks English and Italian, following the phone's language; Android 13 and later also
-let the user pick the app's language in the system settings, as the build lists the languages it
-has (`generateLocaleConfig`). There is no language picker in the app.
+The app speaks English and Italian, following the phone's language until the user picks one in
+Settings → Language. The choice is Android's own per-app language (`LocaleManager`), the same one
+the system settings change, so the two always agree and Android recreates the screens in the new
+language at once. The build lists the languages it has (`generateLocaleConfig`), and the dialog
+offers those. Android 12 has no per-app language, so there the row is hidden and the app follows
+the phone.
 
+- **The Language row** says "Phone's language · English" while it follows the phone, naming the
+  language the app actually speaks then (the first of the phone's languages it has, else English),
+  or the language picked.
+- **Each language is named in its own language** ("English", "Italiano"), so anyone finds theirs
+  whatever language the app is in. Picking applies at once, so the dialog has only Cancel.
 - **Where texts live**: every text the user sees is a string resource, in English under
   `res/values/` and in Italian under `res/values-it/`. Words many screens share (Cancel, Save,
   errors) are in `strings.xml`; each area keeps the rest in its own file with a prefix on every
