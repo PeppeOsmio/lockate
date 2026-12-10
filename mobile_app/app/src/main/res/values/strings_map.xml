@@ -77,7 +77,7 @@
     <string name="map_leave_text">You stop sharing with %1$s and it disappears from this phone. Coming back takes a new invite.</string>
     <string name="map_leave_confirm">Leave</string>
     <string name="map_delete_title">Delete %1$s for everyone?</string>
-    <string name="map_delete_text_alone">%1$s and its places are deleted for you. This can\'t be undone.</string>
+    <string name="map_delete_text_alone">%1$s, its places and its history are deleted for you. This can\'t be undone.</string>
     <string name="map_make_admin_title">Make %1$s an admin?</string>
     <string name="map_make_admin_text">They will be able to delete the group and make other members admins. This can\'t be undone from the app.</string>
     <!-- Bottom sheet -->
@@ -135,8 +135,8 @@
         <item quantity="other">%1$s and %2$d others</item>
     </plurals>
     <plurals name="map_delete_text_members">
-        <item quantity="one">%1$s and its places are deleted for the %2$d member. This can\'t be undone.</item>
-        <item quantity="other">%1$s and its places are deleted for all %2$d members. This can\'t be undone.</item>
+        <item quantity="one">%1$s, its places and its history are deleted for the %2$d member. This can\'t be undone.</item>
+        <item quantity="other">%1$s, its places and its history are deleted for all %2$d members. This can\'t be undone.</item>
     </plurals>
     <plurals name="map_here_many">
         <item quantity="one">%1$s, %2$s and %3$d more are here</item>
