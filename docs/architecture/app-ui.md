@@ -364,3 +364,29 @@ names the server. The pencil on a row opens the server screen, which has three m
   section, so it sits in it and not at the bottom of the screen.
 - **This phone**, first on the screen: Appearance ("System theme · Orange") and Permissions, with
   a summary ("Location all the time · notifications on").
+
+## Languages
+
+The app speaks English and Italian, following the phone's language; Android 13 and later also
+let the user pick the app's language in the system settings, as the build lists the languages it
+has (`generateLocaleConfig`). There is no language picker in the app.
+
+- **Where texts live**: every text the user sees is a string resource, in English under
+  `res/values/` and in Italian under `res/values-it/`. Words many screens share (Cancel, Save,
+  errors) are in `strings.xml`; each area keeps the rest in its own file with a prefix on every
+  key: `strings_map.xml` (`map_`), `strings_places.xml` (`places_`), `strings_history.xml`
+  (`history_`), `strings_groups.xml` (`groups_`), `strings_settings.xml` (`settings_`),
+  `strings_system.xml` (`system_`: notifications and background work).
+- **Code without a Context**: ViewModels, errors and the functions that build sentences return a
+  `UiText`, a resource id with its arguments; the screen turns it into text. So the text follows
+  a language change, and plain JVM tests check which text is chosen without loading resources.
+  `UiText.Raw` holds what isn't translated: names, URLs, what the server or an exception said.
+- **Quantities** use plurals: Italian has a `many` form besides `one` and `other`.
+- **Dates and numbers** use the phone's language ("1,5 km", "lun 3"). Text meant for other
+  programs, like the coordinates the user shares, always uses `Locale.ROOT`: a decimal comma
+  there would be read as the separator between latitude and longitude.
+- **What stays in code**: logs, exception messages for developers, brand names and the
+  `@Preview` sample data.
+- **Adding a language**: copy every `res/values/strings*.xml` into `res/values-<code>/` and
+  translate it. Lint fails on a key with no translation (`MissingTranslation`), so a language is
+  either complete or not shipped.
