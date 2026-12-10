@@ -45,7 +45,7 @@
     <string name="places_coordinates_copied">Coordinate copiate negli appunti</string>
     <string name="places_saving">Salvataggio…</string>
     <string name="places_my_location">La mia posizione</string>
-    <string name="places_search_placeholder">Cerca un luogo o delle coordinate</string>
+    <string name="places_search_placeholder">Cerca luogo o coordinate</string>
     <string name="places_clear_the_search">Cancella la ricerca</string>
     <string name="places_coordinates">Coordinate</string>
     <string name="places_search_failed">Impossibile cercare adesso</string>
