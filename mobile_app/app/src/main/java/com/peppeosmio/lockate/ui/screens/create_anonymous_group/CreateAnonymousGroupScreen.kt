@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -91,7 +91,7 @@ fun CreateAnonymousGroupScreen(
                 modifier =
                     Modifier.weight(1f)
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 FormField(
@@ -108,21 +108,21 @@ fun CreateAnonymousGroupScreen(
                     errorText = state.userNameError?.asString(),
                     enabled = !state.showLoadingOverlay,
                 )
-            }
-            Button(
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
-                enabled = !state.showLoadingOverlay,
-                onClick = {
-                    focusManager.clearFocus()
-                    viewModel.createAnonymousGroup(connectionSettingsId)
-                },
-            ) {
-                Text(
-                    stringResource(
-                        if (state.showLoadingOverlay) R.string.groups_create_creating
-                        else R.string.groups_create_button
+                Button(
+                    modifier = Modifier.padding(top = 12.dp).fillMaxWidth().height(48.dp),
+                    enabled = !state.showLoadingOverlay,
+                    onClick = {
+                        focusManager.clearFocus()
+                        viewModel.createAnonymousGroup(connectionSettingsId)
+                    },
+                ) {
+                    Text(
+                        stringResource(
+                            if (state.showLoadingOverlay) R.string.groups_create_creating
+                            else R.string.groups_create_button
+                        )
                     )
-                )
+                }
             }
         }
     }
