@@ -27,9 +27,24 @@
     <string name="map_ago_days">%1$d g fa</string>
     <string name="map_no_location_yet">Ancora nessuna posizione</string>
     <string name="map_at_place">A %1$s</string>
-    <string name="map_datetime_today">Oggi alle %1$s</string>
-    <string name="map_datetime_yesterday">Ieri alle %1$s</string>
-    <string name="map_datetime_date">%1$s alle %2$s</string>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="map_datetime_today">
+        <item quantity="one">Oggi all\'%1$s</item>
+        <item quantity="many">Oggi alle %1$s</item>
+        <item quantity="other">Oggi alle %1$s</item>
+    </plurals>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="map_datetime_yesterday">
+        <item quantity="one">Ieri all\'%1$s</item>
+        <item quantity="many">Ieri alle %1$s</item>
+        <item quantity="other">Ieri alle %1$s</item>
+    </plurals>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="map_datetime_date">
+        <item quantity="one">%1$s all\'%2$s</item>
+        <item quantity="many">%1$s alle %2$s</item>
+        <item quantity="other">%1$s alle %2$s</item>
+    </plurals>
     <string name="map_day_today">oggi</string>
     <string name="map_day_yesterday">ieri</string>
     <string name="map_day_chip_today">Oggi</string>
@@ -37,6 +52,7 @@
     <string name="map_here_you">Sei qui</string>
     <string name="map_here_one">%1$s è qui</string>
     <string name="map_here_two">%1$s e %2$s sono qui</string>
+    <string name="map_here_two_you">Tu e %1$s siete qui</string>
     <string name="map_link_of">il link di %1$s</string>
     <string name="map_a_link">un link</string>
     <string name="map_group_label_two">%1$s e %2$s</string>
@@ -118,9 +134,9 @@
     <string name="map_form_hide_field">Nascondi %1$s</string>
     <string name="map_form_show_field">Mostra %1$s</string>
     <plurals name="map_group_label_others">
-        <item quantity="one">%1$s e un altro</item>
-        <item quantity="many">%1$s e altri %2$d</item>
-        <item quantity="other">%1$s e altri %2$d</item>
+        <item quantity="one">%1$s e un\'altra persona</item>
+        <item quantity="many">%1$s e altre %2$d persone</item>
+        <item quantity="other">%1$s e altre %2$d persone</item>
     </plurals>
     <plurals name="map_delete_text_members">
         <item quantity="one">%1$s e i suoi luoghi vengono eliminati per il membro. L\'azione non si può annullare.</item>
@@ -128,9 +144,14 @@
         <item quantity="other">%1$s e i suoi luoghi vengono eliminati per tutti i %2$d membri. L\'azione non si può annullare.</item>
     </plurals>
     <plurals name="map_here_many">
-        <item quantity="one">%1$s, %2$s e un altro sono qui</item>
-        <item quantity="many">%1$s, %2$s e altri %3$d sono qui</item>
-        <item quantity="other">%1$s, %2$s e altri %3$d sono qui</item>
+        <item quantity="one">%1$s, %2$s e un\'altra persona sono qui</item>
+        <item quantity="many">%1$s, %2$s e altre %3$d persone sono qui</item>
+        <item quantity="other">%1$s, %2$s e altre %3$d persone sono qui</item>
+    </plurals>
+    <plurals name="map_here_many_you">
+        <item quantity="one">Tu, %1$s e un\'altra persona siete qui</item>
+        <item quantity="many">Tu, %1$s e altre %2$d persone siete qui</item>
+        <item quantity="other">Tu, %1$s e altre %2$d persone siete qui</item>
     </plurals>
     <plurals name="map_members_count">
         <item quantity="one">%1$d membro</item>

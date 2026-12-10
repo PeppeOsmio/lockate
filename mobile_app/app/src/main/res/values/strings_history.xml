@@ -55,14 +55,34 @@
 
     <!-- Lines of the day -->
     <string name="history_no_position_at_time">No position saved at this time</string>
-    <string name="history_at_since">At %1$s since %2$s</string>
-    <string name="history_stopped_since">Stopped since %1$s</string>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="history_at_since">
+        <item quantity="one">At %1$s since %2$s</item>
+        <item quantity="other">At %1$s since %2$s</item>
+    </plurals>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="history_stopped_since">
+        <item quantity="one">Stopped since %1$s</item>
+        <item quantity="other">Stopped since %1$s</item>
+    </plurals>
     <string name="history_a_stop">a stop</string>
-    <string name="history_move_left">%1$s · left %2$s at %3$s</string>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="history_move_left">
+        <item quantity="one">%1$s · left %2$s at %3$s</item>
+        <item quantity="other">%1$s · left %2$s at %3$s</item>
+    </plurals>
     <string name="history_move_line">%1$s · %2$s · %3$s</string>
     <string name="history_stop_duration">Stop · %1$s</string>
-    <string name="history_stay_since_still_there">Since %1$s · still there</string>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="history_stay_since_still_there">
+        <item quantity="one">Since %1$s · still there</item>
+        <item quantity="other">Since %1$s · still there</item>
+    </plurals>
     <string name="history_stay_no_place">%1$s – %2$s · no place here</string>
-    <string name="history_stay_until">Until %1$s · %2$s</string>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="history_stay_until">
+        <item quantity="one">Until %1$s · %2$s</item>
+        <item quantity="other">Until %1$s · %2$s</item>
+    </plurals>
     <string name="history_stay_range">%1$s – %2$s · %3$s</string>
 </resources>

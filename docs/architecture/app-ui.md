@@ -375,6 +375,11 @@ has (`generateLocaleConfig`). There is no language picker in the app.
   a language change, and plain JVM tests check which text is chosen without loading resources.
   `UiText.Raw` holds what isn't translated: names, URLs, what the server or an exception said.
 - **Quantities** use plurals: Italian has a `many` form besides `one` and `other`.
+- **Clock times in a sentence** ("at 13:05", "since 9:40") are plurals too, keyed on the hour:
+  Italian elides the article before one o'clock ("all'1:05", "alle 13:05").
+- **Nobody's gender is known**, so Italian texts about a member or the user avoid gendered
+  forms ("ha raggiunto Casa", not "è arrivato a Casa"). A sentence with "you" in it has its own
+  key, since it changes the verb ("Tu e Marco siete qui").
 - **Dates and numbers** use the phone's language ("1,5 km", "lun 3"). Text meant for other
   programs, like the coordinates the user shares, always uses `Locale.ROOT`: a decimal comma
   there would be read as the separator between latitude and longitude.

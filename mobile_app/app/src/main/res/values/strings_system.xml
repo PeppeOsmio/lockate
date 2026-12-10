@@ -21,5 +21,9 @@
     <string name="system_place_left">%1$s left %2$s</string>
     <string name="system_presence_online">%1$s is sharing their location again</string>
     <string name="system_presence_offline">%1$s stopped sharing their location</string>
-    <string name="system_presence_offline_since">%1$s stopped sharing their location (last seen %2$s)</string>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="system_presence_offline_since">
+        <item quantity="one">%1$s stopped sharing their location (last seen %2$s)</item>
+        <item quantity="other">%1$s stopped sharing their location (last seen %2$s)</item>
+    </plurals>
 </resources>

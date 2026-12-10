@@ -21,7 +21,7 @@
     <string name="groups_join_example_title">Come appare un invito</string>
     <string name="groups_invite_message">Unisciti al mio gruppo su Lockate: %1$s</string>
     <string name="groups_join_confirm_title">Unirti a %1$s?</string>
-    <string name="groups_join_invited_by">%1$s ti ha invitato · su %2$s</string>
+    <string name="groups_join_invited_by">Invito di %1$s · su %2$s</string>
     <string name="groups_join_name_hint">Gli altri vedono questo nome. Solo il gruppo può leggerlo.</string>
     <string name="groups_join_info">Dopo l\'ingresso, i membri di %1$s vedono dove sei ogni volta che condividi la tua posizione con loro.</string>
     <string name="groups_join_button">Unisciti a %1$s</string>
@@ -49,7 +49,12 @@
     <string name="groups_invite_copy">Copia</string>
     <string name="groups_invite_or_scan">oppure fallo scansionare</string>
     <string name="groups_invite_qr_description">QR code del link di invito</string>
-    <string name="groups_invite_expires_at">Scade tra un\'ora, alle %1$s</string>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="groups_invite_expires_at">
+        <item quantity="one">Scade tra un\'ora, all\'%1$s</item>
+        <item quantity="many">Scade tra un\'ora, alle %1$s</item>
+        <item quantity="other">Scade tra un\'ora, alle %1$s</item>
+    </plurals>
     <string name="groups_invite_warning_bold">Chiunque riceva questo link può unirsi.</string>
     <string name="groups_invite_warning">Invialo solo alla persona che inviti</string>
     <string name="groups_invite_open_title">Inviti aperti</string>
