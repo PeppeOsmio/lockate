@@ -3,6 +3,7 @@ package com.peppeosmio.lockate.ui.screens.places
 import android.content.ClipData
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -658,8 +659,9 @@ private fun EditorFields(
                 )
             }
         }
+        // the selected chip's check makes the row wider than a narrow phone
         Row(
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             for (preset in PlaceEditorViewModel.RADIUS_PRESETS) {
