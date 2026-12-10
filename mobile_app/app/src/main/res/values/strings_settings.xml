@@ -8,7 +8,6 @@
     <string name="settings_appearance">Appearance</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_phone">Phone\'s language</string>
-    <string name="settings_language_text">Lockate changes language right away.</string>
     <string name="settings_permissions">Permissions</string>
     <string name="settings_map_info">Map tiles and searches go straight from this phone to these services. They can tell which area you look at.</string>
     <string name="settings_reset_map">Reset map and search to defaults</string>
