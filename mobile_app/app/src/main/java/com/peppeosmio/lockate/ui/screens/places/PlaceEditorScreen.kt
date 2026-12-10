@@ -29,12 +29,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -85,7 +87,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -331,7 +332,9 @@ private fun EditorContent(
         scaffoldState = scaffoldState,
         sheetContent = {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -589,8 +592,7 @@ private fun EditorFields(
         modifier =
             Modifier.imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
     ) {
         if (state.center == null) return@Column
         FormField(
@@ -607,7 +609,7 @@ private fun EditorFields(
         val isRadiusValid = parseRadiusMeters(state.radiusText) != null
         OutlinedTextField(
             modifier =
-                Modifier.fillMaxWidth().onFocusChanged {
+                Modifier.fillMaxWidth().padding(top = 16.dp).onFocusChanged {
                     // the place is shown whole once the field is left, like after the slider
                     if (hadFocus && !it.isFocused) onRadiusChangeFinished()
                     hadFocus = it.isFocused
@@ -635,7 +637,7 @@ private fun EditorFields(
             singleLine = true,
             enabled = !state.isSaving,
         )
-        Column {
+        Column(Modifier.padding(top = 8.dp)) {
             Slider(
                 value = radiusToSlider(state.radiusMeters),
                 onValueChange = { viewModel.setRadius(sliderToRadius(it)) },
@@ -656,23 +658,28 @@ private fun EditorFields(
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             for (preset in PlaceEditorViewModel.RADIUS_PRESETS) {
                 FilterChip(
-                    modifier = Modifier.weight(1f),
                     selected = state.radiusMeters == preset,
                     onClick = {
                         viewModel.setRadius(preset)
                         onRadiusChangeFinished()
                     },
-                    label = {
-                        Text(
-                            formatRadius(preset).asString(),
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                        )
-                    },
+                    label = { Text(formatRadius(preset).asString(), maxLines = 1) },
+                    leadingIcon =
+                        if (state.radiusMeters == preset) {
+                            {
+                                Icon(
+                                    Icons.Filled.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                )
+                            }
+                        } else null,
                     enabled = !state.isSaving,
                 )
             }
