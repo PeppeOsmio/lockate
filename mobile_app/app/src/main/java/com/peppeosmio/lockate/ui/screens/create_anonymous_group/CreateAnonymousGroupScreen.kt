@@ -27,8 +27,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.ui.composables.ErrorDialog
 import com.peppeosmio.lockate.ui.composables.FormField
 import org.koin.compose.viewmodel.koinViewModel
@@ -42,6 +45,7 @@ fun CreateAnonymousGroupScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
 
     LaunchedEffect(true) {
@@ -49,7 +53,10 @@ fun CreateAnonymousGroupScreen(
             if (message.errorInfo != null) {
                 viewModel.showErrorDialog(message)
             } else {
-                snackbarHostState.showSnackbar(message = message.text, withDismissAction = true)
+                snackbarHostState.showSnackbar(
+                    message = message.text.resolve(context),
+                    withDismissAction = true,
+                )
             }
         }
     }
@@ -61,10 +68,13 @@ fun CreateAnonymousGroupScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("New group") },
+                title = { Text(stringResource(R.string.groups_create_title)) },
                 navigationIcon = {
                     IconButton(onClick = navigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back),
+                        )
                     }
                 },
             )
@@ -87,15 +97,15 @@ fun CreateAnonymousGroupScreen(
                 FormField(
                     value = state.groupNameText,
                     onValueChange = viewModel::setGroupNameText,
-                    label = "Group name",
-                    errorText = state.groupNameError,
+                    label = stringResource(R.string.groups_create_group_name),
+                    errorText = state.groupNameError?.asString(),
                     enabled = !state.showLoadingOverlay,
                 )
                 FormField(
                     value = state.userNameText,
                     onValueChange = viewModel::setUserNameText,
-                    label = "Your name in this group",
-                    errorText = state.userNameError,
+                    label = stringResource(R.string.groups_your_name),
+                    errorText = state.userNameError?.asString(),
                     enabled = !state.showLoadingOverlay,
                 )
             }
@@ -107,7 +117,12 @@ fun CreateAnonymousGroupScreen(
                     viewModel.createAnonymousGroup(connectionSettingsId)
                 },
             ) {
-                Text(if (state.showLoadingOverlay) "Creating…" else "Create group")
+                Text(
+                    stringResource(
+                        if (state.showLoadingOverlay) R.string.groups_create_creating
+                        else R.string.groups_create_button
+                    )
+                )
             }
         }
     }

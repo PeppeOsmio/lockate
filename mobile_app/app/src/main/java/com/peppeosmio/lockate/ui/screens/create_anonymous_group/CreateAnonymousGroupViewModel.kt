@@ -2,10 +2,12 @@ package com.peppeosmio.lockate.ui.screens.create_anonymous_group
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.service.anonymous_group.PayloadCodec
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
+import com.peppeosmio.lockate.utils.UiText
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,10 +36,14 @@ class CreateAnonymousGroupViewModel(private val anonymousGroupService: Anonymous
         val groupNameBlank = state.value.groupNameText.isBlank()
         val userNameBlank = state.value.userNameText.isBlank()
         if (groupNameBlank) {
-            _state.update { it.copy(groupNameError = "Please enter the group name") }
+            _state.update {
+                it.copy(groupNameError = UiText.Res(R.string.groups_create_error_group_name))
+            }
         }
         if (userNameBlank) {
-            _state.update { it.copy(userNameError = "Please enter the user name") }
+            _state.update {
+                it.copy(userNameError = UiText.Res(R.string.groups_create_error_user_name))
+            }
         }
         return !(groupNameBlank || userNameBlank)
     }
@@ -71,7 +77,7 @@ class CreateAnonymousGroupViewModel(private val anonymousGroupService: Anonymous
                 e.printStackTrace()
                 _snackbarEvents.trySend(
                     SnackbarErrorMessage(
-                        text = "Can't create anonymous group",
+                        text = UiText.Res(R.string.groups_create_failed),
                         errorInfo = ErrorInfo.fromException(e),
                     )
                 )

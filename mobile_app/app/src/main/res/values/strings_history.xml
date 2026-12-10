@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Titles -->
+    <string name="history_your_title">Your history</string>
+    <string name="history_member_title">%1$s\'s history</string>
+    <string name="history_group_title">%1$s\'s history</string>
+    <string name="history_load_error">Can\'t load the history</string>
+
+    <!-- Map and list controls -->
+    <string name="history_back_to_map">Back to the map</string>
+    <string name="history_whole_group">Whole group</string>
+    <string name="history_pause">Pause</string>
+    <string name="history_play_day">Play the day</string>
+    <string name="history_playback_speed">Playback speed, ×%1$d</string>
+    <string name="history_see_as_list">See as list</string>
+    <string name="history_time_of_day">Time of day</string>
+    <string name="history_now">now</string>
+    <string name="history_add_place_here">Add place here</string>
+    <string name="history_on_map">On map</string>
+    <string name="history_kept_for">History is kept for 7 days</string>
+
+    <!-- Empty days -->
+    <string name="history_empty_today">No positions saved today yet</string>
+    <string name="history_empty_day">No positions saved this day</string>
+
+    <!-- Day summary -->
+    <string name="history_travelled">travelled</string>
+    <string name="history_moving_label">moving</string>
+    <string name="history_moving_duration">%1$s moving</string>
+    <plurals name="history_summary">
+        <item quantity="one">%1$d place · %2$s</item>
+        <item quantity="other">%1$d places · %2$s</item>
+    </plurals>
+
+    <!-- Distances and durations -->
+    <string name="history_distance_m">%1$d m</string>
+    <string name="history_distance_km">%1$s km</string>
+    <string name="history_duration_min">%1$d min</string>
+    <string name="history_duration_h">%1$d h</string>
+    <string name="history_duration_h_min">%1$d h %2$d min</string>
+
+    <!-- Activities and statuses -->
+    <string name="history_on_foot">On foot</string>
+    <string name="history_bike">Bike</string>
+    <string name="history_car">Car</string>
+    <string name="history_by_bike">By bike</string>
+    <string name="history_in_vehicle">In a vehicle</string>
+    <string name="history_moving">Moving</string>
+    <string name="history_still">Still</string>
+    <string name="history_not_sharing">Not sharing</string>
+    <string name="history_stop">Stop</string>
+    <string name="history_stopped">Stopped</string>
+    <string name="history_at_place">At %1$s</string>
+    <string name="history_member_you">%1$s (you)</string>
+
+    <!-- Lines of the day -->
+    <string name="history_no_position_at_time">No position saved at this time</string>
+    <string name="history_at_since">At %1$s since %2$s</string>
+    <string name="history_stopped_since">Stopped since %1$s</string>
+    <string name="history_a_stop">a stop</string>
+    <string name="history_move_left">%1$s · left %2$s at %3$s</string>
+    <string name="history_move_line">%1$s · %2$s · %3$s</string>
+    <string name="history_stop_duration">Stop · %1$s</string>
+    <string name="history_stay_since_still_there">Since %1$s · still there</string>
+    <string name="history_stay_no_place">%1$s – %2$s · no place here</string>
+    <string name="history_stay_until">Until %1$s · %2$s</string>
+    <string name="history_stay_range">%1$s – %2$s · %3$s</string>
+</resources>

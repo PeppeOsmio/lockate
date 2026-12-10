@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.screens.connection_settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Connection
 import com.peppeosmio.lockate.domain.ServerUrl
 import com.peppeosmio.lockate.exceptions.InvalidApiKeyException
@@ -16,6 +17,7 @@ import com.peppeosmio.lockate.ui.screens.join_anonymous_group.NewServerInvite
 import com.peppeosmio.lockate.utils.ErrorHandler
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
+import com.peppeosmio.lockate.utils.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +38,7 @@ class ConnectionSettingsViewModel(
 
     // after adding a server, or picking the one already saved, the map opens on it; the message
     // says why when it isn't a new server
-    private val _navigateHomeEvents = Channel<String?>(Channel.BUFFERED)
+    private val _navigateHomeEvents = Channel<UiText?>(Channel.BUFFERED)
     val navigateHomeEvents = _navigateHomeEvents.receiveAsFlow()
 
     // after adding the server of an invite link: the join goes on with that link
@@ -92,7 +94,10 @@ class ConnectionSettingsViewModel(
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false) }
                 _snackbarEvents.trySend(
-                    SnackbarErrorMessage("Can't load the server", ErrorInfo.fromException(e))
+                    SnackbarErrorMessage(
+                        UiText.Res(R.string.settings_server_error_load),
+                        ErrorInfo.fromException(e),
+                    )
                 )
             }
         }
@@ -134,7 +139,9 @@ class ConnectionSettingsViewModel(
         val current = state.value
         if (current.isWorking) return
         if (current.url.isBlank()) {
-            _snackbarEvents.trySend(SnackbarErrorMessage(text = "Enter the server's address"))
+            _snackbarEvents.trySend(
+                SnackbarErrorMessage(UiText.Res(R.string.settings_server_error_address))
+            )
             return
         }
         viewModelScope.launch {
@@ -157,18 +164,23 @@ class ConnectionSettingsViewModel(
             } catch (e: ServerAlreadyAddedException) {
                 if (current.mode == ServerScreenMode.Edit) {
                     _snackbarEvents.trySend(
-                        SnackbarErrorMessage(text = "Another server has this address")
+                        SnackbarErrorMessage(UiText.Res(R.string.settings_server_error_duplicate))
                     )
                 } else {
                     connectionService.saveSelectedConnectionSettingsId(e.connectionId)
                     current.inviteLink?.let { _navigateToJoinEvents.trySend(it) }
-                        ?: _navigateHomeEvents.trySend("Already added")
+                        ?: _navigateHomeEvents.trySend(
+                            UiText.Res(R.string.settings_server_already_added)
+                        )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _snackbarEvents.trySend(
-                    SnackbarErrorMessage("Can't save the server", ErrorInfo.fromException(e))
+                    SnackbarErrorMessage(
+                        UiText.Res(R.string.settings_server_error_save),
+                        ErrorInfo.fromException(e),
+                    )
                 )
             }
             _state.update { it.copy(isWorking = false) }
@@ -187,12 +199,15 @@ class ConnectionSettingsViewModel(
         }
         if (compatibility.errorInfo != null) {
             _snackbarEvents.trySend(
-                SnackbarErrorMessage("Can't reach the server", errorInfo = compatibility.errorInfo)
+                SnackbarErrorMessage(
+                    UiText.Res(R.string.settings_server_error_reach),
+                    errorInfo = compatibility.errorInfo,
+                )
             )
             return null
         }
         incompatibilityMessage(compatibility.value!!)?.let { message ->
-            _snackbarEvents.trySend(SnackbarErrorMessage(text = message))
+            _snackbarEvents.trySend(SnackbarErrorMessage(message))
             return null
         }
         val required = ErrorHandler.runAndHandleException {
@@ -200,13 +215,18 @@ class ConnectionSettingsViewModel(
         }
         if (required.errorInfo != null) {
             _snackbarEvents.trySend(
-                SnackbarErrorMessage("Can't reach the server", errorInfo = required.errorInfo)
+                SnackbarErrorMessage(
+                    UiText.Res(R.string.settings_server_error_reach),
+                    errorInfo = required.errorInfo,
+                )
             )
             return null
         }
         val apiKey = current.apiKey.trim().ifEmpty { null }
         if (required.value!! && apiKey == null) {
-            _snackbarEvents.trySend(SnackbarErrorMessage(text = "This server needs an API key"))
+            _snackbarEvents.trySend(
+                SnackbarErrorMessage(UiText.Res(R.string.settings_server_error_needs_key))
+            )
             return null
         }
         val connection =
@@ -222,12 +242,18 @@ class ConnectionSettingsViewModel(
             throw e
         } catch (e: InvalidApiKeyException) {
             _snackbarEvents.trySend(
-                SnackbarErrorMessage("The API key isn't valid", ErrorInfo.fromException(e))
+                SnackbarErrorMessage(
+                    UiText.Res(R.string.settings_server_error_invalid_key),
+                    ErrorInfo.fromException(e),
+                )
             )
             return null
         } catch (e: Exception) {
             _snackbarEvents.trySend(
-                SnackbarErrorMessage("Can't reach the server", ErrorInfo.fromException(e))
+                SnackbarErrorMessage(
+                    UiText.Res(R.string.settings_server_error_reach),
+                    ErrorInfo.fromException(e),
+                )
             )
             return null
         }
@@ -262,7 +288,10 @@ class ConnectionSettingsViewModel(
             } catch (e: Exception) {
                 _state.update { it.copy(isWorking = false) }
                 _snackbarEvents.trySend(
-                    SnackbarErrorMessage("Can't remove the server", ErrorInfo.fromException(e))
+                    SnackbarErrorMessage(
+                        UiText.Res(R.string.settings_server_error_remove),
+                        ErrorInfo.fromException(e),
+                    )
                 )
             }
         }

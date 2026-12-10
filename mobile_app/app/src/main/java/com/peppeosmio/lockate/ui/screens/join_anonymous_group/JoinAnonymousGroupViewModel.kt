@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.screens.join_anonymous_group
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.exceptions.InviteNotFoundException
 import com.peppeosmio.lockate.exceptions.LocalAGExistsException
 import com.peppeosmio.lockate.exceptions.TooManyRequestsException
@@ -12,6 +13,7 @@ import com.peppeosmio.lockate.service.invite.InviteLink
 import com.peppeosmio.lockate.service.invite.LinkInviteService
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
+import com.peppeosmio.lockate.utils.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -52,18 +54,20 @@ class JoinAnonymousGroupViewModel(
     fun onLinkText(text: String) {
         val parsed = InviteLink.parse(text)
         if (parsed == null) {
-            _snackbarEvents.trySend(SnackbarErrorMessage("This isn't a Lockate invite link"))
+            _snackbarEvents.trySend(
+                SnackbarErrorMessage(UiText.Res(R.string.groups_join_not_invite_link))
+            )
             return
         }
         read(parsed)
     }
 
     fun onScanFailed() {
-        _snackbarEvents.trySend(SnackbarErrorMessage("Can't open the QR code scanner"))
+        _snackbarEvents.trySend(SnackbarErrorMessage(UiText.Res(R.string.groups_join_scan_failed)))
     }
 
     fun onPasteFailed() {
-        _snackbarEvents.trySend(SnackbarErrorMessage("There's no link to paste"))
+        _snackbarEvents.trySend(SnackbarErrorMessage(UiText.Res(R.string.groups_join_paste_empty)))
     }
 
     private fun read(link: InviteLink) {
@@ -82,7 +86,7 @@ class JoinAnonymousGroupViewModel(
                 _state.update { it.copy(stage = JoinStage.Entering) }
                 _snackbarEvents.trySend(
                     SnackbarErrorMessage(
-                        text = "Can't read the invite",
+                        text = UiText.Res(R.string.groups_join_read_failed),
                         errorInfo = ErrorInfo.fromException(e),
                     )
                 )
@@ -106,7 +110,7 @@ class JoinAnonymousGroupViewModel(
         val link = link ?: return
         val memberName = state.value.memberNameText.trim()
         if (memberName.isEmpty()) {
-            _state.update { it.copy(memberNameError = "Please enter your name") }
+            _state.update { it.copy(memberNameError = UiText.Res(R.string.groups_join_enter_name)) }
             return
         }
         job = viewModelScope.launch {
@@ -132,18 +136,18 @@ class JoinAnonymousGroupViewModel(
 
                     is TooManyRequestsException ->
                         _snackbarEvents.trySend(
-                            SnackbarErrorMessage("Too many attempts. Try again in a minute.")
+                            SnackbarErrorMessage(UiText.Res(R.string.groups_join_too_many))
                         )
 
                     is LocalAGExistsException ->
                         _snackbarEvents.trySend(
-                            SnackbarErrorMessage("You already joined this anonymous group")
+                            SnackbarErrorMessage(UiText.Res(R.string.groups_join_already))
                         )
 
                     else ->
                         _snackbarEvents.trySend(
                             SnackbarErrorMessage(
-                                text = "Can't join anonymous group",
+                                text = UiText.Res(R.string.groups_join_failed),
                                 errorInfo = ErrorInfo.fromException(e),
                             )
                         )

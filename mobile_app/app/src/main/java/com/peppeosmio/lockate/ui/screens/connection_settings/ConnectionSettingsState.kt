@@ -3,6 +3,7 @@ package com.peppeosmio.lockate.ui.screens.connection_settings
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.ui.routes.ServerScreenMode
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
+import com.peppeosmio.lockate.utils.UiText
 
 data class ConnectionSettingsState(
     val mode: ServerScreenMode = ServerScreenMode.FirstLaunch,
@@ -16,7 +17,7 @@ data class ConnectionSettingsState(
     val url: String = "",
     val apiKey: String = "",
     val groups: List<AnonymousGroup> = emptyList(),
-    val versionLabel: String? = null,
+    val versionLabel: UiText? = null,
     val showRemoveDialog: Boolean = false,
     // the invite link on a server this phone doesn't have yet: joining follows
     val inviteLink: String? = null,

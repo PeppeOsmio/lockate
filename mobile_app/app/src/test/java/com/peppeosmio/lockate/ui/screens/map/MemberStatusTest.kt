@@ -1,10 +1,12 @@
 package com.peppeosmio.lockate.ui.screens.map
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.Place
+import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
@@ -42,28 +44,76 @@ class MemberStatusTest {
 
     private fun status(member: AGMember) = memberStatus(member, places, now)
 
+    private fun joined(first: UiText, second: UiText) =
+        UiText.Res(R.string.map_join_dot, first, second)
+
     @Test
     fun `no position yet`() {
-        assertEquals("No location yet", status(member(coordinates = null)))
+        assertEquals(
+            UiText.Res(R.string.map_no_location_yet),
+            status(member(coordinates = null)),
+        )
     }
 
     @Test
     fun `still inside a place`() {
-        assertEquals("At Home · still · just now", status(member()))
+        assertEquals(
+            joined(
+                joined(
+                    UiText.Res(R.string.map_at_place, "Home"),
+                    UiText.Res(R.string.map_activity_still_lowercase),
+                ),
+                UiText.Res(R.string.map_ago_just_now),
+            ),
+            status(member()),
+        )
     }
 
     @Test
     fun `moving outside places`() {
         val away = Coordinates(latitude = 40.86, longitude = 14.25)
         assertEquals(
-            "On foot · 1 min ago",
+            joined(
+                UiText.Res(R.string.map_activity_on_foot),
+                UiText.Res(R.string.map_ago_minutes, 1),
+            ),
             status(member(coordinates = away, activity = UserActivity.OnFoot, age = 1.minutes)),
         )
     }
 
     @Test
     fun `an old position reads like a fresh one, with its age`() {
-        assertEquals("At Home · still · 42 min ago", status(member(age = 42.minutes)))
+        assertEquals(
+            joined(
+                joined(
+                    UiText.Res(R.string.map_at_place, "Home"),
+                    UiText.Res(R.string.map_activity_still_lowercase),
+                ),
+                UiText.Res(R.string.map_ago_minutes, 42),
+            ),
+            status(member(age = 42.minutes)),
+        )
+    }
+
+    @Test
+    fun `still outside places starts with a capital`() {
+        val away = Coordinates(latitude = 40.86, longitude = 14.25)
+        assertEquals(
+            joined(
+                UiText.Res(R.string.map_activity_still),
+                UiText.Res(R.string.map_ago_just_now),
+            ),
+            status(member(coordinates = away)),
+        )
+    }
+
+    @Test
+    fun `no activity leaves it out`() {
+        val away = Coordinates(latitude = 40.86, longitude = 14.25)
+        assertEquals(
+            UiText.Res(R.string.map_ago_just_now),
+            status(member(coordinates = away, activity = UserActivity.Unknown)),
+        )
     }
 
     @Test
@@ -80,11 +130,18 @@ class MemberStatusTest {
         val marco = member(id = "marco")
         val sara = member(id = "sara")
         val luca = member(id = "luca")
-        assertEquals("You're here", whoIsHere(listOf(me), "giulia"))
-        assertEquals("Marco is here", whoIsHere(listOf(marco), "giulia"))
-        assertEquals("You and Marco are here", whoIsHere(listOf(marco, me), "giulia"))
+        val you = UiText.Res(R.string.map_you)
+        assertEquals(UiText.Res(R.string.map_here_you), whoIsHere(listOf(me), "giulia"))
         assertEquals(
-            "You, Luca and 2 more are here",
+            UiText.Res(R.string.map_here_one, "Marco"),
+            whoIsHere(listOf(marco), "giulia"),
+        )
+        assertEquals(
+            UiText.Res(R.string.map_here_two, you, "Marco"),
+            whoIsHere(listOf(marco, me), "giulia"),
+        )
+        assertEquals(
+            UiText.Plural(R.plurals.map_here_many, 2, listOf(you, "Luca", 2)),
             whoIsHere(listOf(sara, marco, luca, me), "giulia"),
         )
     }

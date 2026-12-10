@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification channels -->
+    <string name="system_channel_location">Location</string>
+    <string name="system_channel_places">Places</string>
+    <string name="system_channel_server_problems">Server problems</string>
+
+    <!-- Sharing notification -->
+    <string name="system_sharing_loading">Loading…</string>
+    <string name="system_sharing_stop">Stop</string>
+    <string name="system_sharing_restart">Restart</string>
+    <string name="system_sharing_location">Sharing your location</string>
+    <string name="system_sharing_location_off">Location is off</string>
+
+    <!-- Server health notifications -->
+    <string name="system_health_server_too_old_title">%1$s needs an update</string>
+    <string name="system_health_server_too_old_text">It runs an older version of Lockate, so your groups on it aren\'t updated.</string>
+    <string name="system_health_app_too_old_title">Update Lockate to use %1$s</string>
+    <string name="system_health_app_too_old_text">It runs a newer version of Lockate, so your groups on it aren\'t updated.</string>
+    <string name="system_place_arrived">%1$s arrived at %2$s</string>
+    <string name="system_place_left">%1$s left %2$s</string>
+    <string name="system_presence_online">%1$s is sharing their location again</string>
+    <string name="system_presence_offline">%1$s stopped sharing their location</string>
+    <string name="system_presence_offline_since">%1$s stopped sharing their location (last seen %2$s)</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.ui.screens.history
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.history.DayTimeline
 import com.peppeosmio.lockate.domain.history.Move
@@ -7,7 +8,7 @@ import com.peppeosmio.lockate.domain.history.Stay
 import com.peppeosmio.lockate.domain.history.TimelineEntry
 import com.peppeosmio.lockate.domain.history.TrackKind
 import com.peppeosmio.lockate.domain.history.kindAt
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.label
+import com.peppeosmio.lockate.utils.UiText
 import java.util.Locale
 import kotlin.math.roundToLong
 import kotlin.time.Duration
@@ -24,21 +25,22 @@ internal fun clockTime(time: Instant, timeZone: TimeZone): String {
     return "${local.hour}:${local.minute.toString().padStart(2, '0')}"
 }
 
-internal fun formatDistance(meters: Double): String =
+internal fun formatDistance(meters: Double, locale: Locale = Locale.getDefault()): UiText =
     when {
-        meters < 1000 -> "${(meters / 10).roundToLong() * 10} m"
-        meters < 100_000 -> String.format(Locale.ENGLISH, "%.1f km", meters / 1000)
-        else -> "${(meters / 1000).roundToLong()} km"
+        meters < 1000 -> UiText.Res(R.string.history_distance_m, (meters / 10).roundToLong() * 10)
+        meters < 100_000 ->
+            UiText.Res(R.string.history_distance_km, String.format(locale, "%.1f", meters / 1000))
+        else -> UiText.Res(R.string.history_distance_km, (meters / 1000).roundToLong().toString())
     }
 
-internal fun formatDuration(duration: Duration): String {
+internal fun formatDuration(duration: Duration): UiText {
     val minutes = (duration + 30.seconds).inWholeMinutes.coerceAtLeast(1)
     val hours = minutes / 60
     val rest = minutes % 60
     return when {
-        hours == 0L -> "$rest min"
-        rest == 0L -> "$hours h"
-        else -> "$hours h $rest min"
+        hours == 0L -> UiText.Res(R.string.history_duration_min, rest)
+        rest == 0L -> UiText.Res(R.string.history_duration_h, hours)
+        else -> UiText.Res(R.string.history_duration_h_min, hours, rest)
     }
 }
 
@@ -50,43 +52,62 @@ internal fun formatDuration(duration: Duration): String {
 internal val TimelineEntry.shownDuration: Duration
     get() = (end.epochSeconds / 60 - start.epochSeconds / 60).minutes
 
-internal val UserActivity.moveLabel: String
+internal val UserActivity.moveLabel: UiText
     get() =
         when (this) {
-            UserActivity.OnFoot -> "On foot"
-            UserActivity.OnBicycle -> "Bike"
-            UserActivity.InVehicle -> "Car"
+            UserActivity.OnFoot -> UiText.Res(R.string.history_on_foot)
+            UserActivity.OnBicycle -> UiText.Res(R.string.history_bike)
+            UserActivity.InVehicle -> UiText.Res(R.string.history_car)
             UserActivity.Unknown,
-            UserActivity.Still -> "Moving"
+            UserActivity.Still -> UiText.Res(R.string.history_moving)
         }
 
-internal val Stay.name: String
-    get() = place?.name ?: "Stop"
+private val UserActivity.statusLabel: UiText
+    get() =
+        when (this) {
+            UserActivity.OnFoot -> UiText.Res(R.string.history_on_foot)
+            UserActivity.OnBicycle -> UiText.Res(R.string.history_by_bike)
+            UserActivity.InVehicle -> UiText.Res(R.string.history_in_vehicle)
+            UserActivity.Still -> UiText.Res(R.string.history_still)
+            UserActivity.Unknown -> UiText.Res(R.string.history_moving)
+        }
+
+internal val Stay.name: UiText
+    get() = place?.name?.let { UiText.Raw(it) } ?: UiText.Res(R.string.history_stop)
 
 /** "3 places · 6.9 km", the day at a glance */
-internal fun summaryLine(timeline: DayTimeline): String {
+internal fun summaryLine(
+    timeline: DayTimeline,
+    locale: Locale = Locale.getDefault(),
+): UiText {
     val places = timeline.placesVisited
-    return "$places ${if (places == 1) "place" else "places"} · ${formatDistance(timeline.distanceMeters)}"
+    return UiText.Plural(
+        R.plurals.history_summary,
+        places,
+        listOf(places, formatDistance(timeline.distanceMeters, locale)),
+    )
 }
 
 /** What the member was doing at the selected time: "On foot · left School at 13:30" */
 @OptIn(ExperimentalTime::class)
-internal fun doingLine(timeline: DayTimeline, entry: TimelineEntry?, timeZone: TimeZone): String =
+internal fun doingLine(timeline: DayTimeline, entry: TimelineEntry?, timeZone: TimeZone): UiText =
     when (entry) {
-        null -> "No position saved at this time"
+        null -> UiText.Res(R.string.history_no_position_at_time)
         is Stay ->
-            if (entry.place != null) "At ${entry.name} since ${clockTime(entry.start, timeZone)}"
-            else "Stopped since ${clockTime(entry.start, timeZone)}"
+            if (entry.place != null)
+                UiText.Res(R.string.history_at_since, entry.name, clockTime(entry.start, timeZone))
+            else UiText.Res(R.string.history_stopped_since, clockTime(entry.start, timeZone))
         is Move -> {
-            val left =
-                timeline.entries
-                    .getOrNull(timeline.entries.indexOf(entry) - 1)
-                    .let { it as? Stay }
-                    ?.let {
-                        " · left ${it.place?.name ?: "a stop"} at ${clockTime(it.end, timeZone)}"
-                    }
-                    .orEmpty()
-            entry.activity.moveLabel + left
+            val previous = timeline.entries.getOrNull(timeline.entries.indexOf(entry) - 1) as? Stay
+            if (previous == null) entry.activity.moveLabel
+            else
+                UiText.Res(
+                    R.string.history_move_left,
+                    entry.activity.moveLabel,
+                    previous.place?.name?.let { UiText.Raw(it) }
+                        ?: UiText.Res(R.string.history_a_stop),
+                    clockTime(previous.end, timeZone),
+                )
         }
     }
 
@@ -97,28 +118,35 @@ internal fun stayLine(
     stay: Stay,
     isToday: Boolean,
     timeZone: TimeZone,
-): String {
+): UiText {
     val start = clockTime(stay.start, timeZone)
     val end = clockTime(stay.end, timeZone)
     val index = timeline.entries.indexOf(stay)
     val isFirst = index == 0
     val isLast = index == timeline.entries.lastIndex
     return when {
-        isLast && isToday -> "Since $start · still there"
-        stay.place == null -> "$start – $end · no place here"
-        isFirst && !isLast -> "Until $end · ${formatDuration(stay.shownDuration)}"
-        else -> "$start – $end · ${formatDuration(stay.shownDuration)}"
+        isLast && isToday -> UiText.Res(R.string.history_stay_since_still_there, start)
+        stay.place == null -> UiText.Res(R.string.history_stay_no_place, start, end)
+        isFirst && !isLast ->
+            UiText.Res(R.string.history_stay_until, end, formatDuration(stay.shownDuration))
+        else ->
+            UiText.Res(R.string.history_stay_range, start, end, formatDuration(stay.shownDuration))
     }
 }
 
 /** A move in the list: "Bike · 3.1 km · 22 min" */
-internal fun moveLine(move: Move): String =
-    "${move.activity.moveLabel} · ${formatDistance(move.distanceMeters)} · ${formatDuration(move.shownDuration)}"
+internal fun moveLine(move: Move, locale: Locale = Locale.getDefault()): UiText =
+    UiText.Res(
+        R.string.history_move_line,
+        move.activity.moveLabel,
+        formatDistance(move.distanceMeters, locale),
+        formatDuration(move.shownDuration),
+    )
 
 /** What a member was doing at [time], for the line by their name on the group's history */
 @OptIn(ExperimentalTime::class)
-internal fun statusAt(member: MemberDay, time: Instant): String =
-    if (member.track.kindAt(time) == TrackKind.NotSharing) "Not sharing"
+internal fun statusAt(member: MemberDay, time: Instant): UiText =
+    if (member.track.kindAt(time) == TrackKind.NotSharing) UiText.Res(R.string.history_not_sharing)
     else
     // past the last position the member is still where they were, until they count as not
     // sharing
@@ -127,8 +155,9 @@ internal fun statusAt(member: MemberDay, time: Instant): String =
                 member.timeline.entryAt(time)
                     ?: member.timeline.entries.lastOrNull { it.start <= time }
         ) {
-            is Move ->
-                if (entry.activity == UserActivity.Unknown) "Moving" else entry.activity.label
-            is Stay -> entry.place?.let { "At ${it.name}" } ?: "Stopped"
-            null -> "Not sharing"
+            is Move -> entry.activity.statusLabel
+            is Stay ->
+                entry.place?.let { UiText.Res(R.string.history_at_place, it.name) }
+                    ?: UiText.Res(R.string.history_stopped)
+            null -> UiText.Res(R.string.history_not_sharing)
         }

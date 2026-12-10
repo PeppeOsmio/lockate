@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.service.geofence
 
+import com.peppeosmio.lockate.utils.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -9,7 +10,9 @@ class PlaceNotificationsTest {
     private val book = PlaceNotificationBook { now }
 
     private fun events(group: String, member: String, vararg texts: String) =
-        PlaceEvents(group, "Group $group", member, texts.toList())
+        PlaceEvents(group, "Group $group", member, raw(*texts))
+
+    private fun raw(vararg texts: String) = texts.map { UiText.Raw(it) }
 
     @Test
     fun `a new event of the same member replaces the previous one`() {
@@ -18,8 +21,8 @@ class PlaceNotificationsTest {
         val second = book.record(events("g1", "m1", "Mario left Home"))
 
         assertEquals(first.member.tag, second.member.tag)
-        assertEquals("Mario left Home", second.member.text)
-        assertEquals(listOf("Mario left Home"), second.summary.lines)
+        assertEquals(UiText.Raw("Mario left Home"), second.member.text)
+        assertEquals(raw("Mario left Home"), second.summary.lines)
     }
 
     @Test
@@ -37,8 +40,8 @@ class PlaceNotificationsTest {
         now += 60_000
         val update = book.record(events("g1", "m2", "Luca left School"))
 
-        assertEquals(listOf("Luca left School", "Mario arrived at Home"), update.summary.lines)
-        assertEquals("Luca left School", update.summary.text)
+        assertEquals(raw("Luca left School", "Mario arrived at Home"), update.summary.lines)
+        assertEquals(UiText.Raw("Luca left School"), update.summary.text)
     }
 
     @Test
@@ -50,7 +53,7 @@ class PlaceNotificationsTest {
         assertNotEquals(a.summary.tag, b.summary.tag)
         assertNotEquals(a.member.groupKey, b.member.groupKey)
         assertEquals(a.member.groupKey, a.summary.groupKey)
-        assertEquals(listOf("Mario arrived at School"), b.summary.lines)
+        assertEquals(raw("Mario arrived at School"), b.summary.lines)
         assertEquals("Group g2", b.summary.title)
     }
 
@@ -60,20 +63,20 @@ class PlaceNotificationsTest {
 
         now += PLACE_NOTIFICATION_TIMEOUT_MILLIS - 1
         val before = book.record(events("g1", "m2", "Luca left School"))
-        assertEquals(listOf("Luca left School", "Mario arrived at Home"), before.summary.lines)
+        assertEquals(raw("Luca left School", "Mario arrived at Home"), before.summary.lines)
 
         now += 1
         val after = book.record(events("g1", "m3", "Anna left Work"))
-        assertEquals(listOf("Anna left Work", "Luca left School"), after.summary.lines)
+        assertEquals(raw("Anna left Work", "Luca left School"), after.summary.lines)
     }
 
     @Test
     fun `a message with two transitions shows the last as text and both as lines`() {
         val update = book.record(events("g1", "m1", "Mario left School", "Mario arrived at Home"))
 
-        assertEquals("Mario arrived at Home", update.member.text)
-        assertEquals(listOf("Mario left School", "Mario arrived at Home"), update.member.lines)
-        assertEquals(listOf("Mario arrived at Home"), update.summary.lines)
+        assertEquals(UiText.Raw("Mario arrived at Home"), update.member.text)
+        assertEquals(raw("Mario left School", "Mario arrived at Home"), update.member.lines)
+        assertEquals(raw("Mario arrived at Home"), update.summary.lines)
     }
 
     @Test

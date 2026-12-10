@@ -31,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +48,7 @@ import com.peppeosmio.lockate.ui.composables.MemberRow
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.AGDetailsState
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.dotColor
+import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -167,7 +170,7 @@ private fun statusOf(
     member: AGMember,
     details: AGDetailsState,
     now: Instant,
-): String =
+): UiText =
     memberStatus(
         member = member,
         places = details.places,
@@ -212,7 +215,7 @@ private fun MembersSection(
     now: Instant,
     actions: MapSheetActions,
 ) {
-    SectionHeader("Members", count = details.members!!.size) {
+    SectionHeader(stringResource(R.string.map_members), count = details.members!!.size) {
         TextButton(onClick = actions.onInvite) {
             Icon(
                 painterResource(R.drawable.baseline_person_add_24),
@@ -220,7 +223,7 @@ private fun MembersSection(
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.size(8.dp))
-            Text("Invite")
+            Text(stringResource(R.string.map_invite))
         }
     }
     val members =
@@ -248,10 +251,10 @@ private fun MemberRows(
         val freshness = memberFreshness(member, now)
         MemberRow(
             name = member.name,
-            nameSuffix = if (isMe) "You" else null,
+            nameSuffix = if (isMe) stringResource(R.string.map_you) else null,
             memberId = member.id,
             // the place is at the end of the row, so the status leaves it out
-            supporting = memberStatus(member, emptyList(), now),
+            supporting = memberStatus(member, emptyList(), now).asString(),
             isMe = isMe,
             activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
             paused = freshness == LastSeenFreshness.Stale,
@@ -292,13 +295,19 @@ private fun SpotHeader(count: Int, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to the group")
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.map_back_to_group),
+            )
         }
         Spacer(Modifier.size(12.dp))
         Column {
-            Text("$count people here", style = MaterialTheme.typography.titleLarge)
             Text(
-                "At the same spot",
+                pluralStringResource(R.plurals.map_spot_people, count, count),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Text(
+                stringResource(R.string.map_spot_same),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -327,10 +336,10 @@ private fun AloneState(actions: MapSheetActions) {
             )
         }
         Spacer(Modifier.size(16.dp))
-        Text("You're the only one here", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.map_alone_title), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.size(8.dp))
         Text(
-            "Invite someone with a link. Share your location from Settings when you want them to see you.",
+            stringResource(R.string.map_alone_text),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -343,7 +352,7 @@ private fun AloneState(actions: MapSheetActions) {
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.size(8.dp))
-            Text("Invite someone")
+            Text(stringResource(R.string.map_alone_invite))
         }
     }
 }
@@ -354,10 +363,12 @@ private fun NoGroupsHeader(actions: MapSheetActions) {
         modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Start a group", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Create one and invite the people you want to see, or join with a link someone " +
-                "sends you.",
+            stringResource(R.string.map_nogroups_title),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Text(
+            stringResource(R.string.map_nogroups_text),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -365,10 +376,10 @@ private fun NoGroupsHeader(actions: MapSheetActions) {
         Button(modifier = Modifier.fillMaxWidth(), onClick = actions.onCreateGroup) {
             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.size(8.dp))
-            Text("Create a group")
+            Text(stringResource(R.string.map_nogroups_create))
         }
         FilledTonalButton(modifier = Modifier.fillMaxWidth(), onClick = actions.onJoinGroup) {
-            Text("Join with a link")
+            Text(stringResource(R.string.map_nogroups_join))
         }
     }
 }
@@ -386,29 +397,33 @@ private fun GroupGoneHeader(group: AnonymousGroup, actions: MapSheetActions) {
         ) {
             Text(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                text = if (group.existsRemote) "Removed" else "Deleted",
+                text =
+                    stringResource(
+                        if (group.existsRemote) R.string.map_group_removed
+                        else R.string.map_group_deleted
+                    ),
                 style = MaterialTheme.typography.labelMedium,
             )
         }
         Text(
             text =
-                if (group.existsRemote) "You were removed from ${group.name}"
-                else "${group.name} was deleted",
+                if (group.existsRemote) stringResource(R.string.map_gone_removed_title, group.name)
+                else stringResource(R.string.map_gone_deleted_title, group.name),
             style = MaterialTheme.typography.titleLarge,
         )
         Text(
             text =
                 if (group.existsRemote) {
-                    "An admin removed you. Nobody in ${group.name} sees you, and you don't see them."
+                    stringResource(R.string.map_gone_removed_text, group.name)
                 } else {
-                    "An admin deleted it for everyone. Nobody sees anyone in it anymore."
+                    stringResource(R.string.map_gone_deleted_text)
                 },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.size(4.dp))
         Button(modifier = Modifier.fillMaxWidth(), onClick = actions.onRemoveGroup) {
-            Text("Remove from this phone")
+            Text(stringResource(R.string.map_remove_from_phone))
         }
     }
 }

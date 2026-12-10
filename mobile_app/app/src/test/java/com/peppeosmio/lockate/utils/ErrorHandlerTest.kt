@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.utils
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.exceptions.AGMemberNotAdminException
 import com.peppeosmio.lockate.exceptions.AGMemberUnauthorizedException
 import com.peppeosmio.lockate.exceptions.APIException
@@ -188,7 +189,14 @@ class ErrorHandlerTest {
 
             val result = ErrorHandler.runAndHandleException<Unit> { throw exception }
 
-            assertEquals(ErrorInfo.remoteAGNotFoundException(exception), result.errorInfo)
+            assertEquals(
+                ErrorInfo(
+                    UiText.Res(R.string.error_group_not_found),
+                    UiText.Res(R.string.error_group_not_found_body),
+                    exception,
+                ),
+                result.errorInfo,
+            )
         }
 
     @Test
@@ -198,7 +206,14 @@ class ErrorHandlerTest {
 
             val result = ErrorHandler.runAndHandleException<Unit> { throw exception }
 
-            assertEquals(ErrorInfo.localAGNotFoundException(exception), result.errorInfo)
+            assertEquals(
+                ErrorInfo(
+                    UiText.Res(R.string.error_local_group_not_found),
+                    UiText.Res(R.string.error_local_group_not_found_body),
+                    exception,
+                ),
+                result.errorInfo,
+            )
         }
 
     @Test
@@ -207,7 +222,14 @@ class ErrorHandlerTest {
 
         val result = ErrorHandler.runAndHandleException<Unit> { throw exception }
 
-        assertEquals(ErrorInfo.connectException(exception), result.errorInfo)
+        assertEquals(
+            ErrorInfo(
+                UiText.Res(R.string.error_connection),
+                UiText.Res(R.string.error_connection_body),
+                exception,
+            ),
+            result.errorInfo,
+        )
     }
 
     @Test
@@ -216,7 +238,14 @@ class ErrorHandlerTest {
 
         val result = ErrorHandler.runAndHandleException<Unit> { throw exception }
 
-        assertEquals(ErrorInfo.connectException(exception), result.errorInfo)
+        assertEquals(
+            ErrorInfo(
+                UiText.Res(R.string.error_connection),
+                UiText.Res(R.string.error_connection_body),
+                exception,
+            ),
+            result.errorInfo,
+        )
     }
 
     @Test
@@ -225,7 +254,10 @@ class ErrorHandlerTest {
 
         val result = ErrorHandler.runAndHandleException<Unit> { throw exception }
 
-        assertEquals(ErrorInfo.serializationException(exception), result.errorInfo)
+        assertEquals(
+            ErrorInfo(UiText.Res(R.string.error_invalid_response), UiText.Raw("boom"), exception),
+            result.errorInfo,
+        )
     }
 
     @Test
@@ -234,7 +266,14 @@ class ErrorHandlerTest {
 
         val result = ErrorHandler.runAndHandleException<Unit> { throw exception }
 
-        assertEquals(ErrorInfo.invalidApiKeyException(exception), result.errorInfo)
+        assertEquals(
+            ErrorInfo(
+                UiText.Res(R.string.error_invalid_api_key),
+                UiText.Res(R.string.error_invalid_api_key_body),
+                exception,
+            ),
+            result.errorInfo,
+        )
     }
 
     @Test
@@ -244,7 +283,14 @@ class ErrorHandlerTest {
 
             val result = ErrorHandler.runAndHandleException<Unit> { throw exception }
 
-            assertEquals(ErrorInfo.notMemberOfAGException(exception), result.errorInfo)
+            assertEquals(
+                ErrorInfo(
+                    UiText.Res(R.string.error_not_member),
+                    UiText.Res(R.string.error_not_member_body),
+                    exception,
+                ),
+                result.errorInfo,
+            )
         }
 
     @Test
@@ -253,7 +299,10 @@ class ErrorHandlerTest {
 
         val result = ErrorHandler.runAndHandleException<Unit> { throw exception }
 
-        assertEquals(ErrorInfo.apiException(exception), result.errorInfo)
+        assertEquals(
+            ErrorInfo(UiText.Res(R.string.error_server), UiText.Raw("500: \"boom\""), exception),
+            result.errorInfo,
+        )
     }
 
     @Test
@@ -262,7 +311,10 @@ class ErrorHandlerTest {
 
         val result = ErrorHandler.runAndHandleException<Unit> { throw exception }
 
-        assertEquals(ErrorInfo.exception(exception), result.errorInfo)
+        assertEquals(
+            ErrorInfo(UiText.Raw("IllegalStateException"), UiText.Raw("boom"), exception),
+            result.errorInfo,
+        )
     }
 
     @Test
@@ -270,7 +322,7 @@ class ErrorHandlerTest {
         runTest {
             val exception = IllegalStateException("boom")
             val customErrorInfo =
-                ErrorInfo(title = "custom", body = "custom body", exception = exception)
+                ErrorInfo(UiText.Raw("custom"), UiText.Raw("custom body"), exception)
 
             val result =
                 ErrorHandler.runAndHandleException<Unit>(customHandler = { customErrorInfo }) {
@@ -309,6 +361,13 @@ class ErrorHandlerTest {
                     throw exception
                 }
 
-            assertEquals(ErrorInfo.remoteAGNotFoundException(exception), result.errorInfo)
+            assertEquals(
+                ErrorInfo(
+                    UiText.Res(R.string.error_group_not_found),
+                    UiText.Res(R.string.error_group_not_found_body),
+                    exception,
+                ),
+                result.errorInfo,
+            )
         }
 }

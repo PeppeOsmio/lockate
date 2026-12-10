@@ -1,5 +1,7 @@
 package com.peppeosmio.lockate.service.geofence
 
+import com.peppeosmio.lockate.R
+import com.peppeosmio.lockate.utils.UiText
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
@@ -11,7 +13,7 @@ class PresenceTextTest {
     @Test
     fun `going offline tells the last seen time in the local time zone`() {
         assertEquals(
-            "Mario stopped sharing their location (last seen 13:03)",
+            UiText.Res(R.string.system_presence_offline_since, "Mario", "13:03"),
             presenceText(
                 "Mario",
                 online = false,
@@ -24,7 +26,7 @@ class PresenceTextTest {
     @Test
     fun `coming back online is described`() {
         assertEquals(
-            "Mario is sharing their location again",
+            UiText.Res(R.string.system_presence_online, "Mario"),
             presenceText("Mario", online = true, lastSeen = null, rome),
         )
     }

@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.net.toUri
@@ -187,7 +188,10 @@ fun MapScreen(
                 if (message.errorInfo != null) {
                     viewModel.showErrorDialog(message)
                 } else {
-                    snackbarHostState.showSnackbar(message = message.text, withDismissAction = true)
+                    snackbarHostState.showSnackbar(
+                        message = message.text.resolve(context),
+                        withDismissAction = true,
+                    )
                 }
             }
         }
@@ -196,7 +200,10 @@ fun MapScreen(
                 if (message.errorInfo != null) {
                     detailsViewModel.showErrorDialog(message)
                 } else {
-                    snackbarHostState.showSnackbar(message = message.text, withDismissAction = true)
+                    snackbarHostState.showSnackbar(
+                        message = message.text.resolve(context),
+                        withDismissAction = true,
+                    )
                 }
             }
         }
@@ -263,12 +270,18 @@ fun MapScreen(
                 }
             }
 
+        val youLabel = stringResource(R.string.map_you)
         val myPoint =
-            remember(details.myLocationRecordFromGPS, details.anonymousGroup, isMyLocationOld) {
+            remember(
+                details.myLocationRecordFromGPS,
+                details.anonymousGroup,
+                isMyLocationOld,
+                youLabel,
+            ) {
                 val record = details.myLocationRecordFromGPS ?: return@remember null
                 MapPoint(
                     coordinates = record.coordinates,
-                    name = "You",
+                    name = youLabel,
                     isOld = isMyLocationOld,
                     isSelected = false,
                     id = details.anonymousGroup?.memberId ?: "me",
@@ -325,6 +338,10 @@ fun MapScreen(
             coroutineScope.launch { drawerState.close() }
         }
 
+        val coordinatesCopied = stringResource(R.string.map_coordinates_copied)
+        val memberIdCopied = stringResource(R.string.map_member_id_copied)
+        val noMapsApp = stringResource(R.string.map_no_maps_app)
+
         fun copyToClipboard(label: String, text: String, confirmation: String) {
             coroutineScope.launch {
                 clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, text)))
@@ -337,7 +354,7 @@ fun MapScreen(
             copyToClipboard(
                 "coordinates",
                 coordinates.toShareableString(),
-                "Coordinates copied to clipboard",
+                coordinatesCopied,
             )
         }
 
@@ -348,7 +365,7 @@ fun MapScreen(
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, geoUri.toUri()))
             } catch (_: ActivityNotFoundException) {
-                coroutineScope.launch { snackbarHostState.showSnackbar("No maps app installed") }
+                coroutineScope.launch { snackbarHostState.showSnackbar(noMapsApp) }
             }
         }
 
@@ -364,7 +381,9 @@ fun MapScreen(
 
         details.makeAdminDialogMemberId?.let { memberId ->
             MakeAdminDialog(
-                memberName = details.members?.get(memberId)?.name ?: "this member",
+                memberName =
+                    details.members?.get(memberId)?.name
+                        ?: stringResource(R.string.map_this_member),
                 onConfirm = detailsViewModel::makeMemberAdmin,
                 onDismiss = detailsViewModel::hideMakeAdminDialog,
             )
@@ -399,7 +418,7 @@ fun MapScreen(
                 },
                 onCopyCoordinates = ::copyCoordinates,
                 onCopyMemberId = { member ->
-                    copyToClipboard("memberId", member.id, "Member ID copied to clipboard")
+                    copyToClipboard("memberId", member.id, memberIdCopied)
                 },
                 onMakeAdmin = detailsViewModel::showMakeAdminDialog,
                 onMuteMember = detailsViewModel::setMemberMuted,
@@ -584,7 +603,7 @@ fun MapScreen(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.outline_location_searching_24),
-                                contentDescription = "Center on me",
+                                contentDescription = stringResource(R.string.map_center_on_me),
                             )
                         }
                     }
@@ -604,8 +623,12 @@ private fun FollowingPill(name: String, onStop: () -> Unit) {
             modifier = Modifier.size(18.dp),
         )
         Spacer(Modifier.size(8.dp))
-        Text("Following $name")
+        Text(stringResource(R.string.map_following, name))
         Spacer(Modifier.size(8.dp))
-        Icon(Icons.Default.Close, contentDescription = "Stop following", Modifier.size(18.dp))
+        Icon(
+            Icons.Default.Close,
+            contentDescription = stringResource(R.string.map_stop_following),
+            Modifier.size(18.dp),
+        )
     }
 }

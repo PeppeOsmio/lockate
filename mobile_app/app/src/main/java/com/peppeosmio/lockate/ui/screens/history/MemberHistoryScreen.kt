@@ -57,8 +57,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -82,6 +84,7 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlacePin
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.LockateTheme
+import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -103,6 +106,7 @@ fun MemberHistoryScreen(
     val state by viewModel.state.collectAsState()
     CompositionLocalProvider(LocalMemberColorSlots provides state.colorSlots) {
         val snackbarHostState = remember { SnackbarHostState() }
+        val context = LocalContext.current
         val timeZone = remember { TimeZone.currentSystemDefault() }
 
         LaunchedEffect(anonymousGroupInternalId, memberId) {
@@ -113,11 +117,15 @@ fun MemberHistoryScreen(
             onPauseOrDispose {}
         }
         LaunchedEffect(Unit) {
-            viewModel.snackbarEvents.collect { snackbarHostState.showSnackbar(it.text) }
+            viewModel.snackbarEvents.collect {
+                snackbarHostState.showSnackbar(it.text.resolve(context))
+            }
         }
         BackHandler(enabled = state.showList) { viewModel.showList(false) }
 
-        val title = if (state.isMe) "Your history" else "${state.memberName}'s history"
+        val title =
+            if (state.isMe) stringResource(R.string.history_your_title)
+            else stringResource(R.string.history_member_title, state.memberName)
         Box(Modifier.fillMaxSize()) {
             if (state.showList) {
                 HistoryList(
@@ -204,7 +212,10 @@ private fun HistoryMap(
                 title = title,
                 navigation = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back),
+                        )
                     }
                 },
                 modifier = Modifier.padding(horizontal = 12.dp),
@@ -212,7 +223,7 @@ private fun HistoryMap(
                     IconButton(onClick = onShowGroup) {
                         Icon(
                             painterResource(R.drawable.baseline_group_24),
-                            contentDescription = "Whole group",
+                            contentDescription = stringResource(R.string.history_whole_group),
                         )
                     }
                 },
@@ -336,8 +347,8 @@ private fun TimeSheet(
         }
         if (timeline.points.isEmpty()) {
             Text(
-                if (state.isToday) "No positions saved today yet"
-                else "No positions saved this day",
+                if (state.isToday) stringResource(R.string.history_empty_today)
+                else stringResource(R.string.history_empty_day),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 32.dp),
@@ -366,7 +377,7 @@ private fun TimeSheet(
                         Spacer(Modifier.width(6.dp))
                     }
                     Text(
-                        doingLine(timeline, entry, timeZone),
+                        doingLine(timeline, entry, timeZone).asString(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -376,10 +387,13 @@ private fun TimeSheet(
                 if (state.isPlaying) {
                     Icon(
                         painterResource(R.drawable.baseline_pause_24),
-                        contentDescription = "Pause",
+                        contentDescription = stringResource(R.string.history_pause),
                     )
                 } else {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = "Play the day")
+                    Icon(
+                        Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(R.string.history_play_day),
+                    )
                 }
             }
         }
@@ -392,15 +406,18 @@ private fun TimeSheet(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(summaryLine(timeline), style = MaterialTheme.typography.bodyLarge)
+                Text(summaryLine(timeline).asString(), style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    "${formatDuration(timeline.movingDuration)} moving",
+                    stringResource(
+                        R.string.history_moving_duration,
+                        formatDuration(timeline.movingDuration).asString(),
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Text(
-                "See as list",
+                stringResource(R.string.history_see_as_list),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -424,6 +441,7 @@ private fun ActivityBar(
     val start = state.dayStart
     val span = state.dayEnd - start
     if (!span.isPositive()) return
+    val timeOfDay = stringResource(R.string.history_time_of_day)
     val colors = LockateTheme.colors
     val empty = MaterialTheme.colorScheme.surfaceContainerHighest
     val cursor = MaterialTheme.colorScheme.onSurface
@@ -438,7 +456,7 @@ private fun ActivityBar(
             Modifier.fillMaxWidth()
                 .height(40.dp)
                 .semantics {
-                    contentDescription = "Time of day"
+                    contentDescription = timeOfDay
                     stateDescription = clockTime(state.selectedTime, timeZone)
                     progressBarRangeInfo = ProgressBarRangeInfo(selectedFraction, 0f..1f)
                     setProgress { fraction ->
@@ -523,7 +541,7 @@ private fun Legend() {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         listOf(
-                "Still" to colors.still,
+                UiText.Res(R.string.history_still) to colors.still,
                 UserActivity.OnFoot.moveLabel to colors.onFoot,
                 UserActivity.OnBicycle.moveLabel to colors.onBicycle,
                 UserActivity.InVehicle.moveLabel to colors.inVehicle,
@@ -533,7 +551,7 @@ private fun Legend() {
                     Box(Modifier.size(10.dp).background(color, CircleShape))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        label,
+                        label.asString(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -545,7 +563,7 @@ private fun Legend() {
 @Composable
 internal fun KeptFor(modifier: Modifier = Modifier) {
     Text(
-        "History is kept for 7 days",
+        stringResource(R.string.history_kept_for),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.fillMaxWidth().padding(bottom = 20.dp),

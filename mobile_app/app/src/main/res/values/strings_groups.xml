@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Create group -->
+    <string name="groups_create_title">New group</string>
+    <string name="groups_create_group_name">Group name</string>
+    <string name="groups_your_name">Your name in this group</string>
+    <string name="groups_create_creating">Creating…</string>
+    <string name="groups_create_button">Create group</string>
+    <string name="groups_create_error_group_name">Please enter the group name</string>
+    <string name="groups_create_error_user_name">Please enter the user name</string>
+    <string name="groups_create_failed">Can\'t create anonymous group</string>
+
+    <!-- Join group -->
+    <string name="groups_join_title">Join a group</string>
+    <string name="groups_join_intro">Ask someone in the group for an invite link and tap it. If it doesn\'t open Lockate, copy their message and paste it here. If you\'re together, scan the QR code on their phone.</string>
+    <string name="groups_join_reading">Reading the invite…</string>
+    <string name="groups_join_paste">Paste link</string>
+    <string name="groups_join_scan">Scan QR code</string>
+    <string name="groups_join_gone_title">This link doesn\'t work anymore</string>
+    <string name="groups_join_gone_body">Links last an hour and work once: this one has expired, was already used, or was revoked. Ask for a new link.</string>
+    <string name="groups_join_example_title">What an invite looks like</string>
+    <string name="groups_invite_message">Join my group on Lockate: %1$s</string>
+    <string name="groups_join_confirm_title">Join %1$s?</string>
+    <string name="groups_join_invited_by">%1$s invited you · on %2$s</string>
+    <string name="groups_join_name_hint">The others see this name. Only the group can read it.</string>
+    <string name="groups_join_info">Once you join, the members of %1$s see where you are whenever you share your location with them.</string>
+    <string name="groups_join_button">Join %1$s</string>
+    <string name="groups_join_not_now">Not now</string>
+    <string name="groups_join_cancel_description">Cancel joining</string>
+    <string name="groups_join_joining">Joining %1$s</string>
+    <string name="groups_join_not_invite_link">This isn\'t a Lockate invite link</string>
+    <string name="groups_join_scan_failed">Can\'t open the QR code scanner</string>
+    <string name="groups_join_paste_empty">There\'s no link to paste</string>
+    <string name="groups_join_read_failed">Can\'t read the invite</string>
+    <string name="groups_join_enter_name">Please enter your name</string>
+    <string name="groups_join_too_many">Too many attempts. Try again in a minute.</string>
+    <string name="groups_join_already">You already joined this anonymous group</string>
+    <string name="groups_join_failed">Can\'t join anonymous group</string>
+
+    <!-- Invite -->
+    <string name="groups_invite_title">Invite to %1$s</string>
+    <string name="groups_invite_title_plain">Invite</string>
+    <string name="groups_invite_link_copied">Link copied to clipboard</string>
+    <string name="groups_invite_creating">Creating the link</string>
+    <string name="groups_invite_create_intro">Create a link and send it to the person you want to invite. They can use it within an hour, even if your phone is off.</string>
+    <string name="groups_invite_create">Create link</string>
+    <string name="groups_invite_send_prompt">Send this link to the person you\'re inviting</string>
+    <string name="groups_invite_share">Share</string>
+    <string name="groups_invite_copy">Copy</string>
+    <string name="groups_invite_or_scan">or let them scan it</string>
+    <string name="groups_invite_qr_description">QR code of the invite link</string>
+    <string name="groups_invite_expires_at">Expires in an hour, at %1$s</string>
+    <string name="groups_invite_warning_bold">Whoever gets this link can join.</string>
+    <string name="groups_invite_warning">Send it only to the person you\'re inviting</string>
+    <string name="groups_invite_open_title">Open invites</string>
+    <plurals name="groups_invite_open_count">
+        <item quantity="one">%1$d not used yet</item>
+        <item quantity="other">%1$d not used yet</item>
+    </plurals>
+    <string name="groups_invite_revoke">Revoke</string>
+    <string name="groups_invite_revoke_failed">Can\'t revoke the link</string>
+    <string name="groups_invite_load_failed">Can\'t load the open invites</string>
+    <string name="groups_invite_expired">Expired</string>
+    <string name="groups_invite_expires_soon">Expires in less than a minute</string>
+    <string name="groups_invite_expires_in_minutes">Expires in %1$d min</string>
+    <string name="groups_invite_made_by_you">Made by you</string>
+    <string name="groups_invite_made_by_name">Made by %1$s</string>
+    <string name="groups_invite_made_by_member">Made by a member</string>
+
+    <!-- Group settings -->
+    <string name="groups_settings_title">Group settings</string>
+    <string name="groups_settings_share_location">Share my location</string>
+    <string name="groups_settings_share_waiting">Waiting for location permission</string>
+    <string name="groups_settings_share_everyone">Everyone in %1$s sees where you are</string>
+    <string name="groups_settings_place_events">Tell others about my places</string>
+    <string name="groups_settings_place_events_body">They\'re notified when you arrive at or leave a place</string>
+    <string name="groups_settings_notifications">Notifications from %1$s</string>
+    <string name="groups_settings_notifications_body">Places and sharing. Off mutes the whole group.</string>
+    <string name="groups_settings_leave">Leave group</string>
+    <string name="groups_settings_delete">Delete group</string>
+    <string name="groups_settings_delete_body">For everyone · admins only</string>
+    <string name="groups_settings_load_failed">Can\'t load the group</string>
+    <string name="groups_settings_change_sharing_failed">Can\'t change sharing</string>
+    <string name="groups_settings_change_places_failed">Can\'t change the places setting</string>
+    <string name="groups_settings_change_notifications_failed">Can\'t change the notifications</string>
+    <string name="groups_settings_leave_failed">Can\'t leave the group</string>
+    <string name="groups_settings_delete_failed">Can\'t delete the group</string>
+</resources>
