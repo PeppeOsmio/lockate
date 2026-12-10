@@ -22,7 +22,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
+import com.peppeosmio.lockate.ui.composables.CheckSwitch
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
 import com.peppeosmio.lockate.ui.composables.NameLine
 import com.peppeosmio.lockate.ui.composables.StatusLine
@@ -191,7 +191,7 @@ fun MemberBody(
                 supportingContent = {
                     Text(stringResource(R.string.map_member_notifications_hint))
                 },
-                trailingContent = { Switch(checked = !isMuted, onCheckedChange = null) },
+                trailingContent = { CheckSwitch(checked = !isMuted, onCheckedChange = null) },
             )
         }
         member.lastLocationRecord?.let { record ->
