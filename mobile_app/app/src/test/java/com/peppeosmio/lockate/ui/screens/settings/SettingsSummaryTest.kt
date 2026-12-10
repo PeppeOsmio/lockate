@@ -4,6 +4,7 @@ import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Accent
 import com.peppeosmio.lockate.domain.AccentPreset
 import com.peppeosmio.lockate.domain.Appearance
+import com.peppeosmio.lockate.domain.LanguageChoice
 import com.peppeosmio.lockate.domain.ThemeMode
 import com.peppeosmio.lockate.utils.LockatePermission
 import com.peppeosmio.lockate.utils.UiText
@@ -87,5 +88,25 @@ class SettingsSummaryTest {
     @Test
     fun `without the notifications permission to ask, the row says only location`() {
         assertEquals(UiText.Res(R.string.settings_permission_none), permissionsSummary(emptyMap()))
+    }
+
+    @Test
+    fun `the language row says the phone's language when it follows the phone`() {
+        assertEquals(
+            UiText.Res(
+                R.string.settings_summary_join,
+                UiText.Res(R.string.settings_language_phone),
+                UiText.Raw("Italiano"),
+            ),
+            languageSummary(LanguageChoice(null, "it", listOf("en", "it"))),
+        )
+    }
+
+    @Test
+    fun `the language row names the language chosen`() {
+        assertEquals(
+            UiText.Raw("English"),
+            languageSummary(LanguageChoice("en", "it", listOf("en", "it"))),
+        )
     }
 }

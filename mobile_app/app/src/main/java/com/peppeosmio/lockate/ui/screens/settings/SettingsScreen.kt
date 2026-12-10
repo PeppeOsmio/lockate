@@ -1,11 +1,16 @@
 package com.peppeosmio.lockate.ui.screens.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -21,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,17 +34,21 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.peppeosmio.lockate.R
+import com.peppeosmio.lockate.domain.LanguageChoice
+import com.peppeosmio.lockate.domain.languageName
 import com.peppeosmio.lockate.service.DEFAULT_GEOCODER_URL
 import com.peppeosmio.lockate.ui.composables.FormField
 import com.peppeosmio.lockate.ui.composables.InfoCard
@@ -61,7 +71,7 @@ fun SettingsScreen(
     val state by viewModel.state.collectAsState()
 
     LifecycleResumeEffect(viewModel) {
-        viewModel.refreshPermissions()
+        viewModel.refresh()
         onPauseOrDispose {}
     }
 
@@ -71,8 +81,19 @@ fun SettingsScreen(
         onEdit = viewModel::onEdit,
         onPermissions = navigateToPermissions,
         onAppearance = navigateToAppearance,
+        onLanguage = viewModel::onLanguageClicked,
         onReset = viewModel::onResetClicked,
     )
+
+    state.language?.let { language ->
+        if (state.isLanguageDialogOpen) {
+            LanguageDialog(
+                language = language,
+                onSelect = viewModel::onLanguageSelected,
+                onDismiss = viewModel::onLanguageDismissed,
+            )
+        }
+    }
 
     state.draft?.let { draft ->
         UrlDialog(
@@ -92,6 +113,7 @@ private fun SettingsContent(
     onEdit: (SettingsUrl) -> Unit,
     onPermissions: () -> Unit,
     onAppearance: () -> Unit,
+    onLanguage: () -> Unit,
     onReset: () -> Unit,
 ) {
     val transparent = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -131,6 +153,20 @@ private fun SettingsContent(
                         )
                     },
                 )
+                state.language?.let { language ->
+                    ListItem(
+                        modifier = Modifier.clickable(onClick = onLanguage),
+                        colors = transparent,
+                        leadingContent = {
+                            Icon(
+                                painterResource(R.drawable.outline_language_24),
+                                contentDescription = null,
+                            )
+                        },
+                        headlineContent = { Text(stringResource(R.string.settings_language)) },
+                        supportingContent = { Text(languageSummary(language).asString()) },
+                    )
+                }
                 ListItem(
                     modifier = Modifier.clickable(onClick = onPermissions),
                     colors = transparent,
@@ -168,6 +204,75 @@ private fun SettingsContent(
                 TextButton(onClick = onReset, modifier = Modifier.padding(horizontal = 4.dp)) {
                     Text(stringResource(R.string.settings_reset_map))
                 }
+            }
+        }
+    }
+}
+
+/** Picking applies at once, so the dialog only has Cancel */
+@Composable
+private fun LanguageDialog(
+    language: LanguageChoice,
+    onSelect: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_language)) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                Text(
+                    stringResource(R.string.settings_language_text),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                LanguageOption(
+                    title = stringResource(R.string.settings_language_phone),
+                    subtitle = languageName(language.phone),
+                    selected = language.selected == null,
+                    onClick = { onSelect(null) },
+                )
+                for (tag in language.supported) {
+                    LanguageOption(
+                        title = languageName(tag),
+                        subtitle = null,
+                        selected = language.selected == tag,
+                        onClick = { onSelect(tag) },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun LanguageOption(
+    title: String,
+    subtitle: String?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        // the row takes the click, so the button is only drawn
+        RadioButton(selected = selected, onClick = null)
+        Column {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            subtitle?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -278,11 +383,13 @@ private fun SettingsPreview() {
                             LockatePermission.LocationAllTheTime to true,
                             LockatePermission.Notifications to true,
                         ),
+                    language = LanguageChoice(null, "en", listOf("en", "it")),
                 ),
             onBack = {},
             onEdit = {},
             onPermissions = {},
             onAppearance = {},
+            onLanguage = {},
             onReset = {},
         )
     }

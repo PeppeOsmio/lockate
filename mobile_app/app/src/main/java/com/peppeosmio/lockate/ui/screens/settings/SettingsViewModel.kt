@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.screens.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.peppeosmio.lockate.platform_service.LanguageService
 import com.peppeosmio.lockate.service.AppearanceService
 import com.peppeosmio.lockate.service.MapStyleService
 import com.peppeosmio.lockate.service.PermissionsService
@@ -18,6 +19,7 @@ class SettingsViewModel(
     private val mapStyleService: MapStyleService,
     private val placeSearchService: PlaceSearchService,
     private val permissionsService: PermissionsService,
+    private val languageService: LanguageService,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsState())
@@ -42,9 +44,32 @@ class SettingsViewModel(
         }
     }
 
-    /** The permissions can change in the system settings while the screen is in the background */
-    fun refreshPermissions() {
-        _state.update { it.copy(permissions = permissionsService.granted()) }
+    /**
+     * The permissions and the language can change in the system settings while the screen is in the
+     * background
+     */
+    fun refresh() {
+        _state.update {
+            it.copy(
+                permissions = permissionsService.granted(),
+                language = languageService.current(),
+            )
+        }
+    }
+
+    fun onLanguageClicked() {
+        _state.update { it.copy(isLanguageDialogOpen = true) }
+    }
+
+    fun onLanguageDismissed() {
+        _state.update { it.copy(isLanguageDialogOpen = false) }
+    }
+
+    /** [tag] null follows the phone */
+    fun onLanguageSelected(tag: String?) {
+        _state.update { it.copy(isLanguageDialogOpen = false) }
+        languageService.select(tag)
+        refresh()
     }
 
     fun onEdit(url: SettingsUrl) {

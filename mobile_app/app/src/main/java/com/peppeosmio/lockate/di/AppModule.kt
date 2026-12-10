@@ -17,6 +17,7 @@ import com.peppeosmio.lockate.platform_service.ConnectivityService
 import com.peppeosmio.lockate.platform_service.DeviceOrientationService
 import com.peppeosmio.lockate.platform_service.FirebasePushTokenSource
 import com.peppeosmio.lockate.platform_service.KeyStoreService
+import com.peppeosmio.lockate.platform_service.LanguageService
 import com.peppeosmio.lockate.platform_service.LocationService
 import com.peppeosmio.lockate.platform_service.PushTokenSource
 import com.peppeosmio.lockate.platform_service.WakeLockService
@@ -120,6 +121,7 @@ val appModule = module {
     }
 
     single<AppIconService> { AppIconService(androidContext()) }
+    single<LanguageService> { LanguageService(androidContext()) }
 
     single<AppearanceService> {
         AppearanceService(context = androidContext(), appIconService = get())
