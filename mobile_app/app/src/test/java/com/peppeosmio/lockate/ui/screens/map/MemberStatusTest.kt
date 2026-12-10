@@ -130,18 +130,33 @@ class MemberStatusTest {
         val marco = member(id = "marco")
         val sara = member(id = "sara")
         val luca = member(id = "luca")
-        val you = UiText.Res(R.string.map_you)
         assertEquals(UiText.Res(R.string.map_here_you), whoIsHere(listOf(me), "giulia"))
         assertEquals(
             UiText.Res(R.string.map_here_one, "Marco"),
             whoIsHere(listOf(marco), "giulia"),
         )
         assertEquals(
-            UiText.Res(R.string.map_here_two, you, "Marco"),
+            UiText.Res(R.string.map_here_two, "Marco", "Sara"),
+            whoIsHere(listOf(sara, marco), "giulia"),
+        )
+        assertEquals(
+            UiText.Plural(R.plurals.map_here_many, 1, listOf("Luca", "Marco", 1)),
+            whoIsHere(listOf(sara, marco, luca), "giulia"),
+        )
+    }
+
+    @Test
+    fun `you have phrases of your own, since "you" changes the verb in Italian`() {
+        val me = member(id = "giulia")
+        val marco = member(id = "marco")
+        val sara = member(id = "sara")
+        val luca = member(id = "luca")
+        assertEquals(
+            UiText.Res(R.string.map_here_two_you, "Marco"),
             whoIsHere(listOf(marco, me), "giulia"),
         )
         assertEquals(
-            UiText.Plural(R.plurals.map_here_many, 2, listOf(you, "Luca", 2)),
+            UiText.Plural(R.plurals.map_here_many_you, 2, listOf("Luca", 2)),
             whoIsHere(listOf(sara, marco, luca, me), "giulia"),
         )
     }

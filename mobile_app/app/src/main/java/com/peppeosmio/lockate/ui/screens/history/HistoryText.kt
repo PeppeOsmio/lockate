@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.ui.screens.history
 
+import androidx.annotation.PluralsRes
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.history.DayTimeline
@@ -9,6 +10,7 @@ import com.peppeosmio.lockate.domain.history.TimelineEntry
 import com.peppeosmio.lockate.domain.history.TrackKind
 import com.peppeosmio.lockate.domain.history.kindAt
 import com.peppeosmio.lockate.utils.UiText
+import com.peppeosmio.lockate.utils.clockTime
 import java.util.Locale
 import kotlin.math.roundToLong
 import kotlin.time.Duration
@@ -20,9 +22,20 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 @OptIn(ExperimentalTime::class)
-internal fun clockTime(time: Instant, timeZone: TimeZone): String {
+internal fun clockTime(time: Instant, timeZone: TimeZone): String =
+    clockTime(time.toLocalDateTime(timeZone))
+
+/** A phrase around a clock time, from plurals keyed on the hour; [time] fills its last argument */
+@OptIn(ExperimentalTime::class)
+private fun atTime(
+    @PluralsRes id: Int,
+    time: Instant,
+    timeZone: TimeZone,
+    vararg before: Any,
+    after: List<Any> = emptyList(),
+): UiText {
     val local = time.toLocalDateTime(timeZone)
-    return "${local.hour}:${local.minute.toString().padStart(2, '0')}"
+    return UiText.Plural(id, local.hour, before.toList() + clockTime(local) + after)
 }
 
 internal fun formatDistance(meters: Double, locale: Locale = Locale.getDefault()): UiText =
@@ -95,18 +108,19 @@ internal fun doingLine(timeline: DayTimeline, entry: TimelineEntry?, timeZone: T
         null -> UiText.Res(R.string.history_no_position_at_time)
         is Stay ->
             if (entry.place != null)
-                UiText.Res(R.string.history_at_since, entry.name, clockTime(entry.start, timeZone))
-            else UiText.Res(R.string.history_stopped_since, clockTime(entry.start, timeZone))
+                atTime(R.plurals.history_at_since, entry.start, timeZone, entry.name)
+            else atTime(R.plurals.history_stopped_since, entry.start, timeZone)
         is Move -> {
             val previous = timeline.entries.getOrNull(timeline.entries.indexOf(entry) - 1) as? Stay
             if (previous == null) entry.activity.moveLabel
             else
-                UiText.Res(
-                    R.string.history_move_left,
+                atTime(
+                    R.plurals.history_move_left,
+                    previous.end,
+                    timeZone,
                     entry.activity.moveLabel,
                     previous.place?.name?.let { UiText.Raw(it) }
                         ?: UiText.Res(R.string.history_a_stop),
-                    clockTime(previous.end, timeZone),
                 )
         }
     }
@@ -125,10 +139,15 @@ internal fun stayLine(
     val isFirst = index == 0
     val isLast = index == timeline.entries.lastIndex
     return when {
-        isLast && isToday -> UiText.Res(R.string.history_stay_since_still_there, start)
+        isLast && isToday -> atTime(R.plurals.history_stay_since_still_there, stay.start, timeZone)
         stay.place == null -> UiText.Res(R.string.history_stay_no_place, start, end)
         isFirst && !isLast ->
-            UiText.Res(R.string.history_stay_until, end, formatDuration(stay.shownDuration))
+            atTime(
+                R.plurals.history_stay_until,
+                stay.end,
+                timeZone,
+                after = listOf(formatDuration(stay.shownDuration)),
+            )
         else ->
             UiText.Res(R.string.history_stay_range, start, end, formatDuration(stay.shownDuration))
     }

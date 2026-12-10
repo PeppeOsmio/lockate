@@ -43,6 +43,8 @@ import com.peppeosmio.lockate.ui.composables.StatusLine
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.dotColor
 import com.peppeosmio.lockate.utils.UiText
+import com.peppeosmio.lockate.utils.friendlyDateTime
+import com.peppeosmio.lockate.utils.friendlyDay
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 

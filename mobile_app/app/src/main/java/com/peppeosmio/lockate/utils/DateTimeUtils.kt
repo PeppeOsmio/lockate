@@ -1,6 +1,7 @@
 package com.peppeosmio.lockate.utils
 
 import com.peppeosmio.lockate.R
+import java.util.Locale
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -37,15 +38,19 @@ object DateTimeUtils {
     }
 
     @OptIn(ExperimentalTime::class)
-    fun formatRelative(past: Instant, now: Instant): UiText {
+    fun formatRelative(
+        past: Instant,
+        now: Instant,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        locale: Locale = Locale.getDefault(),
+    ): UiText {
         val age = now - past
         return when {
             age < 1.minutes -> UiText.Res(R.string.map_ago_just_now)
             age < 1.hours -> UiText.Res(R.string.map_ago_minutes, age.inWholeMinutes.toInt())
             age < 1.days -> UiText.Res(R.string.map_ago_hours, age.inWholeHours.toInt())
             age < 7.days -> UiText.Res(R.string.map_ago_days, age.inWholeDays.toInt())
-            else ->
-                UiText.Raw(past.toLocalDateTime(TimeZone.currentSystemDefault()).date.toString())
+            else -> friendlyDateTime(past.toLocalDateTime(TimeZone.UTC), now, timeZone, locale)
         }
     }
 }

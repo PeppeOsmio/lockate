@@ -273,11 +273,14 @@ private fun LinkReady(url: String, expiresAt: Instant, onCopy: () -> Unit, onSha
         size = 144.dp,
     )
     val at =
-        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-            .withZone(ZoneId.systemDefault())
-            .format(java.time.Instant.ofEpochMilli(expiresAt.toEpochMilliseconds()))
+        java.time.Instant.ofEpochMilli(expiresAt.toEpochMilliseconds())
+            .atZone(ZoneId.systemDefault())
     Text(
-        stringResource(R.string.groups_invite_expires_at, at),
+        pluralStringResource(
+            R.plurals.groups_invite_expires_at,
+            at.hour,
+            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(at),
+        ),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

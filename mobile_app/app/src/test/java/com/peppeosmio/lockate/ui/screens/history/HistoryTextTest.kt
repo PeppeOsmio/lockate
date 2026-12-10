@@ -80,25 +80,32 @@ class HistoryTextTest {
     @Test
     fun `a move says where the member left from`() {
         assertEquals(
-            UiText.Res(R.string.history_move_left, onFoot, UiText.Raw("School"), "13:30"),
+            UiText.Plural(
+                R.plurals.history_move_left,
+                13,
+                listOf(onFoot, UiText.Raw("School"), "13:30"),
+            ),
             doingLine(timeline, walk, utc),
         )
         assertEquals(
-            UiText.Res(R.string.history_at_since, UiText.Raw("School"), "8:04"),
+            UiText.Plural(R.plurals.history_at_since, 8, listOf(UiText.Raw("School"), "8:04")),
             doingLine(timeline, atSchool, utc),
         )
         assertEquals(
-            UiText.Res(R.string.history_stopped_since, "13:55"),
+            UiText.Plural(R.plurals.history_stopped_since, 13, listOf("13:55")),
             doingLine(timeline, stop, utc),
         )
         val afterStop = Move(at(15, 10), at(15, 40), UserActivity.InVehicle, 2600.0, emptyList())
         val day = DayTimeline(listOf(stop, afterStop), emptyList())
         assertEquals(
-            UiText.Res(
-                R.string.history_move_left,
-                UiText.Res(R.string.history_car),
-                UiText.Res(R.string.history_a_stop),
-                "15:10",
+            UiText.Plural(
+                R.plurals.history_move_left,
+                15,
+                listOf(
+                    UiText.Res(R.string.history_car),
+                    UiText.Res(R.string.history_a_stop),
+                    "15:10",
+                ),
             ),
             doingLine(day, afterStop, utc),
         )
@@ -112,7 +119,7 @@ class HistoryTextTest {
     @Test
     fun `the list tells the first stay, a stop and the stay still going on`() {
         assertEquals(
-            UiText.Res(R.string.history_stay_until, "7:42", hoursAndMinutes(7, 42)),
+            UiText.Plural(R.plurals.history_stay_until, 7, listOf("7:42", hoursAndMinutes(7, 42))),
             stayLine(timeline, home, isToday = false, utc),
         )
         assertEquals(
@@ -124,7 +131,7 @@ class HistoryTextTest {
             stayLine(timeline, stop, isToday = false, utc),
         )
         assertEquals(
-            UiText.Res(R.string.history_stay_since_still_there, "13:55"),
+            UiText.Plural(R.plurals.history_stay_since_still_there, 13, listOf("13:55")),
             stayLine(timeline, stop, isToday = true, utc),
         )
         assertEquals(
