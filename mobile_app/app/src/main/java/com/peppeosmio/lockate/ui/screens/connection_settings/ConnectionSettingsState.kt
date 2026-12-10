@@ -17,6 +17,8 @@ data class ConnectionSettingsState(
     val url: String = "",
     val apiKey: String = "",
     val groups: List<AnonymousGroup> = emptyList(),
+    // by group id
+    val memberCounts: Map<String, Int> = emptyMap(),
     val versionLabel: UiText? = null,
     val showRemoveDialog: Boolean = false,
     // the invite link on a server this phone doesn't have yet: joining follows

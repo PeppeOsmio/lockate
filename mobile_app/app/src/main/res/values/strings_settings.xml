@@ -95,8 +95,14 @@
     <string name="settings_server_api_key_optional">API key (optional)</string>
     <string name="settings_server_api_key_hint">Only if the server asks for one</string>
     <string name="settings_server_groups">Groups on this server</string>
-    <string name="settings_server_group_sharing">Sharing</string>
-    <string name="settings_server_group_not_sharing">Not sharing</string>
+    <plurals name="settings_server_group_sharing">
+        <item quantity="one">%1$d member · sharing</item>
+        <item quantity="other">%1$d members · sharing</item>
+    </plurals>
+    <plurals name="settings_server_group_not_sharing">
+        <item quantity="one">%1$d member · not sharing</item>
+        <item quantity="other">%1$d members · not sharing</item>
+    </plurals>
     <string name="settings_server_first_launch_hint">You can add more servers later from the menu</string>
     <string name="settings_server_add_hint">It opens with no groups. Create or join one there.</string>
     <string name="settings_server_remove">Remove from this phone</string>

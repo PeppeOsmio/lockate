@@ -37,7 +37,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -57,12 +56,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Accent
 import com.peppeosmio.lockate.domain.AccentPreset
 import com.peppeosmio.lockate.domain.Appearance
 import com.peppeosmio.lockate.domain.ThemeMode
+import com.peppeosmio.lockate.ui.composables.CheckSwitch
 import com.peppeosmio.lockate.ui.composables.FormField
 import com.peppeosmio.lockate.ui.composables.InfoCard
 import com.peppeosmio.lockate.ui.composables.PreviewSurface
@@ -122,8 +123,10 @@ private fun AppearanceContent(
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
         ) {
+            Spacer(Modifier.height(4.dp))
             SectionTitle(stringResource(R.string.settings_section_theme))
             ThemeModeButtons(appearance.themeMode, onThemeMode)
+            Spacer(Modifier.height(8.dp))
             SectionTitle(stringResource(R.string.settings_section_colour))
             Swatches(appearance.accent, onAccent, onCustom)
             HorizontalDivider(Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp))
@@ -264,7 +267,7 @@ private fun Swatch(item: SwatchItem, modifier: Modifier = Modifier) {
                                 Icons.Filled.Add,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(24.dp),
                             )
                         }
                     item.icon != null ->
@@ -289,14 +292,14 @@ private fun Swatch(item: SwatchItem, modifier: Modifier = Modifier) {
 @Composable
 private fun SwatchBadge(icon: ImageVector) {
     Box(
-        modifier = Modifier.size(28.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
+        modifier = Modifier.size(24.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(16.dp),
         )
     }
 }
@@ -321,7 +324,7 @@ private fun AppIconRow(appearance: Appearance, onIconFollowsAccent: (Boolean) ->
                     Text(stringResource(R.string.settings_icon_follows_hint))
                 },
                 trailingContent = {
-                    Switch(checked = appearance.iconFollowsAccent, onCheckedChange = null)
+                    CheckSwitch(checked = appearance.iconFollowsAccent, onCheckedChange = null)
                 },
             )
         Accent.System,
@@ -399,14 +402,14 @@ private fun CustomColorDialog(
                         modifier = Modifier.padding(start = 16.dp),
                     )
                 }
-                SliderLabel(stringResource(R.string.settings_custom_hue))
+                SliderLabel(stringResource(R.string.settings_custom_hue), top = 24.dp)
                 GradientSlider(
                     value = color.hue,
                     onValueChange = onHueChange,
                     range = 0f..360f,
                     brush = Brush.horizontalGradient(hueStops()),
                 )
-                SliderLabel(stringResource(R.string.settings_custom_vividness))
+                SliderLabel(stringResource(R.string.settings_custom_vividness), top = 12.dp)
                 GradientSlider(
                     value = color.chroma.coerceAtMost(CustomColor.MAX_CHROMA),
                     onValueChange = onChromaChange,
@@ -443,11 +446,11 @@ private fun CustomColorDialog(
 }
 
 @Composable
-private fun SliderLabel(text: String) {
+private fun SliderLabel(text: String, top: Dp) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(top = 20.dp),
+        modifier = Modifier.padding(top = top),
     )
 }
 

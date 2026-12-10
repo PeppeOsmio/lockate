@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -315,10 +316,13 @@ private fun EditExtras(state: ConnectionSettingsState) {
                 leadingContent = { MemberAvatar(name = group.name, memberId = group.id) },
                 headlineContent = { Text(group.name) },
                 supportingContent = {
+                    val members = state.memberCounts[group.id] ?: 0
                     Text(
-                        stringResource(
-                            if (group.sendLocation) R.string.settings_server_group_sharing
-                            else R.string.settings_server_group_not_sharing
+                        pluralStringResource(
+                            if (group.sendLocation) R.plurals.settings_server_group_sharing
+                            else R.plurals.settings_server_group_not_sharing,
+                            members,
+                            members,
                         )
                     )
                 },

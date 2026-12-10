@@ -73,6 +73,13 @@ class ConnectionSettingsViewModel(
         viewModelScope.launch {
             try {
                 val connection = connectionService.getConnectionSettingsById(connectionId)
+                val groups =
+                    anonymousGroupService.listLocalAnonymousGroups(connectionId).sortedBy {
+                        it.name.lowercase()
+                    }
+                val memberCounts = groups.associate {
+                    it.id to anonymousGroupService.getLocalAGMembers(it).size
+                }
                 _state.update {
                     it.copy(
                         isLoading = false,
@@ -81,11 +88,8 @@ class ConnectionSettingsViewModel(
                         isNameEdited = true,
                         url = connection.url,
                         apiKey = connection.apiKey ?: "",
-                        groups =
-                            anonymousGroupService.listLocalAnonymousGroups(connectionId).sortedBy {
-                                group ->
-                                group.name.lowercase()
-                            },
+                        groups = groups,
+                        memberCounts = memberCounts,
                     )
                 }
                 loadVersionLabel(connection)
