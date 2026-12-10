@@ -142,6 +142,8 @@ than the pin every map app uses.
 | `InfoCard` | Tonal box with an icon, for a note about what a screen does |
 | `CollapsibleSheetScaffold` | The sheets of the map, the place's page and the place editor: collapsed, only the drag handle shows. The handle is `BottomSheetDefaults.DragHandle`, with its 22 dp above and below: with less, the collapsed handle sat so close to the gesture bar that a drag on it could start the system gesture |
 | `ServerUnreachableBanner` | The pill under the top bar while the server can't be reached |
+| `CheckSwitch` | Material 3's switch with a check in its thumb when on, as in the mockups; every switch in the app is one |
+| `SectionTitle` | The primary-coloured title over a group of rows on a settings page, 16 dp above and 8 dp below |
 
 ## Actions on a screen
 
@@ -155,7 +157,10 @@ than the pin every map app uses.
 - **A long editor puts Save in its top bar**, where it doesn't scroll away: the place editor has it
   in its sheet's header.
 - **Bottom sheets and dialogs keep their actions at their bottom**, which is the end of their
-  content.
+  content. A sheet's last row or button ends 24 dp above the navigation bar.
+- **A confirmation that destroys something for the group** (leaving it, deleting it) has a red
+  icon, which centres its title. Removing a server only from this phone, or making someone admin,
+  has none.
 
 ## The map
 

@@ -31,7 +31,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetScaffoldState
@@ -70,6 +69,7 @@ import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.Place
+import com.peppeosmio.lockate.ui.composables.CheckSwitch
 import com.peppeosmio.lockate.ui.composables.CollapsibleSheetScaffold
 import com.peppeosmio.lockate.ui.composables.FloatingTopBar
 import com.peppeosmio.lockate.ui.composables.MemberRow
@@ -365,7 +365,7 @@ private fun Details(
             leadingContent = { Icon(Icons.Outlined.Notifications, contentDescription = null) },
             headlineContent = { Text(stringResource(R.string.places_notifications)) },
             supportingContent = { Text(stringResource(R.string.places_notifications_summary)) },
-            trailingContent = { Switch(checked = !isMuted, onCheckedChange = null) },
+            trailingContent = { CheckSwitch(checked = !isMuted, onCheckedChange = null) },
         )
         HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         val hereNow = stringResource(R.string.places_here_now)
