@@ -33,14 +33,21 @@ position only with the next post after the 2-minute interval.
 
 - A position inside a place belongs to that place, whatever the activity.
 - Outside the places, a still position belongs to a **stop**, as long as it is within 150 m of
-  where the stop began. A stop is drawn at the centre of its positions. Without Activity
-  Recognition the activity is unknown, and the speed decides: under 0.5 m/s (walking is about
-  1.4) the member is stopped. It is measured to the first position at least a minute later, so a
-  position sent twice in a few seconds doesn't read as standing still, and a stop starts where it
-  was reached.
+  where the stop began. The 150 m leave room for the GPS, which wanders by tens of metres while
+  the phone lies still. Without Activity Recognition the activity is unknown, and the speed
+  decides: under 0.5 m/s (walking is about 1.4) the member is stopped. It is measured to the first
+  position at least a minute later, so a position sent twice in a few seconds doesn't read as
+  standing still, and a stop starts where it was reached.
+- On the map a stop is drawn as a ring, and in the list it offers "Add place here" ([The
+  screens](#the-screens)). Both use the stop's centre: the stop's saved position nearest the
+  average of all its positions. The average alone can fall where the member never was, between
+  positions on both sides of a street or inside the building a stop around a car park goes
+  around; taking the saved position nearest to it puts the ring, and the place editor, where the
+  member actually was.
 - Any other position belongs to a **move**, by activity.
-- A stay shorter than 5 minutes between moves becomes part of the move: a traffic light, a place
-  driven through.
+- A stay shorter than 5 minutes between moves becomes part of the move, with that move's
+  activity: a traffic light, a place driven through without counting as visited. The first and the
+  last stay of the day are kept however short, so a stop that began 2 minutes ago shows.
 - A move runs from the last position of the stay before to the first of the stay after, so its
   time and distance cover the whole trip. Next to another move it doesn't reach into it: each ends
   at its own last position or the next one's first, so two moves in a row share no time. Two
@@ -58,9 +65,18 @@ In the list a stay or move lasts from its start to its end as they are shown, to
 
 From the member sheet, History opens the day on the map: the moves in their activity's colour
 ([App UI](app-ui.md)), the stops as rings, the places as pins and the member at the selected time,
-between two saved positions on the straight line joining them. The bar under it is the day
-coloured by activity; tapping or dragging it picks a time, and play runs the day's positions in
-20 seconds. "See as list" shows the same day as stays and moves; a stop outside every place
+between two saved positions on the straight line joining them. Before the day's first position
+and after its last, the member is shown at that position.
+
+A stop's ring is not drawn while the member's pin is in that stop: the pin already shows it, and
+the two would sit apart, the pin on one of the stop's positions and the ring on its centre. The
+pin is in a stop when the selected time, held between the day's first and last position, falls
+between the stop's first and last position (`DayTimeline.stayAt`). So the ring of a stop still
+going on is hidden at the end of the day, where the pin stays on its last position, and comes
+back as soon as the selected time moves out of the stop, while playing too.
+
+The bar under the map is the day coloured by activity; tapping or dragging it picks a time, and
+play runs the day's positions in 20 seconds. "See as list" shows the same day as stays and moves; a stop outside every place
 offers "Add place here", which opens the place editor centred on the stop; back on the history,
 the new place names the stay.
 
