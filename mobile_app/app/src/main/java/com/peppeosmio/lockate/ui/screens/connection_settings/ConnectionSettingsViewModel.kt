@@ -77,9 +77,8 @@ class ConnectionSettingsViewModel(
                     anonymousGroupService.listLocalAnonymousGroups(connectionId).sortedBy {
                         it.name.lowercase()
                     }
-                val memberCounts = groups.associate {
-                    it.id to anonymousGroupService.getLocalAGMembers(it).size
-                }
+                val counts = anonymousGroupService.countMembers()
+                val memberCounts = groups.associate { it.id to (counts[it.internalId] ?: 0) }
                 _state.update {
                     it.copy(
                         isLoading = false,
