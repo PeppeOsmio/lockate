@@ -46,8 +46,9 @@ position only with the next post after the 2-minute interval.
   member actually was.
 - Any other position belongs to a **move**, by activity.
 - A stay shorter than 5 minutes between moves becomes part of the move, with that move's
-  activity: a traffic light, a place driven through without counting as visited. The first and the
-  last stay of the day are kept however short, so a stop that began 2 minutes ago shows.
+  activity: a traffic light, a place driven through without counting as visited. A stay that
+  opens or closes the day, with no move before or after it, is kept however short, so a stop
+  that began 2 minutes ago and is still going on shows.
 - A move runs from the last position of the stay before to the first of the stay after, so its
   time and distance cover the whole trip. Next to another move it doesn't reach into it: each ends
   at its own last position or the next one's first, so two moves in a row share no time. Two
@@ -76,9 +77,9 @@ going on is hidden at the end of the day, where the pin stays on its last positi
 back as soon as the selected time moves out of the stop, while playing too.
 
 The bar under the map is the day coloured by activity; tapping or dragging it picks a time, and
-play runs the day's positions in 20 seconds. "See as list" shows the same day as stays and moves; a stop outside every place
-offers "Add place here", which opens the place editor centred on the stop; back on the history,
-the new place names the stay.
+play runs the day's positions in 20 seconds. "See as list" shows the same day as stays and moves;
+a stop outside every place offers "Add place here", which opens the place editor centred on the
+stop; back on the history, the new place names the stay.
 
 ## The whole group
 
