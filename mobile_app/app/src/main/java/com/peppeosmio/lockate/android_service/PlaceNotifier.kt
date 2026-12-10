@@ -51,7 +51,7 @@ class PlaceNotifier(private val context: Context) {
             placeNotificationBuilder(update.member, openIntent)
                 .setStyle(
                     NotificationCompat.BigTextStyle()
-                        .bigText(update.member.lines.joinToString("\n"))
+                        .bigText(update.member.lines.joinToString("\n") { it.resolve(context) })
                 )
                 .build(),
         )
