@@ -25,11 +25,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,8 +57,9 @@ import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
-private val TIME_COLUMN_WIDTH = 52.dp
+private val TIME_COLUMN_WIDTH = 44.dp
 private val STAY_ICON_SIZE = 40.dp
+private val STAY_GAP = 12.dp
 
 /** The day as places, stops and the moves between them, in order */
 @OptIn(ExperimentalTime::class)
@@ -113,7 +115,7 @@ internal fun HistoryList(
                 } else {
                     item {
                         Row(
-                            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             StatCard(
@@ -197,13 +199,12 @@ private fun StayRow(
     Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(end = 16.dp)) {
         Box(Modifier.padding(top = 22.dp)) { TimeColumn(time) }
         Box(
-            Modifier.padding(horizontal = 4.dp)
-                .width(STAY_ICON_SIZE + 8.dp)
+            Modifier.width(STAY_ICON_SIZE + STAY_GAP * 2)
                 .fillMaxHeight()
                 .rail(rail, isFirst, isLast)
         ) {
             Box(
-                Modifier.padding(start = 4.dp, top = 12.dp)
+                Modifier.padding(start = STAY_GAP, top = 12.dp)
                     .size(STAY_ICON_SIZE)
                     .then(
                         if (isNow) Modifier.background(nowRing, CircleShape).padding(3.dp)
@@ -246,18 +247,22 @@ private fun StayRow(
                     Modifier.padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedButton(onClick = onAddPlace) {
-                        Icon(
-                            Icons.Filled.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.history_add_place_here))
-                    }
-                    OutlinedButton(onClick = onShowOnMap) {
-                        Text(stringResource(R.string.history_on_map))
-                    }
+                    AssistChip(
+                        onClick = onAddPlace,
+                        label = { Text(stringResource(R.string.history_add_place_here)) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Filled.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(AssistChipDefaults.IconSize),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                    )
+                    AssistChip(
+                        onClick = onShowOnMap,
+                        label = { Text(stringResource(R.string.history_on_map)) },
+                    )
                 }
             }
         }
@@ -266,7 +271,7 @@ private fun StayRow(
 
 /** The thin line joining the stays, cut above the first and below the last */
 private fun Modifier.rail(color: Color, isFirst: Boolean, isLast: Boolean): Modifier = drawBehind {
-    val x = 4.dp.toPx() + STAY_ICON_SIZE.toPx() / 2
+    val x = STAY_GAP.toPx() + STAY_ICON_SIZE.toPx() / 2
     val iconCenter = 12.dp.toPx() + STAY_ICON_SIZE.toPx() / 2
     drawLine(
         color,
@@ -285,10 +290,10 @@ private fun MoveRow(move: Move, time: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TimeColumn(time)
-        Box(Modifier.padding(horizontal = 4.dp).width(STAY_ICON_SIZE + 8.dp).fillMaxHeight()) {
+        Box(Modifier.width(STAY_ICON_SIZE + STAY_GAP * 2).fillMaxHeight()) {
             Box(
                 Modifier.align(Alignment.TopStart)
-                    .padding(start = 4.dp + STAY_ICON_SIZE / 2 - 3.dp)
+                    .padding(start = STAY_GAP + STAY_ICON_SIZE / 2 - 3.dp)
                     .width(6.dp)
                     .fillMaxHeight()
                     .background(color, RoundedCornerShape(3.dp))
