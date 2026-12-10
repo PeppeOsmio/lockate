@@ -1,12 +1,15 @@
 package com.peppeosmio.lockate.ui.screens.map
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -17,28 +20,32 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.UserActivity
@@ -316,35 +323,57 @@ private fun SpotHeader(count: Int, onBack: () -> Unit) {
 }
 
 @Composable
-private fun AloneState(actions: MapSheetActions) {
-    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+private fun SheetEmptyState(
+    iconBackground: Color,
+    iconGap: Dp,
+    title: String,
+    titleStyle: TextStyle,
+    text: String,
+    icon: @Composable () -> Unit,
+    below: @Composable ColumnScope.() -> Unit,
+) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            modifier =
-                Modifier.size(56.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+            modifier = Modifier.size(56.dp).clip(CircleShape).background(iconBackground),
             contentAlignment = Alignment.Center,
         ) {
+            icon()
+        }
+        Spacer(Modifier.size(iconGap))
+        Text(title, style = titleStyle, textAlign = TextAlign.Center)
+        Spacer(Modifier.size(8.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        below()
+    }
+}
+
+@Composable
+private fun AloneState(actions: MapSheetActions) {
+    SheetEmptyState(
+        iconBackground = MaterialTheme.colorScheme.primaryContainer,
+        iconGap = 16.dp,
+        title = stringResource(R.string.map_alone_title),
+        titleStyle = MaterialTheme.typography.titleMedium,
+        text = stringResource(R.string.map_alone_text),
+        icon = {
             Icon(
                 painterResource(R.drawable.baseline_person_add_24),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
             )
-        }
-        Spacer(Modifier.size(16.dp))
-        Text(stringResource(R.string.map_alone_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.size(8.dp))
-        Text(
-            stringResource(R.string.map_alone_text),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.size(20.dp))
+        },
+    ) {
+        Spacer(Modifier.size(24.dp))
         Button(modifier = Modifier.fillMaxWidth(), onClick = actions.onInvite) {
             Icon(
                 painterResource(R.drawable.baseline_person_add_24),
@@ -386,43 +415,32 @@ private fun NoGroupsHeader(actions: MapSheetActions) {
 
 @Composable
 private fun GroupGoneHeader(group: AnonymousGroup, actions: MapSheetActions) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Surface(
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        ) {
-            Text(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                text =
-                    stringResource(
-                        if (group.existsRemote) R.string.map_group_removed
-                        else R.string.map_group_deleted
-                    ),
-                style = MaterialTheme.typography.labelMedium,
+    val error = MaterialTheme.colorScheme.error
+    SheetEmptyState(
+        iconBackground = MaterialTheme.colorScheme.errorContainer,
+        iconGap = 8.dp,
+        title =
+            if (group.existsRemote) stringResource(R.string.map_gone_removed_title, group.name)
+            else stringResource(R.string.map_gone_deleted_title, group.name),
+        titleStyle = MaterialTheme.typography.titleLarge,
+        text =
+            if (group.existsRemote) stringResource(R.string.map_gone_removed_text, group.name)
+            else stringResource(R.string.map_gone_deleted_text),
+        icon = {
+            Icon(
+                painterResource(R.drawable.baseline_person_remove_24),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onErrorContainer,
             )
-        }
-        Text(
-            text =
-                if (group.existsRemote) stringResource(R.string.map_gone_removed_title, group.name)
-                else stringResource(R.string.map_gone_deleted_title, group.name),
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Text(
-            text =
-                if (group.existsRemote) {
-                    stringResource(R.string.map_gone_removed_text, group.name)
-                } else {
-                    stringResource(R.string.map_gone_deleted_text)
-                },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.size(4.dp))
-        Button(modifier = Modifier.fillMaxWidth(), onClick = actions.onRemoveGroup) {
+        },
+    ) {
+        Spacer(Modifier.size(16.dp))
+        OutlinedButton(
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            onClick = actions.onRemoveGroup,
+            border = BorderStroke(1.dp, error),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = error),
+        ) {
             Text(stringResource(R.string.map_remove_from_phone))
         }
     }

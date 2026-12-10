@@ -80,7 +80,7 @@
     <string name="map_leave_text">Smetti di condividere con %1$s e il gruppo scompare da questo telefono. Per tornare serve un nuovo invito.</string>
     <string name="map_leave_confirm">Esci</string>
     <string name="map_delete_title">Eliminare %1$s per tutti?</string>
-    <string name="map_delete_text_alone">%1$s e i suoi luoghi vengono eliminati per te. L\'azione non si può annullare.</string>
+    <string name="map_delete_text_alone">%1$s, i suoi luoghi e la sua cronologia vengono eliminati per te. L\'azione non si può annullare.</string>
     <string name="map_make_admin_title">Rendere %1$s admin?</string>
     <string name="map_make_admin_text">Potrà eliminare il gruppo e rendere admin altri membri. Dall\'app non si può annullare.</string>
     <!-- Bottom sheet -->
@@ -139,9 +139,9 @@
         <item quantity="other">%1$s e altre %2$d persone</item>
     </plurals>
     <plurals name="map_delete_text_members">
-        <item quantity="one">%1$s e i suoi luoghi vengono eliminati per il membro. L\'azione non si può annullare.</item>
-        <item quantity="many">%1$s e i suoi luoghi vengono eliminati per tutti i %2$d membri. L\'azione non si può annullare.</item>
-        <item quantity="other">%1$s e i suoi luoghi vengono eliminati per tutti i %2$d membri. L\'azione non si può annullare.</item>
+        <item quantity="one">%1$s, i suoi luoghi e la sua cronologia vengono eliminati per il membro. L\'azione non si può annullare.</item>
+        <item quantity="many">%1$s, i suoi luoghi e la sua cronologia vengono eliminati per tutti i %2$d membri. L\'azione non si può annullare.</item>
+        <item quantity="other">%1$s, i suoi luoghi e la sua cronologia vengono eliminati per tutti i %2$d membri. L\'azione non si può annullare.</item>
     </plurals>
     <plurals name="map_here_many">
         <item quantity="one">%1$s, %2$s e un\'altra persona sono qui</item>
