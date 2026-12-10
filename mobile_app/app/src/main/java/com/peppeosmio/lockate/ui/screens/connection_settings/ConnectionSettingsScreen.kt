@@ -4,12 +4,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -70,6 +73,7 @@ import org.koin.compose.viewmodel.koinViewModel
 private val NOTICE_BEFORE_NAVIGATING = 1200.milliseconds
 
 /** Connecting the first server, adding another, or editing one: the same fields, three framings */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConnectionSettingsScreen(
     mode: ServerScreenMode,
@@ -137,6 +141,12 @@ fun ConnectionSettingsScreen(
             }
             return@Scaffold
         }
+        val scrollState = rememberScrollState()
+        val imeVisible = WindowInsets.isImeVisible
+        // Connect sits under the fields: show it when the keyboard opens
+        LaunchedEffect(imeVisible, scrollState.maxValue) {
+            if (imeVisible) scrollState.animateScrollTo(scrollState.maxValue)
+        }
         Column(
             modifier =
                 Modifier.fillMaxSize()
@@ -151,8 +161,8 @@ fun ConnectionSettingsScreen(
         ) {
             Column(
                 modifier =
-                    Modifier.weight(1f)
-                        .verticalScroll(rememberScrollState())
+                    Modifier.fillMaxSize()
+                        .verticalScroll(scrollState)
                         .padding(
                             horizontal = if (mode == ServerScreenMode.FirstLaunch) 24.dp else 16.dp
                         ),
@@ -168,8 +178,8 @@ fun ConnectionSettingsScreen(
                 }
                 Fields(state, viewModel)
                 if (mode == ServerScreenMode.Edit) EditExtras(state)
+                Footer(state, onConnect = viewModel::connect, onRemove = viewModel::askToRemove)
             }
-            Footer(state, onConnect = viewModel::connect, onRemove = viewModel::askToRemove)
         }
     }
 }
@@ -324,10 +334,7 @@ private fun EditExtras(state: ConnectionSettingsState) {
 @Composable
 private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemove: () -> Unit) {
     Column(
-        modifier =
-            Modifier.fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -342,7 +349,7 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
             }
         if (state.mode == ServerScreenMode.Edit) {
             OutlinedButton(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
                 onClick = onRemove,
                 enabled = !state.isWorking,
                 colors =
@@ -358,7 +365,7 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
         if (state.mode != ServerScreenMode.Edit && hint != null) Hint(hint.asString())
         if (state.mode != ServerScreenMode.Edit) {
             Button(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
                 onClick = onConnect,
                 enabled = !state.isWorking,
             ) {
