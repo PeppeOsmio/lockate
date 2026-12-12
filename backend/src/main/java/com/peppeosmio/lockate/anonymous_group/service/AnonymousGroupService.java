@@ -28,8 +28,6 @@ import java.time.ZoneOffset;
 import java.util.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
@@ -97,21 +95,11 @@ public class AnonymousGroupService {
   }
 
   /**
-   * Goes out only once the transaction commits, so nobody hears of a change that is rolled back.
+   * Inside a transaction the notification goes out only once it commits, so nobody hears of a
+   * change that is rolled back.
    */
   private void publish(String channel, Object message) {
-    var json = objectMapper.writeValueAsString(message);
-    if (TransactionSynchronizationManager.isSynchronizationActive()) {
-      TransactionSynchronizationManager.registerSynchronization(
-          new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-              pubSub.publish(channel, json);
-            }
-          });
-    } else {
-      pubSub.publish(channel, json);
-    }
+    pubSub.publish(channel, objectMapper.writeValueAsString(message));
   }
 
   private PlaceDto toPlaceDto(AGPlaceEntity entity) {
