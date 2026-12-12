@@ -349,7 +349,6 @@ public class AnonymousGroupService {
     }
     agMemberRepository.deleteById(agMemberAuthentication.getId());
     inviteService.revokeInvitesMadeBy(anonymousGroupId, agMemberAuthentication.getId());
-    presenceService.forget(anonymousGroupId, agMemberAuthentication.getId());
     lastLocationService.forget(anonymousGroupId, agMemberAuthentication.getId());
     publishFrame(anonymousGroupId, AGFrameDto.memberLeft(agMemberAuthentication.getId()));
   }
@@ -454,7 +453,6 @@ public class AnonymousGroupService {
     pushService.notifyMember(agMemberEntity, AGFrameDto.memberLeft(agMemberId));
     agMemberRepository.deleteById(agMemberEntity.getId());
     inviteService.revokeInvitesMadeBy(anonymousGroupId, agMemberId);
-    presenceService.forget(anonymousGroupId, agMemberId);
     lastLocationService.forget(anonymousGroupId, agMemberId);
     publishFrame(anonymousGroupId, AGFrameDto.memberLeft(agMemberId));
   }

@@ -4,22 +4,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.peppeosmio.lockate.anonymous_group.classes.AGMemberRef;
 import com.peppeosmio.lockate.anonymous_group.dto.AGFrameDto;
+import com.peppeosmio.lockate.anonymous_group.live.MemberLiveRepository;
+import com.peppeosmio.lockate.anonymous_group.live.MemberLiveRepository.WentOffline;
 import com.peppeosmio.lockate.anonymous_group.push.AGPushService;
 import com.peppeosmio.lockate.redis.RedisService;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
-import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,32 +34,24 @@ import tools.jackson.databind.ObjectMapper;
 @ExtendWith(MockitoExtension.class)
 class AGPresenceServiceTest {
 
+  @Mock private MemberLiveRepository memberLiveRepository;
   @Mock private RedisService redisService;
   @Mock private AGPushService pushService;
 
   private final ObjectMapper objectMapper = new ObjectMapper();
   private AGPresenceService service;
-  private Consumer<String> onExpired;
   private final UUID groupId = UUID.randomUUID();
   private final UUID memberId = UUID.randomUUID();
-  private final String presenceKey = "ag-presence:" + groupId + ":" + memberId;
-  private final String onlineKey = "ag-online:" + groupId + ":" + memberId;
   private final String events = "ag-" + groupId + "-events";
 
   @BeforeEach
-  @SuppressWarnings("unchecked")
   void setUp() {
-    service = new AGPresenceService(redisService, objectMapper, pushService);
-    var captor = ArgumentCaptor.forClass(Consumer.class);
-    verify(redisService).enableExpiredEvents();
-    verify(redisService).subscribePattern(eq("__keyevent@*__:expired"), captor.capture());
-    onExpired = captor.getValue();
+    service = new AGPresenceService(memberLiveRepository, redisService, objectMapper, pushService);
   }
 
   @Test
-  void timeouts_matchTheGreyDotAndOutliveTwoLostStillFixes() {
+  void timeout_matchesTheGreyDotAndOutlivesTwoLostStillFixes() {
     assertThat(AGPresenceService.TIMEOUT).isEqualTo(Duration.ofMinutes(30));
-    assertThat(AGPresenceService.ONLINE_TTL).isEqualTo(Duration.ofMinutes(31));
   }
 
   private AGFrameDto published() {
@@ -67,8 +62,7 @@ class AGPresenceServiceTest {
 
   @Test
   void onLocation_memberWasOffline_announcesOnline() {
-    when(redisService.setAndGet(eq(onlineKey), anyString(), eq(AGPresenceService.ONLINE_TTL)))
-        .thenReturn(Optional.empty());
+    when(memberLiveRepository.markOnline(eq(memberId), any())).thenReturn(true);
 
     service.onLocation(groupId, memberId);
 
@@ -80,67 +74,33 @@ class AGPresenceServiceTest {
   }
 
   @Test
+  void onLocation_marksOnlineAtTheCurrentTime() {
+    var before = LocalDateTime.now(ZoneOffset.UTC);
+
+    service.onLocation(groupId, memberId);
+
+    var captor = ArgumentCaptor.forClass(LocalDateTime.class);
+    verify(memberLiveRepository).markOnline(eq(memberId), captor.capture());
+    assertThat(captor.getValue()).isBetween(before, LocalDateTime.now(ZoneOffset.UTC));
+  }
+
+  @Test
   void onLocation_memberAlreadyOnline_announcesNothing() {
-    when(redisService.setAndGet(eq(onlineKey), anyString(), any()))
-        .thenReturn(Optional.of(LocalDateTime.now().toString()));
+    when(memberLiveRepository.markOnline(eq(memberId), any())).thenReturn(false);
 
     service.onLocation(groupId, memberId);
 
     verify(redisService, never()).publish(anyString(), anyString());
     verifyNoInteractions(pushService);
-  }
-
-  @Test
-  void onLocation_refreshesPresenceBeforeOnline() {
-    when(redisService.setAndGet(anyString(), anyString(), any())).thenReturn(Optional.of("x"));
-
-    service.onLocation(groupId, memberId);
-
-    var order = inOrder(redisService);
-    order.verify(redisService).saveValue(presenceKey, "1", AGPresenceService.TIMEOUT);
-    order.verify(redisService).setAndGet(eq(onlineKey), anyString(), any());
-  }
-
-  @Test
-  void presenceExpired_claimed_announcesOfflineWithTheLastSeen() {
-    var lastSeen = LocalDateTime.of(2026, 11, 8, 12, 3);
-    when(redisService.runScript(
-            AGPresenceService.CLAIM_OFFLINE_SCRIPT, List.of(presenceKey, onlineKey)))
-        .thenReturn(Optional.of(lastSeen.toString()));
-
-    onExpired.accept(presenceKey);
-
-    var frame = published();
-    assertThat(frame.online()).isFalse();
-    assertThat(frame.lastSeen()).isEqualTo(lastSeen);
-    verify(pushService).notifyGroup(groupId, memberId, frame);
-  }
-
-  @Test
-  void presenceExpired_notClaimed_announcesNothing() {
-    when(redisService.runScript(anyString(), any())).thenReturn(Optional.empty());
-
-    onExpired.accept(presenceKey);
-
-    verify(redisService, never()).publish(anyString(), anyString());
-    verifyNoInteractions(pushService);
-  }
-
-  @Test
-  void otherKeyExpired_isIgnored() {
-    onExpired.accept("invite:" + UUID.randomUUID());
-
-    verify(redisService, never()).runScript(anyString(), any());
   }
 
   @Test
   void pause_memberOnline_announcesOfflineAtOnce() {
     var lastSeen = LocalDateTime.of(2026, 11, 8, 12, 3);
-    when(redisService.getAndDelete(onlineKey)).thenReturn(Optional.of(lastSeen.toString()));
+    when(memberLiveRepository.markOffline(memberId)).thenReturn(Optional.of(lastSeen));
 
     service.pause(groupId, memberId);
 
-    verify(redisService).deleteValue(presenceKey);
     var frame = published();
     assertThat(frame.online()).isFalse();
     assertThat(frame.lastSeen()).isEqualTo(lastSeen);
@@ -149,46 +109,67 @@ class AGPresenceServiceTest {
 
   @Test
   void pause_memberNotOnline_announcesNothing() {
-    when(redisService.getAndDelete(onlineKey)).thenReturn(Optional.empty());
+    when(memberLiveRepository.markOffline(memberId)).thenReturn(Optional.empty());
 
     service.pause(groupId, memberId);
 
     verify(redisService, never()).publish(anyString(), anyString());
+    verifyNoInteractions(pushService);
   }
 
   @Test
-  void forget_deletesBothKeysSilently() {
-    service.forget(groupId, memberId);
-
-    verify(redisService).deleteValue(presenceKey);
-    verify(redisService).deleteValue(onlineKey);
-    verify(redisService, never()).publish(anyString(), anyString());
-  }
-
-  @Test
-  void online_returnsTheMembersWithAnOnlineKey() {
-    var groupId = UUID.randomUUID();
-    var online = new AGMemberRef(groupId, UUID.randomUUID());
-    var offline = new AGMemberRef(groupId, UUID.randomUUID());
-    when(redisService.getValues(
+  void markOfflineWhoStopped_announcesEachMemberSilentForTheTimeout() {
+    var other = UUID.randomUUID();
+    var otherGroup = UUID.randomUUID();
+    var lastSeen = LocalDateTime.of(2026, 11, 8, 12, 3);
+    when(memberLiveRepository.markOfflineSentBefore(any()))
+        .thenReturn(
             List.of(
-                "ag-online:" + groupId + ":" + online.memberId(),
-                "ag-online:" + groupId + ":" + offline.memberId())))
-        .thenReturn(java.util.Arrays.asList("2026-11-20T22:00", null));
+                new WentOffline(groupId, memberId, lastSeen),
+                new WentOffline(otherGroup, other, lastSeen)));
+    var before = LocalDateTime.now(ZoneOffset.UTC);
+
+    var count = service.markOfflineWhoStopped();
+
+    assertThat(count).isEqualTo(2);
+    var cutoff = ArgumentCaptor.forClass(LocalDateTime.class);
+    verify(memberLiveRepository).markOfflineSentBefore(cutoff.capture());
+    assertThat(cutoff.getValue())
+        .isBetween(
+            before.minus(AGPresenceService.TIMEOUT),
+            LocalDateTime.now(ZoneOffset.UTC).minus(AGPresenceService.TIMEOUT));
+    var frame = published();
+    assertThat(frame.online()).isFalse();
+    assertThat(frame.lastSeen()).isEqualTo(lastSeen);
+    verify(pushService).notifyGroup(groupId, memberId, frame);
+    verify(redisService).publish(eq("ag-" + otherGroup + "-events"), anyString());
+    verify(pushService).notifyGroup(eq(otherGroup), eq(other), any());
+    verify(redisService, times(2)).publish(anyString(), anyString());
+  }
+
+  @Test
+  void markOfflineWhoStopped_nobody_announcesNothing() {
+    when(memberLiveRepository.markOfflineSentBefore(any())).thenReturn(List.of());
+
+    assertThat(service.markOfflineWhoStopped()).isZero();
+
+    verifyNoInteractions(redisService, pushService);
+  }
+
+  @Test
+  void online_returnsTheMembersAnnouncedOnline() {
+    var online = new AGMemberRef(groupId, memberId);
+    var offline = new AGMemberRef(groupId, UUID.randomUUID());
+    when(memberLiveRepository.online(List.of(memberId, offline.memberId())))
+        .thenReturn(Set.of(memberId));
 
     assertThat(service.online(List.of(online, offline))).containsExactly(online);
   }
 
   @Test
-  void online_noMembers_asksRedisNothing() {
-    assertThat(service.online(List.of())).isEmpty();
-    verify(redisService, never()).getValues(any());
-  }
+  void onlineCount_countsTheMembersAnnouncedOnline() {
+    when(memberLiveRepository.countOnline()).thenReturn(3L);
 
-  @Test
-  void onlineCount_countsTheOnlineKeys() {
-    when(redisService.countKeys("ag-online:*")).thenReturn(4L);
-
-    assertThat(service.onlineCount()).isEqualTo(4);
+    assertThat(service.onlineCount()).isEqualTo(3);
   }
 }

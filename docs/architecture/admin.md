@@ -31,15 +31,15 @@ Pages are 0-based and hold at most 100 items. Times are UTC without an offset (J
 `LocalDateTime`).
 
 `AdminGroupService` reads the counts and saved times from the database in one query
-(`AdminGroupRepository`, plain SQL: grouping, sorting and filtering are done there) and adds what
-only Redis knows: who is online (`ag-online`, a position in the last 30 minutes, see
-[Presence](sharing.md)) and the positions not saved yet (`ag-location`, newer than the saved one until the next post
-after the save interval, see [Retention](groups-and-auth.md#retention)). The last position shown is the
+(`AdminGroupRepository`, plain SQL: grouping, sorting and filtering are done there) and adds from
+`member_live` who is online (announced as sharing, see [Sharing](sharing.md)) and the positions not
+saved yet (newer than the saved one until the next post after the save interval, see
+[Retention](groups-and-auth.md#retention)). The last position shown is the
 newer of the two; sorting by activity and the inactivity filter use the saved one. All of it is
 metadata the server already has, none of it new.
 
-`AdminOverviewService` asks the database (one query of counts, `AdminOverviewRepository`) and Redis
-(the `ag-online` keys counted with `SCAN`, and `job-run:{job}`) at the same time, and gives each 5
+`AdminOverviewService` asks the database (one query of counts, `AdminOverviewRepository`, and the
+members online in `member_live`) and Redis (`job-run:{job}`) at the same time, and gives each 5
 seconds: a store that is down can otherwise block a request for its whole timeout (a minute for
 Redis). A store that fails or is late is reported down and what it knows is left out (null), the
 rest is still answered. The retention job keeps when it last ran and how many positions it deleted

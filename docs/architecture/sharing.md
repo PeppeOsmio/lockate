@@ -11,7 +11,7 @@ it already knows; nothing extra is sent for it.
 |---|---|---|
 | ≤ 15 min | green | — |
 | 15–30 min | yellow | — |
-| > 30 min | grey | "stopped sharing" |
+| > 30 min | grey | "stopped sharing", within 5 more minutes |
 
 With a still fix every 10 min ([Sending positions](sending.md)):
 
@@ -27,24 +27,24 @@ member's marker on the map follows the same rule: the avatar in the balloon is i
 colour while the dot is green, grey once it isn't, and the name then says how old the position is
 ("Sara · 42 min ago").
 
-## The timer in Redis
+## Who is announced sharing
 
-`AGPresenceService`, two keys per member:
+`AGPresenceService` keeps it on the member's row of `member_live`, the table of last positions
+([Retention](groups-and-auth.md#retention)): `online_since` is set while the member is announced as
+sharing.
 
-| Key | TTL | Value |
-|---|---|---|
-| `ag-presence:{groupId}:{memberId}` | 30 min | the timer |
-| `ag-online:{groupId}:{memberId}` | 31 min | last seen; "announced as sharing" |
-
-- Every position refreshes `ag-presence`, then sets `ag-online` with `SET … GET`. A nil previous
-  value means this position is the one that started sharing: it announces `online: true`.
-- Every backend instance hears the expiry of `ag-presence` (the backend turns on
-  `notify-keyspace-events Ex` at startup), but "stopped sharing" must be announced once: a Lua
-  script `GETDEL`s `ag-online`, only if `ag-presence` wasn't recreated meanwhile, and only the
-  instance that got the value announces `online: false`.
-- `members/pause` does the same at once. Leaving or being removed deletes both keys silently.
-- A lost expiry event (Redis restart) is accepted: `ag-online` expires by itself a minute later, so
-  nothing stays stuck; at worst "stopped sharing" isn't announced.
+- Every position sets `online_since` if it was empty, in one `UPDATE … RETURNING`; the post that
+  set it announces `online: true`. Two posts at once wait for each other on the row, so only one
+  announces.
+- The presence job, called every 5 minutes through `POST /api/v1/jobs/presence` ([Jobs](jobs.md)),
+  clears `online_since` of the members whose last position is more than 30 minutes old and
+  announces `online: false` for each, with the time of that position as `lastSeen`. One `UPDATE …
+  RETURNING` does both, so a member is announced once even if two runs overlap.
+- `members/pause` clears it at once and announces it the same way. Leaving or being removed deletes
+  the row silently.
+- "Stopped sharing" is told between 30 and 35 minutes after the last position, as the job comes.
+  The map dot doesn't wait for it: the phone greys it at 30 minutes from the position's time. A job
+  that doesn't run leaves members announced as sharing until it runs again.
 
 The announcement is a `member.presence` frame (`{memberId, online, lastSeen}`), published to the
 group ([Real-time](realtime.md)) and pushed to the other members ([Push notifications](push.md)).

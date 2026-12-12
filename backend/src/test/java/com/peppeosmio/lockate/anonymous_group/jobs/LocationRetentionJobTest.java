@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.peppeosmio.lockate.anonymous_group.configuration_properties.AGLocationConfigurationProperties;
+import com.peppeosmio.lockate.anonymous_group.live.MemberLiveRepository;
 import com.peppeosmio.lockate.anonymous_group.repository.AGLocationRepository;
 import java.time.Duration;
 import java.time.Instant;
@@ -22,6 +23,7 @@ class LocationRetentionJobTest {
   @Mock private AGLocationConfigurationProperties agLocationConfigurationProperties;
   @Mock private AGLocationRepository agLocationRepository;
   @Mock private JobRunService jobRunService;
+  @Mock private MemberLiveRepository memberLiveRepository;
 
   private LocationRetentionJob job;
 
@@ -29,7 +31,10 @@ class LocationRetentionJobTest {
   void setUp() {
     job =
         new LocationRetentionJob(
-            agLocationConfigurationProperties, agLocationRepository, jobRunService);
+            agLocationConfigurationProperties,
+            agLocationRepository,
+            memberLiveRepository,
+            jobRunService);
   }
 
   @Test
@@ -51,5 +56,9 @@ class LocationRetentionJobTest {
             expectedCutoffLowerBound.minusSeconds(1), expectedCutoffUpperBound.plusSeconds(1));
     verify(jobRunService).recorded(JobRunService.Job.LOCATION_RETENTION, 5);
     assertThat(deleted).isEqualTo(5);
+    var liveCutoff = ArgumentCaptor.forClass(java.time.LocalDateTime.class);
+    verify(memberLiveRepository).deleteSentBefore(liveCutoff.capture());
+    assertThat(liveCutoff.getValue())
+        .isEqualTo(java.time.LocalDateTime.ofInstant(captor.getValue(), java.time.ZoneOffset.UTC));
   }
 }

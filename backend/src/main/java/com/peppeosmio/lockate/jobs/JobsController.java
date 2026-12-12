@@ -1,8 +1,10 @@
 package com.peppeosmio.lockate.jobs;
 
 import com.peppeosmio.lockate.anonymous_group.jobs.LocationRetentionJob;
+import com.peppeosmio.lockate.anonymous_group.presence.AGPresenceService;
 import com.peppeosmio.lockate.common.dto.ErrorResponseDto;
 import com.peppeosmio.lockate.invite.InviteService;
+import com.peppeosmio.lockate.jobs.dto.PresenceRunDto;
 import com.peppeosmio.lockate.jobs.dto.RetentionRunDto;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -28,11 +30,13 @@ public class JobsController {
   private final byte[] jobsToken;
   private final LocationRetentionJob locationRetentionJob;
   private final InviteService inviteService;
+  private final AGPresenceService presenceService;
 
   public JobsController(
       @Value("${lockate.jobs-token}") String jobsToken,
       LocationRetentionJob locationRetentionJob,
-      InviteService inviteService) {
+      InviteService inviteService,
+      AGPresenceService presenceService) {
     if (jobsToken == null || jobsToken.isBlank()) {
       throw new IllegalStateException(
           "JOBS_TOKEN environment variable must be set to a non-empty value");
@@ -40,6 +44,7 @@ public class JobsController {
     this.jobsToken = jobsToken.trim().getBytes(StandardCharsets.UTF_8);
     this.locationRetentionJob = locationRetentionJob;
     this.inviteService = inviteService;
+    this.presenceService = presenceService;
   }
 
   /** Deletes the saved positions past the retention and the expired invites */
@@ -54,6 +59,17 @@ public class JobsController {
     var deletedInvites = inviteService.deleteExpiredInvites();
     log.info("[Jobs] Retention deleted {} expired invites", deletedInvites);
     return ResponseEntity.ok(new RetentionRunDto(deletedLocations, deletedInvites));
+  }
+
+  /** Announces offline the members that stopped sending */
+  @PostMapping("/presence")
+  public ResponseEntity<?> presence(
+      @RequestHeader(value = TOKEN_HEADER, required = false) String token) {
+    var refused = refuse(token);
+    if (refused != null) {
+      return refused;
+    }
+    return ResponseEntity.ok(new PresenceRunDto(presenceService.markOfflineWhoStopped()));
   }
 
   // Null when the request may run the job

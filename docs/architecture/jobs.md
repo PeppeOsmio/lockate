@@ -11,6 +11,7 @@ calls the jobs over HTTP instead, one call per run.
 | Endpoint | What it does |
 |---|---|
 | `POST /api/v1/jobs/retention` | Deletes the saved positions past the retention ([Retention](groups-and-auth.md#retention)) and the expired invites ([Invites](invites.md)), and answers how many of each. |
+| `POST /api/v1/jobs/presence` | Announces "stopped sharing" for the members silent for 30 minutes ([Sharing](sharing.md)), and answers how many. Every 5 minutes. |
 
 Each call needs the `X-Jobs-Token` header with the value of `JOBS_TOKEN`, compared in constant
 time; a missing or wrong token is a 401 and runs nothing. The backend doesn't start without
@@ -23,8 +24,8 @@ delete, so the next run catches up. Running one twice is harmless.
 ## Who calls them
 
 - **Docker Compose**: the `jobs` service, an Alpine container whose `crond` calls the endpoints with
-  `wget`, its answer or error in the container's log. `JOBS_RETENTION_CRON` sets when (five fields,
-  UTC, midnight by default).
+  `wget`, its answer or error in the container's log. `JOBS_RETENTION_CRON` sets when the retention
+  runs (five fields, UTC, midnight by default); the presence job runs every 5 minutes.
 - **Cloud Run**: Cloud Scheduler, with the token as a header.
 - **Kubernetes**: a CronJob that sends the same request.
 
