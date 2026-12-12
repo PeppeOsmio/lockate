@@ -77,9 +77,9 @@ registration is keyed by the authenticated member.
 
 A member's positions are published every time and kept in Redis as its last position
 (`ag-location:{groupId}:{memberId}`, for the retention), which snapshots give at once. The post
-also saves it to the database when it is the member's first in 2 minutes
+also saves it to the database when it is the member's first in 30 seconds
 (`lockate.retention.anonymous-group.location.save-interval`): `SET ag-location-saved:{groupId}:{memberId}
-NX EX 120` lets one post per interval through, across backend instances too. The save is done
+NX EX 30` lets one post per interval through, across backend instances too. The save is done
 inside the request, not by a scheduled job, because a serverless host such as Cloud Run stops the
 CPU between requests; a database error doesn't fail the post, it frees the interval so the next
 post saves. The cost: a position sent inside the interval reaches the database only with the next
