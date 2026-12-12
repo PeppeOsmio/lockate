@@ -2,38 +2,38 @@ package com.peppeosmio.lockate.pubsub;
 
 import jakarta.annotation.PreDestroy;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.Duration;
-import java.util.Properties;
+import javax.sql.DataSource;
 import lombok.extern.slf4j.Slf4j;
 import org.postgresql.PGConnection;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Listens on {@link #CHANNEL} on a connection of its own, outside the pool: a LISTEN lasts as long
- * as its connection, and a pooled one would be handed to other requests. Behind a pooler such as
- * Supabase's it needs the session mode. When the connection drops it opens a new one; what is sent
- * in between is lost, like a dropped Redis subscription before.
+ * Listens on {@link #CHANNEL} on one connection of the pool, kept for as long as it works: a LISTEN
+ * lasts as long as its connection, so it is never handed back while listening. Taking it from the
+ * pool gives it the same settings as every other connection (credentials, SSL). Behind a pooler
+ * such as Supabase's it needs the session mode. When the connection drops it takes a new one; what
+ * is sent in between is lost, like a dropped Redis subscription before.
  */
 @Slf4j
 @Component
 public class PgListener {
   static final String CHANNEL = "lockate_pubsub";
   private static final int WAIT_MILLIS = 10_000;
+  private static final int NETWORK_TIMEOUT_MILLIS = 30_000;
   private static final Duration MAX_BACKOFF = Duration.ofSeconds(30);
 
-  private final DataSourceProperties properties;
+  private final DataSource dataSource;
   private final PubSub pubSub;
   private final Thread thread;
   private volatile boolean running = true;
   private volatile Connection connection;
 
-  public PgListener(DataSourceProperties properties, PubSub pubSub) {
-    this.properties = properties;
+  public PgListener(DataSource dataSource, PubSub pubSub) {
+    this.dataSource = dataSource;
     this.pubSub = pubSub;
     this.thread = Thread.ofPlatform().name("pg-listener").daemon().unstarted(this::run);
   }
@@ -46,7 +46,9 @@ public class PgListener {
   private void run() {
     var backoff = Duration.ofSeconds(1);
     while (running) {
-      try (var listening = connect()) {
+      Connection listening = null;
+      try {
+        listening = connect();
         connection = listening;
         backoff = Duration.ofSeconds(1);
         var pg = listening.unwrap(PGConnection.class);
@@ -63,7 +65,8 @@ public class PgListener {
             }
           }
         }
-      } catch (SQLException e) {
+      } catch (SQLException | RuntimeException e) {
+        release(listening);
         if (!running) {
           return;
         }
@@ -83,30 +86,40 @@ public class PgListener {
   }
 
   private Connection connect() throws SQLException {
-    var info = new Properties();
-    info.setProperty("user", properties.determineUsername());
-    info.setProperty("password", properties.determinePassword());
-    // seconds: a check that gets no answer ends the connection instead of waiting forever
-    info.setProperty("socketTimeout", "30");
-    var listening = DriverManager.getConnection(properties.determineUrl(), info);
-    try (var statement = listening.createStatement()) {
-      statement.execute("LISTEN " + CHANNEL);
+    var listening = dataSource.getConnection();
+    try {
+      listening.setAutoCommit(true);
+      // A check that gets no answer ends the connection instead of waiting forever
+      listening.setNetworkTimeout(Runnable::run, NETWORK_TIMEOUT_MILLIS);
+      try (var statement = listening.createStatement()) {
+        statement.execute("LISTEN " + CHANNEL);
+      }
+    } catch (SQLException | RuntimeException e) {
+      listening.close();
+      throw e;
     }
     log.info("[PubSub] Listening on {}", CHANNEL);
     return listening;
+  }
+
+  // Back to the pool without the LISTEN, or the next request using it would collect notifications
+  private static void release(Connection listening) {
+    if (listening == null) {
+      return;
+    }
+    try (listening) {
+      try (var statement = listening.createStatement()) {
+        statement.execute("UNLISTEN *");
+      }
+    } catch (SQLException e) {
+      log.debug("[PubSub] Releasing the listening connection: {}", e.getMessage());
+    }
   }
 
   @PreDestroy
   public void stop() {
     running = false;
     thread.interrupt();
-    var current = connection;
-    if (current != null) {
-      try {
-        current.close();
-      } catch (SQLException e) {
-        log.debug("[PubSub] Closing the listening connection: {}", e.getMessage());
-      }
-    }
+    release(connection);
   }
 }

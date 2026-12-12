@@ -59,9 +59,10 @@ so any instance can serve any member. Nothing is decrypted on the way.
 
 The channels travel through PostgreSQL's `NOTIFY`, all on the one PostgreSQL channel
 `lockate_pubsub`: a notification carries the group channel, a newline and the frame (`PubSub`).
-Every instance keeps one connection of its own, outside the pool, in `LISTEN` (`PgListener`), and
-hands each notification to the streams it has on that group channel. A publish uses a pooled
-connection with auto-commit (`PgNotifier`), never the caller's transaction.
+Every instance takes one connection from the pool and keeps it in `LISTEN` (`PgListener`), so the
+pool has one connection less for requests; it hands each notification to the streams it has on
+that group channel. A publish runs on the caller's connection (`PgNotifier`): inside a transaction
+PostgreSQL sends it only when that commits, and drops it on a rollback.
 
 - **Order**: PostgreSQL delivers the notifications in the order they were committed, and one thread
   per instance hands them on, so each stream gets them in order. A `Stream` holds back what arrives
