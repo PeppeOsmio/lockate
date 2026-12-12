@@ -76,7 +76,12 @@ public class AGPresenceService {
         memberLiveRepository.markOfflineSentBefore(
             LocalDateTime.now(ZoneOffset.UTC).minus(TIMEOUT));
     for (var member : wentOffline) {
-      announceOffline(member.anonymousGroupId(), member.memberId(), member.lastSeen());
+      // Already committed as offline: a failed announcement can't be retried, the rest still go
+      try {
+        announceOffline(member.anonymousGroupId(), member.memberId(), member.lastSeen());
+      } catch (RuntimeException e) {
+        log.warn("[Presence] Can't announce a member offline: {}", e.getMessage());
+      }
     }
     log.info("[Presence] {} members went offline", wentOffline.size());
     return wentOffline.size();
