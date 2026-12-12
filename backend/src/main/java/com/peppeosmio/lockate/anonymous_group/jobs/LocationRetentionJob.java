@@ -5,11 +5,9 @@ import com.peppeosmio.lockate.anonymous_group.repository.AGLocationRepository;
 import jakarta.transaction.Transactional;
 import java.time.Instant;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Profile;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-@Profile({"default", "job-location-retention"})
+/** Deletes the saved positions older than the retention, keeping each member's last one */
 @Slf4j
 @Component
 public class LocationRetentionJob {
@@ -25,12 +23,13 @@ public class LocationRetentionJob {
     this.agLocationConfigurationProperties = agLocationConfigurationProperties;
     this.repository = repository;
     this.jobRunService = jobRunService;
-    log.info("[RetentionJob] Starting retention job");
   }
 
-  @Scheduled(cron = "${lockate.retention.anonymous-group.location.cron:0 0 0 * * *}")
+  /**
+   * @return how many saved positions were deleted
+   */
   @Transactional
-  public void cleanupOldLocations() {
+  public int cleanupOldLocations() {
     var before = System.nanoTime();
     var cutoff = Instant.now().minus(agLocationConfigurationProperties.getDuration());
     var deleted = repository.deleteOldLocations(cutoff);
@@ -38,5 +37,6 @@ public class LocationRetentionJob {
     var durationMs = (after - before) / 1_000_000;
     log.info("[RetentionJob] Deleted {} old location records in {} ms", deleted, durationMs);
     jobRunService.recorded(JobRunService.Job.LOCATION_RETENTION, deleted);
+    return deleted;
   }
 }

@@ -80,6 +80,16 @@ class ApiKeyAuthFilterTest {
   }
 
   @Test
+  void doFilterInternal_jobs_areLeftToTheJobsTokenCheck() throws Exception {
+    request.setRequestURI("/api/v1/jobs/retention");
+
+    filter.doFilterInternal(request, response, filterChain);
+
+    verify(filterChain).doFilter(request, response);
+    verify(apiKeyService, never()).verifyApiKey(any());
+  }
+
+  @Test
   void doFilterInternal_versionPath_bypassesApiKeyCheck() throws Exception {
     request.setRequestURI("/api/version");
 

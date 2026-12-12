@@ -94,9 +94,9 @@ last position and lives exactly as long: the retention job never deletes a membe
 position (the one `ag_member.last_location_id` points to), and the battery goes with the member's
 row when it leaves. A snapshot whose Redis record is gone falls back to the saved position and its
 battery. The
-`LocationRetentionJob` deletes saved positions older than 7 days
-(`…location.duration`, daily `…location.cron`); it runs in the backend, or on its own with the
-`job-location-retention` profile, for hosts that run it from an external scheduler. The saved
+`LocationRetentionJob` deletes saved positions older than 7 days (`…location.duration`); an
+external scheduler runs it daily through `POST /api/v1/jobs/retention` ([Jobs](jobs.md)), at the
+time `…location.cron` says. The saved
 records are where a member who opens the map sees the others last were, and the members'
 [history](history.md) of the last 7 days. Once its
 transaction commits, the job keeps when it ran and how many positions it deleted in Redis

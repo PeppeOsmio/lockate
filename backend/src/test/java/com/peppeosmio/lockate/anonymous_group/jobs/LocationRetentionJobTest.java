@@ -39,7 +39,7 @@ class LocationRetentionJobTest {
     when(agLocationRepository.deleteOldLocations(any())).thenReturn(5);
     var before = Instant.now();
 
-    job.cleanupOldLocations();
+    var deleted = job.cleanupOldLocations();
 
     var after = Instant.now();
     var captor = ArgumentCaptor.forClass(Instant.class);
@@ -50,5 +50,6 @@ class LocationRetentionJobTest {
         .isBetween(
             expectedCutoffLowerBound.minusSeconds(1), expectedCutoffUpperBound.plusSeconds(1));
     verify(jobRunService).recorded(JobRunService.Job.LOCATION_RETENTION, 5);
+    assertThat(deleted).isEqualTo(5);
   }
 }
