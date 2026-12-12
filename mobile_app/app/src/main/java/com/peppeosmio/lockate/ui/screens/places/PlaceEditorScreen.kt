@@ -3,7 +3,6 @@ package com.peppeosmio.lockate.ui.screens.places
 import android.content.ClipData
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -30,14 +29,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -593,7 +589,7 @@ private fun EditorFields(
         modifier =
             Modifier.imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
     ) {
         if (state.center == null) return@Column
         FormField(
@@ -656,33 +652,6 @@ private fun EditorFields(
                     formatRadius(PlaceEditorViewModel.MAX_RADIUS_METERS).asString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        // the selected chip's check makes the row wider than a narrow phone
-        Row(
-            modifier = Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            for (preset in PlaceEditorViewModel.RADIUS_PRESETS) {
-                FilterChip(
-                    selected = state.radiusMeters == preset,
-                    onClick = {
-                        viewModel.setRadius(preset)
-                        onRadiusChangeFinished()
-                    },
-                    label = { Text(formatRadius(preset).asString(), maxLines = 1) },
-                    leadingIcon =
-                        if (state.radiusMeters == preset) {
-                            {
-                                Icon(
-                                    Icons.Filled.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                )
-                            }
-                        } else null,
-                    enabled = !state.isSaving,
                 )
             }
         }

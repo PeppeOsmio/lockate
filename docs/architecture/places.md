@@ -21,7 +21,7 @@ the same to the server. Changes reach the group as `place.upserted` / `place.del
 
 A radius goes from 30 m to 5 km, a limit of the app only: the server can't read it. The editor
 takes it typed, or from a logarithmic slider, so the small radii of a house or a school are as
-easy to pick as the large ones, with 100 m, 250 m, 500 m and 1 km one tap away.
+easy to pick as the large ones.
 
 ## Geofencing on the sender's phone
 
