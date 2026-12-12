@@ -451,10 +451,11 @@ fun MapScreen(
                 )
             },
         ) {
-            // A new content opens the sheet on it; following a member leaves the member's header
+            var previousContent by remember { mutableStateOf<SheetContent?>(null) }
             LaunchedEffect(content) {
-                if (content is SheetContent.Following) sheetState.partialExpand()
-                else sheetState.expand()
+                val opens = opensSheet(previousContent, content)
+                previousContent = content
+                if (opens) sheetState.expand() else sheetState.partialExpand()
             }
             CollapsibleSheetScaffold(
                 scaffoldState = scaffoldState,

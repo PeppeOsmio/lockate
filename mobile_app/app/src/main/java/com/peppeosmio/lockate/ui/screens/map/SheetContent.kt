@@ -68,6 +68,17 @@ fun sheetContent(mapState: MapState, details: AGDetailsState): SheetContent {
 }
 
 /**
+ * Whether [next] opens the sheet. A new content does; following brings it down to the member's
+ * header, and stopping leaves it there, since the user is looking at the map.
+ */
+fun opensSheet(previous: SheetContent?, next: SheetContent): Boolean =
+    when (next) {
+        is SheetContent.Following -> false
+        is SheetContent.Member -> previous != SheetContent.Following(next.memberId)
+        else -> true
+    }
+
+/**
  * One line about a member: how (moving) and how long ago, e.g. "Still · just now" or "On foot · 1
  * min ago". The place is shown apart, at the end of the row or in Last location. An old position
  * reads the same, with its age: the grey dot and avatar say it is old.

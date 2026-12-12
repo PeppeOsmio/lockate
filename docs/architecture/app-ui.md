@@ -182,7 +182,7 @@ from the groups and the group on screen:
 - **The sheet collapses to its handle**, except for a member: down, their header with Follow,
   History and Maps stays, so following shows the same sheet as the member. A new content
   (another member, back to the group) opens the sheet on it, and following a member brings it
-  down. The my-location button shows only with the sheet down, 16 dp above it.
+  down; stopping leaves it down, since the user is looking at the map (`opensSheet`). The my-location button shows only with the sheet down, 16 dp above it.
 - **Follow is a toggle**: tonal when off, filled when on, with the same label and icon, so the row
   keeps its shape; TalkBack reads it as selected, "Stop following Marco". There is no pill on the
   map.
