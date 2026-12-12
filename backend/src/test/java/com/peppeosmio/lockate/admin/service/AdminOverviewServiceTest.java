@@ -27,7 +27,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.data.redis.RedisConnectionFailureException;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -72,7 +71,6 @@ class AdminOverviewServiceTest {
     assertThat(overview.locationSaveIntervalSeconds()).isEqualTo(120);
     assertThat(overview.locationRetentionCron()).isEqualTo("0 0 0 * * *");
     assertThat(overview.databaseUp()).isTrue();
-    assertThat(overview.redisUp()).isTrue();
     assertThat(overview.counts()).isEqualTo(counts);
     assertThat(overview.onlineMembers()).isEqualTo(2);
     assertThat(overview.locationRetention()).isEqualTo(new JobStatus(now, 0L, false));
@@ -101,8 +99,7 @@ class AdminOverviewServiceTest {
     assertThat(overview.databaseUp()).isFalse();
     assertThat(overview.counts()).isNull();
     assertThat(overview.onlineMembers()).isNull();
-    assertThat(overview.redisUp()).isTrue();
-    assertThat(overview.locationRetention()).isEqualTo(new JobStatus(now, 0L, false));
+    assertThat(overview.locationRetention()).isNull();
   }
 
   @Test
@@ -116,21 +113,19 @@ class AdminOverviewServiceTest {
   }
 
   @Test
-  void overview_redisDown_stillAnswersWithoutWhatRedisKnows() {
+  void overview_jobRunsFailing_marksTheDatabaseDown() {
     when(jobRunService.last(Job.LOCATION_RETENTION))
-        .thenThrow(new RedisConnectionFailureException("down"));
+        .thenThrow(new DataAccessResourceFailureException("down"));
 
     var overview = service.overview(now);
 
-    assertThat(overview.redisUp()).isFalse();
-    assertThat(overview.onlineMembers()).isEqualTo(2);
+    assertThat(overview.databaseUp()).isFalse();
     assertThat(overview.locationRetention()).isNull();
-    assertThat(overview.counts()).isEqualTo(counts);
   }
 
   @Test
-  void overview_aStoreThatDoesntAnswerInTime_countsAsDown() {
-    service.storeTimeout = Duration.ofMillis(100);
+  void overview_aDatabaseThatDoesntAnswerInTime_countsAsDown() {
+    service.databaseTimeout = Duration.ofMillis(100);
     when(jobRunService.last(Job.LOCATION_RETENTION))
         .thenAnswer(
             inv -> {
@@ -140,8 +135,8 @@ class AdminOverviewServiceTest {
 
     var overview = service.overview(now);
 
-    assertThat(overview.redisUp()).isFalse();
-    assertThat(overview.databaseUp()).isTrue();
+    assertThat(overview.databaseUp()).isFalse();
+    assertThat(overview.version()).isEqualTo("0.9.0");
   }
 
   @Test

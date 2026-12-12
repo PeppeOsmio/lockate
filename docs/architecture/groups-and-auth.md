@@ -94,7 +94,7 @@ lost. It has only the index on the group, and a fill factor of 70, so the rewrit
 its page (a HOT update) and doesn't touch the index. A member who leaves loses its row (a foreign
 key on `ag_member` with `ON DELETE CASCADE`).
 
-The battery level travels in the same record, in Redis and on the stream, but only the latest is
+The battery level travels in the same record, in `member_live` and on the stream, but only the latest is
 saved: on the member's row (`ag_member.battery_cipher`, `battery_iv`), written with its last
 position, never in `ag_member_location`, so the history has no battery. It is given only with a
 last position and lives exactly as long: the retention job never deletes a member's latest saved
@@ -106,6 +106,6 @@ battery. The
 external scheduler runs it daily through `POST /api/v1/jobs/retention` ([Jobs](jobs.md)), at the
 time `…location.cron` says. The saved
 records are where a member who opens the map sees the others last were, and the members'
-[history](history.md) of the last 7 days. Once its
-transaction commits, the job keeps when it ran and how many positions it deleted in Redis
-(`JobRunService`, `job-run:{job}`), so the [admin overview](admin.md) can tell it stopped running.
+[history](history.md) of the last 7 days. In the
+same transaction, the job keeps when it ran and how many positions it deleted in `job_run`
+(`JobRunService`), so the [admin overview](admin.md) can tell it stopped running.

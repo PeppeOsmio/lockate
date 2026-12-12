@@ -106,9 +106,6 @@ function OverviewContent({ overview }: { overview: Overview }) {
           <Field label="Database">
             <Health up={overview.databaseUp} />
           </Field>
-          <Field label="Redis">
-            <Health up={overview.redisUp} />
-          </Field>
           <Field label="API keys required">{overview.requireApiKey ? 'Yes' : 'No'}</Field>
           <Field label="Push relay">
             {overview.pushRelayUrl ?? (
@@ -143,12 +140,6 @@ function Problems({ overview }: { overview: Overview }) {
     problems.push({
       severity: 'error',
       text: "The database isn't answering: apps can't join, post or load their groups.",
-    })
-  }
-  if (!overview.redisUp) {
-    problems.push({
-      severity: 'error',
-      text: "Redis isn't answering: live positions and presence don't work.",
     })
   }
   if (overview.locationRetention?.overdue) {

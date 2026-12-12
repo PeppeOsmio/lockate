@@ -15,7 +15,7 @@ constant time. The backend refuses to start without one. CORS allows only `ADMIN
 
 | Endpoint | What it does |
 |---|---|
-| `GET /overview` | The server at a glance: version and served APIs, when it started, `REQUIRE_API_KEY`, the push relay, the position settings (kept for, saved at most every, deletion cron), whether the database and Redis answer, counts (groups, members, members registered for push, places, groups without an admin, groups inactive for 30 days, saved positions, API keys), members online now, and the last run of `LocationRetentionJob` with whether the next one is late. |
+| `GET /overview` | The server at a glance: version and served APIs, when it started, `REQUIRE_API_KEY`, the push relay, the position settings (kept for, saved at most every, deletion cron), whether the database answers, counts (groups, members, members registered for push, places, groups without an admin, groups inactive for 30 days, saved positions, API keys), members online now, and the last run of `LocationRetentionJob` with whether the next one is late. |
 | `GET /anonymous-groups?page&size&q&sort&inactiveDays&noAdmin` | Groups with their counts (members, admins, online, push registered, places) and last position. `q` is the start of a group's or one of its members' id; `sort` is `created` (default, newest first), `members` or `activity`; `inactiveDays` keeps the groups older than that with no position saved since; `noAdmin=true` the groups where nobody is an admin. |
 | `GET /anonymous-groups/{id}` | One group, with the same counts. |
 | `GET /anonymous-groups/{id}/members` | A group's members: joined, admin flag, online, push registered, last position. |
@@ -38,13 +38,13 @@ saved yet (newer than the saved one until the next post after the save interval,
 newer of the two; sorting by activity and the inactivity filter use the saved one. All of it is
 metadata the server already has, none of it new.
 
-`AdminOverviewService` asks the database (one query of counts, `AdminOverviewRepository`, and the
-members online in `member_live`) and Redis (`job-run:{job}`) at the same time, and gives each 5
-seconds: a store that is down can otherwise block a request for its whole timeout (a minute for
-Redis). A store that fails or is late is reported down and what it knows is left out (null), the
-rest is still answered. The retention job keeps when it last ran and how many positions it deleted
-(`JobRunService`, written after its transaction commits, with no expiry), from whichever instance
-ran it. It is late an hour after the time its cron (in the server's time zone) set for the next
+`AdminOverviewService` asks the database (the counts, `AdminOverviewRepository`; the members
+online in `member_live`; the jobs' last runs in `job_run`) and gives it 5 seconds: a database that
+is down can otherwise block a request for its whole connection timeout. A database that fails or
+is late is reported down and what it knows is left out (null), the server's setup is still
+answered. The retention job keeps when it last ran and how many positions it deleted
+(`JobRunService`: one row per job in `job_run`, written in the job's transaction, so a run that
+rolls back isn't recorded), from whichever instance ran it. It is late an hour after the time its cron (in the server's time zone) set for the next
 run; until it first runs, counting starts from when the backend started.
 
 Every change made through the admin API is logged once it succeeds, at `INFO` with the `[Admin]`
@@ -62,7 +62,7 @@ the `lockate-admin-ui` image; `config.json`, filled at container start from `VIT
 tells it where the backend is. The admin signs in with `ADMIN_API_KEY`, kept in `sessionStorage`,
 so it is gone with the tab; a 401 signs out and drops everything loaded.
 
-- **Overview** (the home page): what is wrong first (database or Redis down, a late job, no push
+- **Overview** (the home page): what is wrong first (database down, a late job, no push
   relay, API keys not required), then the counts, each linking to the list it counts (groups
   without an admin, inactive groups, API keys), and the server's version and settings. It is
   refreshed every minute.

@@ -93,8 +93,10 @@ still member's level is up to 10 minutes old, like its position.
   with its battery (saved at most every 30 s, [Retention](groups-and-auth.md#retention)), refreshes the sharing timer ([Sharing](sharing.md)),
   and each place event is published in order ([Places](places.md)).
 - The answer is `{placesVersion}`, the version of the group's places.
-- At most 120 posts per member per minute (`rate:location:{memberId}`), 429 above. The app sends
-  at most 30, so only a broken or malicious client hits it.
+- At most 120 posts per member in any minute, 429 above. The app sends at most 30, so only a broken
+  or malicious client hits it. Each instance counts in its own memory (a refused post isn't
+  counted), so behind a load balancer that spreads one member's posts the limit is per instance,
+  and a restart forgets it.
 - A failed post is dropped; the next fix replaces it (its place events are recomputed). One that
   failed while offline is posted again as soon as the network returns (`postEach`), unless a newer
   fix comes first: while still the next fix is 10 minutes away. With the network there (the server

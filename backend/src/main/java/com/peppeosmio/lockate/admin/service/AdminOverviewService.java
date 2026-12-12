@@ -26,9 +26,8 @@ import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Service;
 
 /**
- * The server at a glance: its version and setup, whether the database and Redis answer, what they
- * hold and when the jobs last ran. Both stores are asked at once, and one that is down or slow
- * leaves out only what it knows.
+ * The server at a glance: its version and setup, whether the database answers, what it holds and
+ * when the jobs last ran. A database that is down or slow leaves out only what it knows.
  */
 @Slf4j
 @Service
@@ -46,8 +45,8 @@ public class AdminOverviewService {
   private final String pushRelayUrl;
   private final LocalDateTime startedAt = LocalDateTime.now(ZoneOffset.UTC);
   private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-  // A store that is down can block a query for its whole timeout (seconds, a minute for Redis)
-  Duration storeTimeout = Duration.ofSeconds(5);
+  // A database that is down can block a query for its whole connection timeout
+  Duration databaseTimeout = Duration.ofSeconds(5);
 
   public AdminOverviewService(
       AdminOverviewRepository repository,
@@ -76,13 +75,12 @@ public class AdminOverviewService {
             () ->
                 new DatabasePart(
                     repository.counts(now.minusDays(INACTIVE_DAYS)),
-                    presenceService.onlineCount()));
-    var redisTask =
-        executor.submit(() -> retentionStatus(jobRunService.last(Job.LOCATION_RETENTION), now));
-    var database = await(databaseTask, "The database");
-    var retention = await(redisTask, "Redis");
+                    presenceService.onlineCount(),
+                    retentionStatus(jobRunService.last(Job.LOCATION_RETENTION), now)));
+    var database = await(databaseTask);
     var counts = database == null ? null : database.counts();
     var online = database == null ? null : database.online();
+    var retention = database == null ? null : database.retention();
     return new AdminOverviewDto(
         version,
         VersionController.SERVED_APIS,
@@ -93,21 +91,20 @@ public class AdminOverviewService {
         locationProperties.getSaveInterval().toSeconds(),
         locationProperties.getCron(),
         database != null,
-        retention != null,
         counts,
         online,
         retention);
   }
 
-  private record DatabasePart(AdminOverviewDto.Counts counts, long online) {}
+  private record DatabasePart(AdminOverviewDto.Counts counts, long online, JobStatus retention) {}
 
-  // Null when the store fails or doesn't answer in time
-  private <T> T await(Future<T> task, String store) {
+  // Null when the database fails or doesn't answer in time
+  private <T> T await(Future<T> task) {
     try {
-      return task.get(storeTimeout.toMillis(), TimeUnit.MILLISECONDS);
+      return task.get(databaseTimeout.toMillis(), TimeUnit.MILLISECONDS);
     } catch (ExecutionException | TimeoutException e) {
       task.cancel(true);
-      log.warn("[Admin] {} didn't answer: {}", store, e.getCause() == null ? e : e.getCause());
+      log.warn("[Admin] The database didn't answer: {}", e.getCause() == null ? e : e.getCause());
       return null;
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
