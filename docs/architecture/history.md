@@ -68,8 +68,11 @@ From the member sheet, History opens the day on the map: the moves in their acti
 ([App UI](app-ui.md)), the stops as rings, the places as pins and the member at the selected time,
 between two saved positions on the straight line joining them. Before the day's first position
 and after its last, the member is shown at that position.
-When the day can't be loaded, the time sheet holds only "Can't reach the server" and Retry,
-which loads the same day again.
+When the history can't be loaded, the time sheet (or the list) holds only one error row. It
+says "Can't reach the server" when the connection fails, and "Can't load the history" for any
+other failure. Both come with Retry, which loads the same day again. When the phone's member was
+removed or the group is gone, Retry can't help: the row says so, with no Retry. The day's
+previous route is cleared before each load, so a failed day never shows another day's route.
 
 A stop's ring is not drawn while the member's pin is in that stop: the pin already shows it, and
 the two would sit apart, the pin on one of the stop's positions and the ring on its centre. The
@@ -89,7 +92,7 @@ From the group's ⋮ menu, or from a member's history, History shows everyone's 
 app asks for each member's day in parallel, with the same endpoint, so no new request reaches the
 server. A member who left since the phone last heard of them has none (404
 `ag_member_not_found`); any other failure, or the group itself gone, fails the whole day, with the
-same "Can't reach the server" and Retry as a member's day, rather than show members who couldn't
+same error row as a member's day, rather than show members who couldn't
 be asked about as not sharing. Each route is drawn in its
 member's colour, with each member where they were at the selected time. The pins carry no name:
 with several members the names covered each other and the places' names, and the avatars and

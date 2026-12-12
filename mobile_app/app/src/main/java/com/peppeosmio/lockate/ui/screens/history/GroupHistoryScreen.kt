@@ -33,8 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +58,6 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -113,18 +110,11 @@ fun GroupHistoryScreen(
 ) {
     val state by viewModel.state.collectAsState()
     CompositionLocalProvider(LocalMemberColorSlots provides state.colorSlots) {
-        val snackbarHostState = remember { SnackbarHostState() }
-        val context = LocalContext.current
         val timeZone = remember { TimeZone.currentSystemDefault() }
         val density = LocalDensity.current
         var sheetHeight by remember { mutableStateOf(0.dp) }
 
         LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
-        LaunchedEffect(Unit) {
-            viewModel.snackbarEvents.collect {
-                snackbarHostState.showSnackbar(it.text.resolve(context))
-            }
-        }
 
         val mapState =
             rememberHistoryMapState(
@@ -189,10 +179,9 @@ fun GroupHistoryScreen(
                     onSelectTime = viewModel::selectTime,
                     onTogglePlay = viewModel::togglePlay,
                     onCycleSpeed = viewModel::cycleSpeed,
-                    onRetry = viewModel::retryDay,
+                    onRetry = viewModel::retry,
                 )
             }
-            SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
@@ -293,8 +282,8 @@ private fun GroupTimeSheet(
             }
             return@Column
         }
-        if (state.loadFailed) {
-            LoadFailedRow(onRetry)
+        state.loadError?.let { error ->
+            LoadFailedRow(error, onRetry)
             return@Column
         }
         if (state.activeSpan == null) {

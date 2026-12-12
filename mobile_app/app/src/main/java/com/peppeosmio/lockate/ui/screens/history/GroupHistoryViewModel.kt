@@ -2,7 +2,6 @@ package com.peppeosmio.lockate.ui.screens.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.domain.history.DayTimeline
 import com.peppeosmio.lockate.domain.history.TrackSegment
@@ -14,20 +13,15 @@ import com.peppeosmio.lockate.service.MapStyleUrls
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.ui.screens.map.youFirst
 import com.peppeosmio.lockate.ui.theme.memberColorSlots
-import com.peppeosmio.lockate.utils.ErrorInfo
-import com.peppeosmio.lockate.utils.SnackbarErrorMessage
-import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
@@ -56,7 +50,7 @@ data class MemberDay(
 data class GroupHistoryState(
     val isLoading: Boolean = true,
     // the day couldn't be loaded: the sheet offers to try again
-    val loadFailed: Boolean = false,
+    val loadError: HistoryLoadError? = null,
     val groupName: String = "",
     val today: LocalDate? = null,
     val day: LocalDate? = null,
@@ -93,9 +87,6 @@ class GroupHistoryViewModel(
     private val _state = MutableStateFlow(GroupHistoryState())
     val state = _state.asStateFlow()
 
-    private val _snackbarEvents = Channel<SnackbarErrorMessage>(Channel.BUFFERED)
-    val snackbarEvents = _snackbarEvents.receiveAsFlow()
-
     private var groupInternalId = 0L
     private var loaded = false
     private var dayJob: Job? = null
@@ -113,6 +104,7 @@ class GroupHistoryViewModel(
         if (loaded) return
         loaded = true
         groupInternalId = anonymousGroupInternalId
+        _state.update { it.copy(isLoading = true, loadError = null) }
         viewModelScope.launch {
             try {
                 val group = anonymousGroupService.getAGByInternalId(anonymousGroupInternalId)
@@ -128,19 +120,15 @@ class GroupHistoryViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false) }
-                _snackbarEvents.send(
-                    SnackbarErrorMessage(
-                        UiText.Res(R.string.history_load_error),
-                        ErrorInfo.fromException(e),
-                    )
-                )
+                loaded = false
+                _state.update { it.copy(isLoading = false, loadError = historyLoadError(e)) }
             }
         }
     }
 
-    fun retryDay() {
-        _state.value.day?.let(::selectDay)
+    fun retry() {
+        val day = _state.value.day
+        if (day == null) load(groupInternalId) else selectDay(day)
     }
 
     fun selectDay(day: LocalDate) {
@@ -152,7 +140,7 @@ class GroupHistoryViewModel(
             // the previous day's routes would otherwise stay on the map, against the new day's time
             it.copy(
                 isLoading = true,
-                loadFailed = false,
+                loadError = null,
                 day = day,
                 dayStart = start,
                 dayEnd = end,
@@ -200,7 +188,11 @@ class GroupHistoryViewModel(
                 throw e
             } catch (e: Exception) {
                 _state.update {
-                    it.copy(isLoading = false, loadFailed = true, members = emptyList())
+                    it.copy(
+                        isLoading = false,
+                        loadError = historyLoadError(e),
+                        members = emptyList(),
+                    )
                 }
             }
         }
