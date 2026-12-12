@@ -49,6 +49,7 @@ services:
       REDIS_PORT: "6379"
       REDIS_PASSWORD: ${REDIS_PASSWORD:-1234}
       ADMIN_API_KEY: ${ADMIN_API_KEY:-change-me}
+      JOBS_TOKEN: ${JOBS_TOKEN:-change-me}
       ADMIN_UI_ORIGIN: ${ADMIN_UI_ORIGIN:-http://localhost:5173}
       SERVER_PORT: "3118"
       # The staging relay, for the staging app flavor; http://push-relay:8080 for the local one
