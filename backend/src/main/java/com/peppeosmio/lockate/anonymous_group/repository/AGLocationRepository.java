@@ -20,13 +20,7 @@ public interface AGLocationRepository extends CrudRepository<AGMemberLocationEnt
           """
             DELETE FROM ag_member_location l
             WHERE l.timestamp < :cutoff
-            AND l.id NOT IN (
-                SELECT id FROM (
-                    SELECT DISTINCT ON (ag_member_id) id, timestamp
-                    FROM ag_member_location
-                    ORDER BY ag_member_id, timestamp DESC
-                ) latest_per_member
-            )
+            AND NOT EXISTS (SELECT 1 FROM ag_member m WHERE m.last_location_id = l.id)
             """)
   int deleteOldLocations(@Param("cutoff") Instant cutoff);
 
