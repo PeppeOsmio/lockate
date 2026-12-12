@@ -573,7 +573,7 @@ internal fun LoadFailedRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            painterResource(R.drawable.outline_cloud_off_24),
+            painterResource(error.icon),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.error,
         )

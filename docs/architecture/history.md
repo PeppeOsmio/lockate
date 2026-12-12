@@ -71,7 +71,9 @@ and after its last, the member is shown at that position.
 When the history can't be loaded, the time sheet (or the list) holds only one error row. It
 says "Can't reach the server" when the connection fails, and "Can't load the history" for any
 other failure. Both come with Retry, which loads the same day again. When the phone's member was
-removed or the group is gone, Retry can't help: the row says so, with no Retry. The day's
+removed or the group is gone, Retry can't help: the row says so, with no Retry. The row's icon
+follows the cause: a crossed cloud for the connection, a person removed for a removed member,
+an error mark for the rest. The day's
 previous route is cleared before each load, so a failed day never shows another day's route.
 
 A stop's ring is not drawn while the member's pin is in that stop: the pin already shows it, and
