@@ -119,7 +119,7 @@ times real time (300 to start with), changed with the speed button.
 
 ## Limits
 
-- A point every 2 minutes (every 10 while still) draws corners where the member turned between
+- A point every 30 seconds (every 10 minutes while still) draws corners where the member turned between
   two points, and a drive is shorter than the road.
 - Positions missing while the member wasn't sharing are not told apart from a gap in posting:
   the timeline joins the positions on either side.

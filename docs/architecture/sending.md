@@ -90,7 +90,7 @@ still member's level is up to 10 minutes old, like its position.
   `placesVersion` other than the group's (or none) is a **409 `{placesVersion}`** that publishes
   nothing ([below](#keeping-the-places-current)).
 - Then the position is published to the group's SSE streams, kept as the member's last position
-  with its battery (saved at most every 2 min, [Retention](groups-and-auth.md#retention)), refreshes the sharing timer ([Sharing](sharing.md)),
+  with its battery (saved at most every 30 s, [Retention](groups-and-auth.md#retention)), refreshes the sharing timer ([Sharing](sharing.md)),
   and each place event is published in order ([Places](places.md)).
 - The answer is `{placesVersion}`, the version of the group's places.
 - At most 120 posts per member per minute (`rate:location:{memberId}`), 429 above. The app sends
