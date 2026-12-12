@@ -14,7 +14,6 @@
     <string name="places_notify_all">Notify for all places</string>
     <string name="places_mute_all">Mute all places</string>
     <string name="places_clear_search">Clear search</string>
-    <string name="places_bell_hint">Tap the bell to be notified when someone arrives or leaves. Only on this phone.</string>
     <string name="places_notifications_about">Notifications about %1$s</string>
     <string name="places_load_error">Can\'t load the places</string>
     <string name="places_delete_error">Can\'t delete the place</string>
@@ -25,9 +24,9 @@
 
     <!-- Place details -->
     <string name="places_edit_named">Edit %1$s</string>
-    <string name="places_radius_visibility">%1$s radius · everyone in %2$s sees it</string>
+    <string name="places_radius">%1$s radius</string>
     <string name="places_notifications">Notifications</string>
-    <string name="places_notifications_summary">When someone arrives or leaves, only on this phone</string>
+    <string name="places_notifications_summary">When someone arrives or leaves</string>
     <string name="places_here_now">Here now</string>
     <string name="places_nobody_here">No one is here now</string>
     <string name="places_you">You</string>

@@ -38,6 +38,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -147,6 +148,7 @@ fun MemberHistoryScreen(
                     onSelectTime = viewModel::selectTime,
                     onTogglePlay = viewModel::togglePlay,
                     onShowList = { viewModel.showList(true) },
+                    onRetry = viewModel::retryDay,
                     onShowGroup = navigateToGroupHistory,
                 )
             }
@@ -166,6 +168,7 @@ private fun HistoryMap(
     onSelectTime: (Instant) -> Unit,
     onTogglePlay: () -> Unit,
     onShowList: () -> Unit,
+    onRetry: () -> Unit,
     onShowGroup: () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -253,6 +256,7 @@ private fun HistoryMap(
                 onSelectTime = onSelectTime,
                 onTogglePlay = onTogglePlay,
                 onShowList = onShowList,
+                onRetry = onRetry,
             )
         }
     }
@@ -328,6 +332,7 @@ private fun TimeSheet(
     onSelectTime: (Instant) -> Unit,
     onTogglePlay: () -> Unit,
     onShowList: () -> Unit,
+    onRetry: () -> Unit,
 ) {
     val timeline = state.timeline
     val entry = timeline.entryAt(state.selectedTime)
@@ -345,6 +350,10 @@ private fun TimeSheet(
             Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
+            return@Column
+        }
+        if (state.loadFailed) {
+            LoadFailedRow(onRetry)
             return@Column
         }
         if (timeline.points.isEmpty()) {
@@ -559,6 +568,28 @@ private fun Legend() {
                     )
                 }
             }
+    }
+}
+
+/** The day couldn't be loaded: the whole sheet is this row */
+@Composable
+private fun LoadFailedRow(onRetry: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(R.drawable.outline_cloud_off_24),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.error,
+        )
+        Spacer(Modifier.width(16.dp))
+        Text(
+            stringResource(R.string.history_error_reach),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.history_retry)) }
     }
 }
 

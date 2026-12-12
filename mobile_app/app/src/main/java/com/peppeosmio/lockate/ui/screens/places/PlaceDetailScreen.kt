@@ -201,7 +201,7 @@ fun PlaceDetailScreen(
                     onTapMember = navigateToMember,
                 )
                 FloatingTopBar(
-                    title = place.name,
+                    title = state.groupName,
                     navigation = {
                         IconButton(onClick = navigateBack) {
                             Icon(
@@ -345,11 +345,7 @@ private fun Details(
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
             Text(place.name, style = MaterialTheme.typography.titleLarge)
             Text(
-                stringResource(
-                    R.string.places_radius_visibility,
-                    formatRadius(place.radiusMeters).asString(),
-                    state.groupName,
-                ),
+                stringResource(R.string.places_radius, formatRadius(place.radiusMeters).asString()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -396,8 +392,7 @@ private fun Details(
                 name = member.name,
                 nameSuffix = if (isMe) you else null,
                 memberId = member.id,
-                // the place is this page's own, so the status leaves it out
-                supporting = memberStatus(member, emptyList(), now).asString(),
+                supporting = memberStatus(member, now).asString(),
                 isMe = isMe,
                 activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
                 paused = freshness == LastSeenFreshness.Stale,

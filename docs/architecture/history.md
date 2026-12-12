@@ -68,6 +68,8 @@ From the member sheet, History opens the day on the map: the moves in their acti
 ([App UI](app-ui.md)), the stops as rings, the places as pins and the member at the selected time,
 between two saved positions on the straight line joining them. Before the day's first position
 and after its last, the member is shown at that position.
+When the day can't be loaded, the time sheet holds only "Can't reach the server" and Retry,
+which loads the same day again.
 
 A stop's ring is not drawn while the member's pin is in that stop: the pin already shows it, and
 the two would sit apart, the pin on one of the stop's positions and the ring on its centre. The

@@ -43,6 +43,8 @@ private val PLAYBACK_TICK = 50.milliseconds
 @OptIn(ExperimentalTime::class)
 data class MemberHistoryState(
     val isLoading: Boolean = true,
+    // the day couldn't be loaded: the sheet offers to try again
+    val loadFailed: Boolean = false,
     val memberId: String = "",
     val memberName: String = "",
     val colorSlots: Map<String, Int> = emptyMap(),
@@ -131,7 +133,14 @@ class MemberHistoryViewModel(
         val nextDay = day.plus(DatePeriod(days = 1)).atStartOfDayIn(timeZone)
         val end = minOf(nextDay, clock.now())
         _state.update {
-            it.copy(isLoading = true, day = day, dayStart = start, dayEnd = end, selectedTime = end)
+            it.copy(
+                isLoading = true,
+                loadFailed = false,
+                day = day,
+                dayStart = start,
+                dayEnd = end,
+                selectedTime = end,
+            )
         }
         dayJob?.cancel()
         dayJob = viewModelScope.launch {
@@ -157,16 +166,18 @@ class MemberHistoryViewModel(
                 throw e
             } catch (e: Exception) {
                 _state.update {
-                    it.copy(isLoading = false, timeline = DayTimeline(emptyList(), emptyList()))
-                }
-                _snackbarEvents.send(
-                    SnackbarErrorMessage(
-                        UiText.Res(R.string.history_load_error),
-                        ErrorInfo.fromException(e),
+                    it.copy(
+                        isLoading = false,
+                        loadFailed = true,
+                        timeline = DayTimeline(emptyList(), emptyList()),
                     )
-                )
+                }
             }
         }
+    }
+
+    fun retryDay() {
+        _state.value.day?.let(::selectDay)
     }
 
     /** Places added or changed elsewhere, such as from "Add place here", name the day's stays */

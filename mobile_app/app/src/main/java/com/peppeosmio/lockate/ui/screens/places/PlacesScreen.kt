@@ -168,7 +168,6 @@ fun PlacesScreen(
                         onQueryChange = viewModel::setQuery,
                     )
                 }
-                item { BellHint() }
                 items(state.shownPlaces, key = { it.id }) { place ->
                     val inside = occupied[place].orEmpty()
                     PlaceListRow(
@@ -260,26 +259,6 @@ private fun SearchField(query: String, placeholder: String, onQueryChange: (Stri
                 unfocusedIndicatorColor = Color.Transparent,
             ),
     )
-}
-
-@Composable
-private fun BellHint() {
-    Row(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(
-            Icons.Default.Notifications,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            stringResource(R.string.places_bell_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
 }
 
 /** Overlapping, each ringed in the surface colour so the one behind still reads */
