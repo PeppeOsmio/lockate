@@ -90,6 +90,16 @@ class ApiKeyAuthFilterTest {
   }
 
   @Test
+  void doFilterInternal_otherPathsBelowTheJobs_needTheApiKey() throws Exception {
+    request.setRequestURI("/api/v1/jobs/../anonymous-groups");
+
+    filter.doFilterInternal(request, response, filterChain);
+
+    assertThat(response.getStatus()).isEqualTo(401);
+    verify(filterChain, never()).doFilter(request, response);
+  }
+
+  @Test
   void doFilterInternal_versionPath_bypassesApiKeyCheck() throws Exception {
     request.setRequestURI("/api/version");
 

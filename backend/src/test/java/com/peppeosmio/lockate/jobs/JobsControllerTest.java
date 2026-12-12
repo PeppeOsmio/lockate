@@ -37,6 +37,15 @@ class JobsControllerTest {
   }
 
   @Test
+  void retention_ignoresSpacesAroundTheTokens() {
+    when(locationRetentionJob.cleanupOldLocations()).thenReturn(0);
+
+    var response = controller(" the-jobs-token\n").retention("the-jobs-token ");
+
+    assertThat(response.getStatusCode().value()).isEqualTo(200);
+  }
+
+  @Test
   void retention_withAWrongOrMissingToken_is401AndRunsNothing() {
     var wrong = controller("the-jobs-token").retention("another-token");
     var missing = controller("the-jobs-token").retention(null);

@@ -63,7 +63,7 @@ services:
       - sh
       - -c
       - |
-        echo "$$JOBS_RETENTION_CRON wget -q -O- --post-data= --header 'X-Jobs-Token: $$JOBS_TOKEN' http://backend:3118/api/v1/jobs/retention" > /etc/crontabs/root
+        echo "$$JOBS_RETENTION_CRON wget -O- --post-data= --header 'X-Jobs-Token: $$JOBS_TOKEN' http://backend:3118/api/v1/jobs/retention > /proc/1/fd/1 2>&1" > /etc/crontabs/root
         exec crond -f -l 8
     depends_on:
       - backend
