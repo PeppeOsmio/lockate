@@ -148,7 +148,7 @@ function Problems({ overview }: { overview: Overview }) {
   if (!overview.redisUp) {
     problems.push({
       severity: 'error',
-      text: "Redis isn't answering: invites, live positions and presence don't work.",
+      text: "Redis isn't answering: live positions and presence don't work.",
     })
   }
   if (overview.locationRetention?.overdue) {
