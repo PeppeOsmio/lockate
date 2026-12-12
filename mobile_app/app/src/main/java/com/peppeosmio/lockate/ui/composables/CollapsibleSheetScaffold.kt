@@ -31,11 +31,11 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
 /**
- * A [BottomSheetScaffold] that collapses all the way down: collapsed, only the drag handle shows,
- * above the gesture bar, and dragging it up reveals [sheetContent]. [content] receives the
- * collapsed height, e.g. to keep a floating button above the handle. [sheetMaxHeight] caps
- * [sheetContent], not the handle above it. The handle is Material's, whose 22 dp under it keep it
- * clear of the gesture bar.
+ * A [BottomSheetScaffold] that collapses down to its drag handle and [peekContent]: collapsed, only
+ * those show, above the gesture bar, and dragging up reveals [sheetContent] under them. [content]
+ * receives the collapsed height, e.g. to keep a floating button above the sheet. [sheetMaxHeight]
+ * caps [peekContent] and [sheetContent], not the handle above them. The handle is Material's, whose
+ * 22 dp under it keep it clear of the gesture bar.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,18 +44,21 @@ fun CollapsibleSheetScaffold(
     modifier: Modifier = Modifier,
     scaffoldState: BottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
     sheetMaxHeight: Dp = Dp.Unspecified,
+    peekContent: @Composable () -> Unit = {},
     snackbarHost: @Composable (SnackbarHostState) -> Unit = { SnackbarHost(it) },
     content: @Composable (sheetPeekHeight: Dp) -> Unit,
 ) {
     val density = LocalDensity.current
     var dragHandleHeightPx by remember { mutableIntStateOf(0) }
+    var peekHeightPx by remember { mutableIntStateOf(0) }
     var layoutHeightPx by remember { mutableIntStateOf(0) }
     val sheetPeekHeight =
         with(density) {
-            dragHandleHeightPx.toDp() + WindowInsets.navigationBars.getBottom(density).toDp()
+            (dragHandleHeightPx + peekHeightPx).toDp() +
+                WindowInsets.navigationBars.getBottom(density).toDp()
         }
 
-    // Collapsed, the gesture bar's strip under the handle would show the top of the content: it
+    // Collapsed, the gesture bar's strip under the peek would show the top of the content: it
     // fades in over the first stretch of the drag instead
     val fadePx = with(density) { CONTENT_FADE_DISTANCE.toPx() }
     val collapsedOffsetPx = { layoutHeightPx - with(density) { sheetPeekHeight.toPx() } }
@@ -75,12 +78,6 @@ fun CollapsibleSheetScaffold(
             Column(
                 modifier =
                     Modifier.heightIn(max = sheetMaxHeight)
-                        .graphicsLayer {
-                            val offset =
-                                runCatching { sheetState.requireOffset() }.getOrNull()
-                                    ?: return@graphicsLayer
-                            alpha = ((collapsedOffsetPx() - offset) / fadePx).coerceIn(0f, 1f)
-                        }
                         .navigationBarsPadding()
                         .animateContentSize(
                             spring(
@@ -89,7 +86,20 @@ fun CollapsibleSheetScaffold(
                             )
                         )
             ) {
-                sheetContent()
+                Column(modifier = Modifier.onSizeChanged { peekHeightPx = it.height }) {
+                    peekContent()
+                }
+                Column(
+                    modifier =
+                        Modifier.graphicsLayer {
+                            val offset =
+                                runCatching { sheetState.requireOffset() }.getOrNull()
+                                    ?: return@graphicsLayer
+                            alpha = ((collapsedOffsetPx() - offset) / fadePx).coerceIn(0f, 1f)
+                        }
+                ) {
+                    sheetContent()
+                }
             }
         },
     ) {

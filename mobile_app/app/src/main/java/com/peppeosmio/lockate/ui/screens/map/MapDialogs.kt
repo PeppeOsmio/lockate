@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.peppeosmio.lockate.R
@@ -56,7 +55,7 @@ private fun DestructiveDialog(
 fun LeaveGroupDialog(groupName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     DestructiveDialog(
         title = stringResource(R.string.map_leave_title, groupName),
-        text = stringResource(R.string.map_leave_text, groupName),
+        text = stringResource(R.string.map_leave_text),
         confirm = stringResource(R.string.map_leave_confirm),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
@@ -67,21 +66,12 @@ fun LeaveGroupDialog(groupName: String, onConfirm: () -> Unit, onDismiss: () -> 
 @Composable
 fun DeleteGroupDialog(
     groupName: String,
-    membersCount: Int,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     DestructiveDialog(
         title = stringResource(R.string.map_delete_title, groupName),
-        text =
-            if (membersCount == 1) stringResource(R.string.map_delete_text_alone, groupName)
-            else
-                pluralStringResource(
-                    R.plurals.map_delete_text_members,
-                    membersCount,
-                    groupName,
-                    membersCount,
-                ),
+        text = stringResource(R.string.map_delete_text),
         confirm = stringResource(R.string.common_delete),
         onConfirm = onConfirm,
         onDismiss = onDismiss,

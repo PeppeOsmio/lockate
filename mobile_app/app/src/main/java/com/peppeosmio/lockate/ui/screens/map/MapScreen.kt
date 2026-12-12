@@ -8,17 +8,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,7 +22,6 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberStandardBottomSheetState
@@ -329,6 +322,7 @@ fun MapScreen(
         ) {
             when {
                 state.isGroupPickerOpen -> viewModel.closeGroupPicker()
+                details.isMemberSettingsOpen -> detailsViewModel.setMemberSettingsOpen(false)
                 details.selectedMemberId != null -> detailsViewModel.clearSelectedMember()
                 else -> detailsViewModel.closeSpot()
             }
@@ -412,6 +406,7 @@ fun MapScreen(
                         detailsViewModel.setFollowSelectedMember(true)
                     }
                 },
+                onStopFollowing = { detailsViewModel.setFollowSelectedMember(false) },
                 onOpenInMaps = ::openInMaps,
                 onOpenHistory = { memberId ->
                     selectedGroup?.let { navigateToHistory(it.internalId, memberId) }
@@ -420,6 +415,8 @@ fun MapScreen(
                 onCopyMemberId = { member ->
                     copyToClipboard("memberId", member.id, memberIdCopied)
                 },
+                onOpenMemberSettings = { detailsViewModel.setMemberSettingsOpen(true) },
+                onCloseMemberSettings = { detailsViewModel.setMemberSettingsOpen(false) },
                 onMakeAdmin = detailsViewModel::showMakeAdminDialog,
                 onMuteMember = detailsViewModel::setMemberMuted,
             )
@@ -454,7 +451,7 @@ fun MapScreen(
                 )
             },
         ) {
-            // A new content opens the sheet on it; following a member shows the map only
+            // A new content opens the sheet on it; following a member leaves the member's header
             LaunchedEffect(content) {
                 if (content is SheetContent.Following) sheetState.partialExpand()
                 else sheetState.expand()
@@ -463,6 +460,14 @@ fun MapScreen(
                 scaffoldState = scaffoldState,
                 sheetMaxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f,
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                peekContent = {
+                    MapSheetPeek(
+                        content = content,
+                        details = details,
+                        now = now,
+                        actions = sheetActions,
+                    )
+                },
                 sheetContent = {
                     MapSheetHeader(
                         content = content,
@@ -571,14 +576,7 @@ fun MapScreen(
                                 }
                             },
                         )
-                        if (!state.isGroupPickerOpen && content is SheetContent.Following) {
-                            details.members?.get(content.memberId)?.let { member ->
-                                FollowingPill(
-                                    name = member.name,
-                                    onStop = { detailsViewModel.setFollowSelectedMember(false) },
-                                )
-                            }
-                        } else if (!state.isGroupPickerOpen && isOffline) {
+                        if (!state.isGroupPickerOpen && isOffline) {
                             ServerUnreachableBanner(
                                 modifier = Modifier.padding(horizontal = 12.dp),
                                 onRetry = {
@@ -610,25 +608,5 @@ fun MapScreen(
                 }
             }
         }
-    }
-}
-
-/** Under the top bar while the camera follows a member; ✕ stops following */
-@Composable
-private fun FollowingPill(name: String, onStop: () -> Unit) {
-    Button(onClick = onStop, contentPadding = PaddingValues(start = 16.dp, end = 12.dp)) {
-        Icon(
-            painterResource(R.drawable.outline_navigation_24),
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.size(8.dp))
-        Text(stringResource(R.string.map_following, name))
-        Spacer(Modifier.size(8.dp))
-        Icon(
-            Icons.Default.Close,
-            contentDescription = stringResource(R.string.map_stop_following),
-            Modifier.size(18.dp),
-        )
     }
 }

@@ -141,7 +141,7 @@ than the pin every map app uses.
 | `FormField` | Single-line outlined field; `password` adds the eye toggle, `monospace` is for codes |
 | `DayChips` | One elevated filter chip per day of the 7 days of history, so they read on a map and on the list; the selected one has a check, as in the mockups, which widens it |
 | `InfoCard` | Tonal box with an icon, for a note about what a screen does |
-| `CollapsibleSheetScaffold` | The sheets of the map, the place's page and the place editor: collapsed, only the drag handle shows. The handle is `BottomSheetDefaults.DragHandle`, with its 22 dp above and below: with less, the collapsed handle sat so close to the gesture bar that a drag on it could start the system gesture |
+| `CollapsibleSheetScaffold` | The sheets of the map, the place's page and the place editor: collapsed, only the drag handle and the optional `peekContent` show (the map keeps a member's header there). The handle is `BottomSheetDefaults.DragHandle`, with its 22 dp above and below: with less, the collapsed handle sat so close to the gesture bar that a drag on it could start the system gesture |
 | `ServerUnreachableBanner` | The pill under the top bar while the server can't be reached |
 | `CheckSwitch` | Material 3's switch with a check in its thumb when on, as in the mockups; every switch in the app is one |
 | `SectionTitle` | The primary-coloured title over a group of rows on a settings page, 16 dp above and 8 dp below |
@@ -175,12 +175,19 @@ from the groups and the group on screen:
 | `GroupGone` | The group was deleted or this phone's member removed; remove it from this phone |
 | `Alone` | "You're the only one here" with an invite button |
 | `Group` | "Members · 3" and one row per member |
-| `Member` | Avatar, name, status; Follow, Maps and History; notifications about them, last update, role, member ID |
-| `Following` | Nothing: the sheet goes down and a pill under the top bar says who, and stops following |
+| `Member` | Avatar, name, status; Follow, History and Maps; Last location (the place in medium weight, then the time) and Settings |
+| `MemberSettings` | "Marco · Settings": notifications about them, role with Make admin, member ID |
+| `Following` | The same header as `Member`, with Follow on; the sheet goes down to it |
 
-- **The sheet collapses all the way**: down, only its drag handle shows and the map is free. A new content (another member, back to the group) opens the
-  sheet on it, and following a member closes it. The my-location button shows only with the
-  sheet down.
+- **The sheet collapses to its handle**, except for a member: down, their header with Follow,
+  History and Maps stays, so following shows the same sheet as the member. A new content
+  (another member, back to the group) opens the sheet on it, and following a member brings it
+  down. The my-location button shows only with the sheet down, 16 dp above it.
+- **Follow is a toggle**: tonal when off, filled when on, with the same label and icon, so the row
+  keeps its shape; TalkBack reads it as selected, "Stop following Marco". There is no pill on the
+  map.
+- **Sheet headers** start their avatar or title at 56 dp, in line with the rows' text, and the
+  last row has 12 dp under it.
 - **The top bar** has the group's name in the middle and nothing under it, except a red
   "Removed" when this phone is no longer in the group. How many members there are is in the
   sheet, next to "Members".
@@ -190,9 +197,10 @@ from the groups and the group on screen:
   at the end, with a marker icon, and tapping the row opens their details, where the Admin role is.
 
 - **Tapping a member doesn't follow them.** The camera moves to them once and the sheet shows
-  their details; following is the Follow button, and a drag of the map or ✕ on the pill stops it.
-- **A member's status** is one line built by `memberStatus`: how they move and how long ago ("Still · just now"; the
-  member sheet puts the place first, "At Home · still · just now"). It doesn't say how far they are from this
+  their details; following is the Follow button, and a drag of the map or Follow again stops it.
+- **A member's status** is one line built by `memberStatus`: how they move and how long ago
+  ("Still · just now"). The place is apart: at the end of their row, and in Last location in
+  their details ("**Home** · Today at 13:25"; outside a place, only the time). It doesn't say how far they are from this
   phone: the map already shows it. A position older than
   the sharing window ([Sharing](sharing.md)) reads like a fresh one, with its age ("Still · 42
   min ago"), and the grey dot and avatar say it is old. It doesn't say why: the server can't tell
@@ -224,8 +232,7 @@ from the groups and the group on screen:
   the members are apart; when they're at the same spot (within 25 m) or the map is zoomed in
   all the way, the sheet lists who is there instead, and back from one of them returns to that
   list. The selected member always has their own balloon. A followed member stays in the
-  group, as the first avatar with their halo: the camera and the "Following" pill already say
-  who it is, and the group's tip is where everyone is.
+  group, as the first avatar with their halo: the camera and the sheet already say who it is, and the group's tip is where everyone is.
 - **Layers**, from the bottom: the edge of the place picked, the place pins, this phone's dot,
   the members. A balloon over a pin hides it rather than the other way round, since the people
   matter more than the places.
@@ -262,7 +269,7 @@ every name read as clutter. The row ends with a bell: on, the phone is notified 
 arrives or leaves; off, it isn't, on this phone only. The ⋮ menu turns every bell on or off.
 
 Tapping a place opens its page (`PlaceDetailScreen`): the place on a map with who is inside, the
-top bar with its name and a pencil to the editor, and a sheet, open at first and collapsible like
+top bar with the group's name and a pencil to the editor, and a sheet, with the place's name as its title, open at first and collapsible like
 the map's, with the radius, the same bell as a switch, "Here now · N" with one row per member
 inside, and "Delete place" at the bottom. A member's row opens
 the map on that member. Delete lives here and not in the editor, so the editor only edits, and
@@ -309,7 +316,7 @@ names the server. The pencil on a row opens the server screen, which has three m
   migration to version 8 merged the servers saved twice into the oldest, with their groups and
   the newest API key.
 - **Removing a server** leaves its groups (or drops them, if the server can't be reached) after
-  a dialog that names them.
+  a dialog: "You'll leave all its groups."
 - There is no "unreachable" mark in the drawer: the "Can't connect" pill on the map says it for
   the server in use.
 

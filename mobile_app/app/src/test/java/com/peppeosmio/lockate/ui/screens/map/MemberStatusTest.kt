@@ -42,7 +42,7 @@ class MemberStatusTest {
             isAGAdmin = false,
         )
 
-    private fun status(member: AGMember) = memberStatus(member, places, now)
+    private fun status(member: AGMember) = memberStatus(member, now)
 
     private fun joined(first: UiText, second: UiText) =
         UiText.Res(R.string.map_join_dot, first, second)
@@ -56,13 +56,10 @@ class MemberStatusTest {
     }
 
     @Test
-    fun `still inside a place`() {
+    fun `the place is left out, it shows apart`() {
         assertEquals(
             joined(
-                joined(
-                    UiText.Res(R.string.map_at_place, "Home"),
-                    UiText.Res(R.string.map_activity_still_lowercase),
-                ),
+                UiText.Res(R.string.map_activity_still),
                 UiText.Res(R.string.map_ago_just_now),
             ),
             status(member()),
@@ -85,25 +82,10 @@ class MemberStatusTest {
     fun `an old position reads like a fresh one, with its age`() {
         assertEquals(
             joined(
-                joined(
-                    UiText.Res(R.string.map_at_place, "Home"),
-                    UiText.Res(R.string.map_activity_still_lowercase),
-                ),
+                UiText.Res(R.string.map_activity_still),
                 UiText.Res(R.string.map_ago_minutes, 42),
             ),
             status(member(age = 42.minutes)),
-        )
-    }
-
-    @Test
-    fun `still outside places starts with a capital`() {
-        val away = Coordinates(latitude = 40.86, longitude = 14.25)
-        assertEquals(
-            joined(
-                UiText.Res(R.string.map_activity_still),
-                UiText.Res(R.string.map_ago_just_now),
-            ),
-            status(member(coordinates = away)),
         )
     }
 
