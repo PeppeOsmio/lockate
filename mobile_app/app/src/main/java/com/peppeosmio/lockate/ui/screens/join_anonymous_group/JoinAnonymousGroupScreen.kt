@@ -47,7 +47,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -208,7 +207,6 @@ private fun PasteOrScan(
                 Spacer(Modifier.size(8.dp))
                 Text(stringResource(R.string.groups_join_scan))
             }
-            ExampleCard()
         }
     }
 }
@@ -230,38 +228,6 @@ private fun LinkGoneCard() {
                 stringResource(R.string.groups_join_gone_body),
                 style = MaterialTheme.typography.bodyMedium,
             )
-        }
-    }
-}
-
-@Composable
-private fun ExampleCard() {
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(R.string.groups_join_example_title),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ) {
-                Text(
-                    stringResource(
-                        R.string.groups_invite_message,
-                        "https://join.lockate.org/#server=lockate.example.org&s=Kq3vT0…",
-                    ),
-                    modifier = Modifier.padding(12.dp),
-                    style =
-                        MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                )
-            }
         }
     }
 }
@@ -319,7 +285,7 @@ private fun Confirm(
                 value = state.memberNameText,
                 onValueChange = viewModel::setUserNameText,
                 label = stringResource(R.string.groups_your_name),
-                supportingText = stringResource(R.string.groups_join_name_hint),
+                supportingText = stringResource(R.string.groups_join_name_hint, preview.groupName),
                 errorText = state.memberNameError?.asString(),
             )
             InfoCard(

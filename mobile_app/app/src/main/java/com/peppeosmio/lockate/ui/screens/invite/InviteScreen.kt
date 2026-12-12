@@ -53,7 +53,6 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -231,11 +230,6 @@ private fun CreateLink(onCreate: () -> Unit) {
 
 @Composable
 private fun LinkReady(url: String, expiresAt: Instant, onCopy: () -> Unit, onShare: () -> Unit) {
-    Text(
-        stringResource(R.string.groups_invite_send_prompt),
-        style = MaterialTheme.typography.bodyLarge,
-        textAlign = TextAlign.Center,
-    )
     LinkBox(url)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = onShare) {
@@ -286,14 +280,7 @@ private fun LinkReady(url: String, expiresAt: Instant, onCopy: () -> Unit, onSha
     )
     InfoCard(
         icon = ImageVector.vectorResource(R.drawable.baseline_shield_24),
-        text =
-            buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                    append(stringResource(R.string.groups_invite_warning_bold))
-                }
-                append(" ")
-                append(stringResource(R.string.groups_invite_warning))
-            },
+        text = stringResource(R.string.groups_invite_warning),
         modifier = Modifier.fillMaxWidth(),
     )
 }
