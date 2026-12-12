@@ -13,7 +13,11 @@ class HistoryLoadErrorTest {
     @Test
     fun `an unreachable server says so and can be retried`() {
         assertEquals(
-            HistoryLoadError(UiText.Res(R.string.history_error_reach), canRetry = true),
+            HistoryLoadError(
+                UiText.Res(R.string.history_error_reach),
+                R.drawable.outline_cloud_off_24,
+                canRetry = true,
+            ),
             historyLoadError(ConnectException()),
         )
     }
@@ -21,7 +25,11 @@ class HistoryLoadErrorTest {
     @Test
     fun `a server error says the history can't load and can be retried`() {
         assertEquals(
-            HistoryLoadError(UiText.Res(R.string.history_load_error), canRetry = true),
+            HistoryLoadError(
+                UiText.Res(R.string.history_load_error),
+                R.drawable.outline_error_24,
+                canRetry = true,
+            ),
             historyLoadError(APIException(500, "")),
         )
     }
@@ -29,7 +37,11 @@ class HistoryLoadErrorTest {
     @Test
     fun `a removed member is told so, with nothing to retry`() {
         assertEquals(
-            HistoryLoadError(UiText.Res(R.string.error_not_member), canRetry = false),
+            HistoryLoadError(
+                UiText.Res(R.string.error_not_member),
+                R.drawable.baseline_person_remove_24,
+                canRetry = false,
+            ),
             historyLoadError(AGMemberUnauthorizedException()),
         )
     }
@@ -37,7 +49,11 @@ class HistoryLoadErrorTest {
     @Test
     fun `a deleted group is told so, with nothing to retry`() {
         assertEquals(
-            HistoryLoadError(UiText.Res(R.string.error_group_not_found), canRetry = false),
+            HistoryLoadError(
+                UiText.Res(R.string.error_group_not_found),
+                R.drawable.outline_error_24,
+                canRetry = false,
+            ),
             historyLoadError(RemoteAGNotFoundException()),
         )
     }
