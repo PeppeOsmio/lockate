@@ -10,7 +10,6 @@ import com.peppeosmio.lockate.invite.exceptions.InvalidJoinTokenException;
 import com.peppeosmio.lockate.invite.exceptions.InviteConflictException;
 import com.peppeosmio.lockate.invite.exceptions.InviteNotFoundException;
 import com.peppeosmio.lockate.invite.exceptions.TooManyRequestsException;
-import com.peppeosmio.lockate.redis.RedisService;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
@@ -19,15 +18,13 @@ import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.ObjectMapper;
 
 /**
- * Keeps the link invites in Redis for their hour. The payload is an opaque blob the server can't
- * read, and the join token is stored only as a hash: joining needs the one-time token, which the
- * inviter only ever sends inside the payload.
+ * Keeps the link invites in the link_invite table for their hour. The payload is an opaque blob the
+ * server can't read, and the join token is stored only as a hash: joining needs the one-time token,
+ * which the inviter only ever sends inside the payload.
  */
 @Service
 public class InviteService {
@@ -37,26 +34,12 @@ public class InviteService {
   private static final int JOIN_TOKEN_BYTES = 32;
   private static final int PAYLOAD_CIPHER_BYTES = 352;
   private static final int PAYLOAD_IV_BYTES = 12;
-  private static final int MAX_INVITES_PER_MEMBER_PER_HOUR = 10;
+  private static final int MAX_OPEN_INVITES_PER_MEMBER = 10;
 
-  private final RedisService redisService;
-  private final ObjectMapper objectMapper;
+  private final InviteRepository inviteRepository;
 
-  public InviteService(RedisService redisService, ObjectMapper objectMapper) {
-    this.redisService = redisService;
-    this.objectMapper = objectMapper;
-  }
-
-  private static String inviteKey(String lookupId) {
-    return "link-invite:" + lookupId;
-  }
-
-  private static String groupInvitesKey(UUID anonymousGroupId) {
-    return "link-invites:" + anonymousGroupId;
-  }
-
-  private static String joinKey(UUID anonymousGroupId, String joinTokenHash) {
-    return "invite-join:" + anonymousGroupId + ":" + joinTokenHash;
+  public InviteService(InviteRepository inviteRepository) {
+    this.inviteRepository = inviteRepository;
   }
 
   private static LocalDateTime now() {
@@ -69,10 +52,12 @@ public class InviteService {
           InvalidInviteMessageException,
           InviteConflictException,
           Base64Exception {
-    checkRateLimit(
-        "rate:invite-create:" + authentication.getId(),
-        MAX_INVITES_PER_MEMBER_PER_HOUR,
-        Duration.ofHours(1));
+    var now = now();
+    // Counted from the table: concurrent creations can pass it by a few, which is harmless
+    if (inviteRepository.countOpenByInviter(authentication.getId(), now)
+        >= MAX_OPEN_INVITES_PER_MEMBER) {
+      throw new TooManyRequestsException();
+    }
     var lookupIdBytes = decodeUrl(dto.lookupId());
     requireSize(lookupIdBytes, LOOKUP_ID_BYTES);
     var lookupId = canonicalLookupId(lookupIdBytes);
@@ -89,70 +74,42 @@ public class InviteService {
             authentication.getId(),
             sha256Hex(joinToken),
             payload,
-            now().plus(INVITE_TTL));
-    if (!redisService.setIfAbsent(
-        inviteKey(lookupId), objectMapper.writeValueAsString(invite), INVITE_TTL)) {
+            now.plus(INVITE_TTL));
+    if (!inviteRepository.insert(invite)) {
       throw new InviteConflictException();
-    }
-    try {
-      redisService.saveValue(
-          joinKey(anonymousGroupId, invite.joinTokenHash()), lookupId, INVITE_TTL);
-      redisService.addToSet(groupInvitesKey(anonymousGroupId), lookupId, INVITE_TTL);
-    } catch (RuntimeException e) {
-      // Without this an invite could be readable but never joinable, or joinable but unlisted
-      delete(invite);
-      throw e;
     }
     return toDto(invite);
   }
 
   public List<LinkInviteDto> listInvites(UUID anonymousGroupId) {
-    var key = groupInvitesKey(anonymousGroupId);
-    return redisService.getSet(key).stream()
-        .map(
-            lookupId -> {
-              var invite = load(lookupId);
-              if (invite.isEmpty()) {
-                redisService.removeFromSet(key, lookupId);
-              }
-              return invite;
-            })
-        .flatMap(Optional::stream)
-        .filter(invite -> invite.anonymousGroupId().equals(anonymousGroupId))
+    return inviteRepository.findByGroup(anonymousGroupId, now()).stream()
         .map(InviteService::toDto)
         .toList();
   }
 
   public LinkInviteLookupDto getInvite(String lookupId) throws InviteNotFoundException {
-    var invite = load(requireKnownLookupId(lookupId)).orElseThrow(InviteNotFoundException::new);
+    var invite =
+        inviteRepository
+            .find(requireKnownLookupId(lookupId), now())
+            .orElseThrow(InviteNotFoundException::new);
     return new LinkInviteLookupDto(
         invite.anonymousGroupId(), invite.encryptedPayload(), invite.expiresAt());
   }
 
   public void revokeInvite(UUID anonymousGroupId, String lookupId) throws InviteNotFoundException {
-    var invite =
-        load(requireKnownLookupId(lookupId))
-            .filter(found -> found.anonymousGroupId().equals(anonymousGroupId))
-            .orElseThrow(InviteNotFoundException::new);
-    delete(invite);
+    if (!inviteRepository.delete(anonymousGroupId, requireKnownLookupId(lookupId), now())) {
+      throw new InviteNotFoundException();
+    }
   }
 
   /** A link works only while the member who made it is in the group. */
   public void revokeInvitesMadeBy(UUID anonymousGroupId, UUID memberId) {
-    var key = groupInvitesKey(anonymousGroupId);
-    for (var lookupId : redisService.getSet(key)) {
-      var invite = load(lookupId);
-      if (invite.isEmpty()) {
-        redisService.removeFromSet(key, lookupId);
-      } else if (invite.get().inviterMemberId().equals(memberId)) {
-        delete(invite.get());
-      }
-    }
+    inviteRepository.deleteByInviter(anonymousGroupId, memberId);
   }
 
   /**
-   * Accepts a join token once, for the group it was created for, and deletes the invite. GETDEL
-   * makes the check atomic, so concurrent joins with the same token can't both succeed.
+   * Accepts a join token once, for the group it was created for, and deletes the invite in the same
+   * statement, so concurrent joins with the same token can't both succeed.
    *
    * @return the member who made the invite
    */
@@ -164,33 +121,16 @@ public class InviteService {
     } catch (IllegalArgumentException | NullPointerException e) {
       throw new InvalidJoinTokenException();
     }
-    var lookupId =
-        redisService
-            .getAndDelete(joinKey(anonymousGroupId, sha256Hex(token)))
-            .orElseThrow(InvalidJoinTokenException::new);
-    var invite = load(lookupId).orElseThrow(InvalidJoinTokenException::new);
-    delete(invite);
-    return invite.inviterMemberId();
+    return inviteRepository
+        .consume(anonymousGroupId, sha256Hex(token), now())
+        .orElseThrow(InvalidJoinTokenException::new);
   }
 
-  private void checkRateLimit(String key, int max, Duration window)
-      throws TooManyRequestsException {
-    if (redisService.increment(key, window) > max) {
-      throw new TooManyRequestsException();
-    }
-  }
-
-  private Optional<InviteRecord> load(String lookupId) {
-    return redisService
-        .getValue(inviteKey(lookupId))
-        .map(json -> objectMapper.readValue(json, InviteRecord.class))
-        .filter(invite -> invite.expiresAt().isAfter(now()));
-  }
-
-  private void delete(InviteRecord invite) {
-    redisService.deleteValue(inviteKey(invite.lookupId()));
-    redisService.removeFromSet(groupInvitesKey(invite.anonymousGroupId()), invite.lookupId());
-    redisService.deleteValue(joinKey(invite.anonymousGroupId(), invite.joinTokenHash()));
+  /**
+   * @return how many expired invites were deleted
+   */
+  public int deleteExpiredInvites() {
+    return inviteRepository.deleteExpired(now());
   }
 
   private static LinkInviteDto toDto(InviteRecord invite) {

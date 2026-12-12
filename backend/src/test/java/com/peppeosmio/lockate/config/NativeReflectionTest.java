@@ -18,7 +18,6 @@ import com.peppeosmio.lockate.anonymous_group.dto.PlaceUpsertReqDto;
 import com.peppeosmio.lockate.common.dto.EncryptedDataDto;
 import com.peppeosmio.lockate.common.dto.ErrorResponseDto;
 import com.peppeosmio.lockate.invite.InviteController;
-import com.peppeosmio.lockate.invite.InviteRecord;
 import com.peppeosmio.lockate.invite.SecuredInviteController;
 import com.peppeosmio.lockate.invite.dto.LinkInviteCreateReqDto;
 import com.peppeosmio.lockate.invite.dto.LinkInviteDto;
@@ -102,15 +101,6 @@ class NativeReflectionTest {
   }
 
   @Test
-  void inviteRecord_registersAccessors() {
-    register(InviteRecord.class);
-
-    assertThat(
-            RuntimeHintsPredicates.reflection().onMethodInvocation(InviteRecord.class, "expiresAt"))
-        .accepts(hints);
-  }
-
-  @Test
   void controllerDtos_areRegisteredThroughTheirControllers() {
     register(InviteController.class, SecuredInviteController.class, AnonymousGroupController.class);
     register(SecuredAGController.class);
@@ -130,8 +120,6 @@ class NativeReflectionTest {
     assertThat(reflection.onMethodInvocation(EncryptedDataDto.class, "cipherText")).accepts(hints);
     assertThat(reflection.onMethodInvocation(PlaceUpsertReqDto.class, "encryptedName"))
         .accepts(hints);
-    // Only the controllers' own types: what the service serializes itself needs its annotation
-    assertThat(reflection.onMethodInvocation(InviteRecord.class, "expiresAt")).rejects(hints);
   }
 
   @Test
