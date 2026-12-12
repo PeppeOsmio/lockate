@@ -17,11 +17,13 @@ import com.peppeosmio.lockate.anonymous_group.service.AnonymousGroupService;
 import com.peppeosmio.lockate.common.dto.EncryptedDataDto;
 import com.peppeosmio.lockate.pubsub.PubSub;
 import java.io.IOException;
+import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
@@ -54,16 +56,29 @@ class AGStreamsTest {
     return ArgumentCaptor.forClass(Consumer.class);
   }
 
-  /** Records what would be written to the response, and whether the stream was ended. */
+  /**
+   * Records what would be written to the response, and whether the stream was ended. Each stream
+   * writes on its own thread, so the tests wait for what they expect.
+   */
   private static class RecordingEmitter extends SseEmitter {
-    final List<String> sent = new ArrayList<>();
-    boolean completed = false;
-    boolean failing = false;
+    final List<String> sent = new CopyOnWriteArrayList<>();
+    volatile boolean completed = false;
+    volatile boolean failing = false;
+    // once set, every send after the snapshot hangs like a socket nobody reads
+    volatile CountDownLatch stuck;
 
     @Override
-    public synchronized void send(SseEventBuilder builder) throws IOException {
+    public void send(SseEventBuilder builder) throws IOException {
       if (failing) {
         throw new IOException("gone");
+      }
+      var hold = stuck;
+      if (hold != null && !sent.isEmpty()) {
+        try {
+          hold.await();
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+        }
       }
       sent.add(
           builder.build().stream()
@@ -72,14 +87,36 @@ class AGStreamsTest {
     }
 
     @Override
-    public synchronized void complete() {
+    public void complete() {
       completed = true;
+    }
+
+    List<String> awaitSent(int count) throws InterruptedException {
+      for (int i = 0; i < 200 && sent.size() < count; i++) {
+        Thread.sleep(10);
+      }
+      assertThat(sent).hasSizeGreaterThanOrEqualTo(count);
+      return sent;
+    }
+
+    void awaitCompleted() throws InterruptedException {
+      for (int i = 0; i < 200 && !completed; i++) {
+        Thread.sleep(10);
+      }
+      assertThat(completed).isTrue();
+    }
+
+    /** Lets a stream write anything it still had, for the tests that check what wasn't sent */
+    List<String> settled() throws InterruptedException {
+      Thread.sleep(100);
+      return sent;
     }
   }
 
   @BeforeEach
   void setUp() {
-    streams = new AGStreams(objectMapper, anonymousGroupService, pubSub);
+    streams =
+        new AGStreams(objectMapper, anonymousGroupService, pubSub, Duration.ofSeconds(30), 256);
   }
 
   @AfterEach
@@ -125,7 +162,7 @@ class AGStreamsTest {
 
     onMissed.getValue().run();
 
-    assertThat(emitter.completed).isTrue();
+    emitter.awaitCompleted();
   }
 
   @Test
@@ -143,8 +180,8 @@ class AGStreamsTest {
 
     var emitter = open(snapshot);
 
-    assertThat(emitter.sent).hasSize(1);
-    assertThat(emitter.sent.get(0)).contains("event:snapshot").contains(json(snapshot));
+    assertThat(emitter.awaitSent(1).get(0)).contains("event:snapshot").contains(json(snapshot));
+    assertThat(emitter.settled()).hasSize(1);
   }
 
   @Test
@@ -164,9 +201,9 @@ class AGStreamsTest {
 
     streams.open(groupId, memberId, emitter);
 
-    assertThat(emitter.sent).hasSize(2);
-    assertThat(emitter.sent.get(0)).contains("event:snapshot");
-    assertThat(emitter.sent.get(1)).contains("event:location").contains(early);
+    var sent = emitter.awaitSent(2);
+    assertThat(sent.get(0)).contains("event:snapshot");
+    assertThat(sent.get(1)).contains("event:location").contains(early);
   }
 
   @Test
@@ -176,7 +213,7 @@ class AGStreamsTest {
 
     locations.getValue().accept(message);
 
-    assertThat(emitter.sent.get(1)).contains("event:location").contains(message);
+    assertThat(emitter.awaitSent(2).get(1)).contains("event:location").contains(message);
   }
 
   @Test
@@ -198,10 +235,10 @@ class AGStreamsTest {
 
     streams.open(groupId, memberId, emitter);
 
-    assertThat(emitter.sent).hasSize(3);
-    assertThat(emitter.sent.get(0)).contains("event:snapshot");
-    assertThat(emitter.sent.get(1)).contains("event:frame").contains(place);
-    assertThat(emitter.sent.get(2)).contains("event:location").contains(early);
+    var sent = emitter.awaitSent(3);
+    assertThat(sent.get(0)).contains("event:snapshot");
+    assertThat(sent.get(1)).contains("event:frame").contains(place);
+    assertThat(sent.get(2)).contains("event:location").contains(early);
   }
 
   @Test
@@ -211,7 +248,7 @@ class AGStreamsTest {
 
     events.getValue().accept(message);
 
-    assertThat(emitter.sent.get(1)).contains("event:frame").contains(message);
+    assertThat(emitter.awaitSent(2).get(1)).contains("event:frame").contains(message);
     assertThat(emitter.completed).isFalse();
   }
 
@@ -227,7 +264,7 @@ class AGStreamsTest {
             json(
                 AGFrameDto.placeEventOf(other, new PlaceEventDto(blob("e"), LocalDateTime.now()))));
 
-    assertThat(emitter.sent).hasSize(3);
+    assertThat(emitter.awaitSent(3)).hasSize(3);
   }
 
   @Test
@@ -242,7 +279,7 @@ class AGStreamsTest {
                 AGFrameDto.placeEventOf(
                     memberId, new PlaceEventDto(blob("e"), LocalDateTime.now()))));
 
-    assertThat(emitter.sent).hasSize(1);
+    assertThat(emitter.settled()).hasSize(1);
   }
 
   @Test
@@ -252,8 +289,8 @@ class AGStreamsTest {
 
     events.getValue().accept(message);
 
-    assertThat(emitter.sent.get(1)).contains("event:frame").contains(message);
-    assertThat(emitter.completed).isTrue();
+    assertThat(emitter.awaitSent(2).get(1)).contains("event:frame").contains(message);
+    emitter.awaitCompleted();
   }
 
   @Test
@@ -262,7 +299,8 @@ class AGStreamsTest {
 
     events.getValue().accept(json(AGFrameDto.memberLeft(UUID.randomUUID())));
 
-    assertThat(emitter.sent).hasSize(2);
+    assertThat(emitter.awaitSent(2)).hasSize(2);
+    assertThat(emitter.settled()).hasSize(2);
     assertThat(emitter.completed).isFalse();
   }
 
@@ -273,8 +311,8 @@ class AGStreamsTest {
 
     events.getValue().accept(message);
 
-    assertThat(emitter.sent.get(1)).contains("event:frame").contains(message);
-    assertThat(emitter.completed).isTrue();
+    assertThat(emitter.awaitSent(2).get(1)).contains("event:frame").contains(message);
+    emitter.awaitCompleted();
   }
 
   @Test
@@ -283,8 +321,12 @@ class AGStreamsTest {
     when(pubSub.subscribe(eq("ag-" + groupId + "-events"), any())).thenReturn(eventsListener);
     when(anonymousGroupService.getSnapshot(groupId)).thenThrow(new AGNotFoundException(groupId));
 
-    assertThatThrownBy(() -> streams.open(groupId, memberId, new RecordingEmitter()))
+    var emitter = new RecordingEmitter();
+    assertThatThrownBy(() -> streams.open(groupId, memberId, emitter))
         .isInstanceOf(AGNotFoundException.class);
+    // the error response is written on the request, so the stream must not end it
+    assertThat(emitter.settled()).isEmpty();
+    assertThat(emitter.completed).isFalse();
     verify(pubSub).unsubscribe("ag-" + groupId + "-locations", locationsListener);
     verify(pubSub).unsubscribe("ag-" + groupId + "-events", eventsListener);
   }
@@ -300,22 +342,66 @@ class AGStreamsTest {
   }
 
   @Test
-  void sendHeartbeats_sendsACommentToEveryStream() throws Exception {
+  void aQuietStream_getsAHeartbeat() throws Exception {
+    streams.shutdown();
+    streams =
+        new AGStreams(objectMapper, anonymousGroupService, pubSub, Duration.ofMillis(50), 256);
     var emitter = open(emptySnapshot());
 
-    streams.sendHeartbeats();
-
-    assertThat(emitter.sent).hasSize(2);
-    assertThat(emitter.sent.get(1)).startsWith(":");
+    assertThat(emitter.awaitSent(2).get(1)).startsWith(":");
   }
 
   @Test
-  void sendHeartbeats_brokenStream_isEnded() throws Exception {
+  void aBrokenStream_isEnded() throws Exception {
     var emitter = open(emptySnapshot());
+    emitter.awaitSent(1);
     emitter.failing = true;
 
-    streams.sendHeartbeats();
+    events.getValue().accept(json(AGFrameDto.placeDeleted(UUID.randomUUID())));
 
-    assertThat(emitter.completed).isTrue();
+    emitter.awaitCompleted();
+    verify(pubSub).unsubscribe("ag-" + groupId + "-events", eventsListener);
+  }
+
+  @Test
+  void aStreamNobodyReads_neverHoldsUpTheOthers() throws Exception {
+    var stuck = open(emptySnapshot());
+    var reading = open(emptySnapshot());
+    stuck.awaitSent(1);
+    reading.awaitSent(1);
+    stuck.stuck = new CountDownLatch(1);
+    var message = json(AGFrameDto.placeDeleted(UUID.randomUUID()));
+
+    var started = System.nanoTime();
+    for (int i = 0; i < 20; i++) {
+      for (var listener : events.getAllValues()) {
+        listener.accept(message);
+      }
+    }
+
+    assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(1));
+    assertThat(reading.awaitSent(21)).hasSize(21);
+    stuck.stuck.countDown();
+  }
+
+  @Test
+  void aStreamThatCantKeepUp_isEndedWithoutWaitingForIt() throws Exception {
+    streams.shutdown();
+    streams = new AGStreams(objectMapper, anonymousGroupService, pubSub, Duration.ofSeconds(30), 4);
+    var emitter = open(emptySnapshot());
+    emitter.awaitSent(1);
+    emitter.stuck = new CountDownLatch(1);
+    var message = json(AGFrameDto.placeDeleted(UUID.randomUUID()));
+
+    var started = System.nanoTime();
+    for (int i = 0; i < 10; i++) {
+      events.getValue().accept(message);
+    }
+
+    assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(1));
+    verify(pubSub).unsubscribe("ag-" + groupId + "-events", eventsListener);
+    verify(pubSub).unsubscribe("ag-" + groupId + "-locations", locationsListener);
+    emitter.stuck.countDown();
+    emitter.awaitCompleted();
   }
 }
