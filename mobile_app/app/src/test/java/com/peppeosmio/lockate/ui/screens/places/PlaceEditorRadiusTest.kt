@@ -31,9 +31,9 @@ class PlaceEditorRadiusTest {
     }
 
     @Test
-    fun `a preset goes back to itself through the slider`() {
-        for (preset in PlaceEditorViewModel.RADIUS_PRESETS) {
-            assertEquals(preset, sliderToRadius(radiusToSlider(preset)), 0.0)
+    fun `a round radius goes back to itself through the slider`() {
+        for (radius in listOf(100.0, 250.0, 500.0, 1000.0)) {
+            assertEquals(radius, sliderToRadius(radiusToSlider(radius)), 0.0)
         }
     }
 

@@ -412,8 +412,6 @@ class PlaceEditorViewModel(
         const val MIN_RADIUS_METERS = 30.0
         const val MAX_RADIUS_METERS = 5000.0
         private const val MAX_RADIUS_DIGITS = 4
-        // the radii most places need, one tap away
-        val RADIUS_PRESETS = listOf(100.0, 250.0, 500.0, 1000.0)
         private const val MIN_SEARCH_CHARS = 3
         private val SEARCH_DEBOUNCE = 400.milliseconds
     }
