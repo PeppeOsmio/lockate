@@ -29,6 +29,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
@@ -145,6 +146,25 @@ class AGPresenceServiceTest {
     verify(redisService).publish(eq("ag-" + otherGroup + "-events"), anyString());
     verify(pushService).notifyGroup(eq(otherGroup), eq(other), any());
     verify(redisService, times(2)).publish(anyString(), anyString());
+  }
+
+  @Test
+  void markOfflineWhoStopped_aFailingAnnouncement_stillAnnouncesTheOthers() {
+    var other = UUID.randomUUID();
+    var lastSeen = LocalDateTime.of(2026, 11, 8, 12, 3);
+    when(memberLiveRepository.markOfflineSentBefore(any()))
+        .thenReturn(
+            List.of(
+                new WentOffline(groupId, memberId, lastSeen),
+                new WentOffline(groupId, other, lastSeen)));
+    org.mockito.Mockito.doThrow(new RedisConnectionFailureException("down"))
+        .doNothing()
+        .when(redisService)
+        .publish(eq(events), anyString());
+
+    assertThat(service.markOfflineWhoStopped()).isEqualTo(2);
+
+    verify(pushService).notifyGroup(eq(groupId), eq(other), any());
   }
 
   @Test

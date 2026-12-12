@@ -134,15 +134,17 @@ public class MemberLiveRepository {
   }
 
   /**
+   * Writes only when the member was offline, so the posts of a member already online add no write.
+   *
    * @return whether the member was offline until now, and so must be announced online
    */
   public boolean markOnline(UUID memberId, LocalDateTime now) {
     var becameOnline =
         jdbc.queryForList(
             """
-            UPDATE member_live SET online_since = COALESCE(online_since, :now)
-            WHERE member_id = :memberId
-            RETURNING online_since = :now
+            UPDATE member_live SET online_since = :now
+            WHERE member_id = :memberId AND online_since IS NULL
+            RETURNING true
             """,
             new MapSqlParameterSource().addValue("memberId", memberId).addValue("now", now),
             Boolean.class);

@@ -44,7 +44,10 @@ sharing.
   the row silently.
 - "Stopped sharing" is told between 30 and 35 minutes after the last position, as the job comes.
   The map dot doesn't wait for it: the phone greys it at 30 minutes from the position's time. A job
-  that doesn't run leaves members announced as sharing until it runs again.
+  that doesn't run leaves members announced as sharing until it runs again. An announcement that
+  fails (Redis or the push relay down) is logged and lost, the others of the run still go.
+- An empty `member_live` (the first deploy on it, or a PostgreSQL crash, which empties `UNLOGGED`
+  tables) announces "started sharing" again for every member at its next position.
 
 The announcement is a `member.presence` frame (`{memberId, online, lastSeen}`), published to the
 group ([Real-time](realtime.md)) and pushed to the other members ([Push notifications](push.md)).
