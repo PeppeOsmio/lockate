@@ -111,10 +111,10 @@ A link lets one person in. The `GET` doesn't use it up, so opening it twice does
 join does. A link works only while the member who made it is in the group: leaving or being
 removed deletes the open invites that member made, so removing a member also cancels their links.
 
-**One hour, ten open.** Every invite lasts one hour, with no choice to make: long enough to send
+**One hour, ten an hour.** Every invite lasts one hour, with no choice to make: long enough to send
 a link and have it opened, short enough that a link forwarded or found later no longer works. A
-member can have at most ten open invites (429 beyond): one that is used, revoked or expired frees
-its place. The server so holds about ten open invites per member at most.
+member can make at most ten invites an hour (429 beyond), revoked ones included, so revoking and
+making again can't flood the server, which holds at most ten open invites per member.
 
 **No API key to read an invite.** `GET /link-invites/{lookupId}` is the one endpoint the API key
 filter lets through. Without the secret it is useless: `lookupId` can't be guessed and the payload
@@ -184,9 +184,12 @@ inviter member, SHA-256 of the join token, payload, IV and expiry. Every read le
 invites expired by then, so a link stops working on time; `InviteRetentionJob` deletes them on the
 location retention's daily cron, and deleting a group deletes its invites. The join deletes the
 invite with its token in one `DELETE … RETURNING`, so two joins with the same token can't both
-get in. The limit of ten counts the member's open invites in the table, so it holds across
-backend instances and restarts; two invites made at the same instant can pass it by one. It stores
-only opaque blobs and SHA-256 hashes of the tokens. The member who joins keeps the id of the member
+get in. Each instance counts in memory the invites a member made in the last hour, every attempt
+included; since an invite lasts that same hour, the member's open invites in the table are counted
+too, so the limit of ten open holds across instances and restarts (two invites made at the same
+instant on two instances can pass it by one). Moving the invites from Redis to this table lost the
+ones open at that deploy: links shared in the hour before stopped working. It stores only opaque
+blobs and SHA-256 hashes of the tokens. The member who joins keeps the id of the member
 who invited them ([Groups and authentication](groups-and-auth.md)). The server learns that a member made an invite,
 when, and who joined with it; never the key or the names. Since `lookupId` is 256 bits, `GET` needs
 no rate limit against guessing.
