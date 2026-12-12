@@ -64,7 +64,6 @@ class MapSheetActions(
     val onJoinGroup: () -> Unit,
     val onRemoveGroup: () -> Unit,
     val onInvite: () -> Unit,
-    val onOpenPlaces: () -> Unit,
     val onSelectMember: (memberId: String) -> Unit,
     val onBackToGroup: () -> Unit,
     val onCloseSpot: () -> Unit,

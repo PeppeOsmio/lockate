@@ -334,6 +334,8 @@ class AGDetailsViewModel(
                             it.selectedMemberId.takeIf { id -> id != frame.memberId },
                         isFollowingSelectedMember =
                             it.isFollowingSelectedMember && it.selectedMemberId != frame.memberId,
+                        isMemberSettingsOpen =
+                            it.isMemberSettingsOpen && it.selectedMemberId != frame.memberId,
                     )
                 }
 
