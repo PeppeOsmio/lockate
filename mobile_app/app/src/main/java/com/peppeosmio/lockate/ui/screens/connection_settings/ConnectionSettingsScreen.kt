@@ -64,7 +64,6 @@ import com.peppeosmio.lockate.ui.composables.FormField
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
 import com.peppeosmio.lockate.ui.routes.ServerScreenMode
 import com.peppeosmio.lockate.ui.screens.join_anonymous_group.NewServerInvite
-import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -346,15 +345,6 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val hint =
-            when (state.mode) {
-                ServerScreenMode.FirstLaunch ->
-                    UiText.Res(R.string.settings_server_first_launch_hint)
-                ServerScreenMode.Add ->
-                    if (state.inviteLink != null) null
-                    else UiText.Res(R.string.settings_server_add_hint)
-                ServerScreenMode.Edit -> removeConsequence(state.groups)
-            }
         if (state.mode == ServerScreenMode.Edit) {
             OutlinedButton(
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -370,7 +360,9 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
                 Text(stringResource(R.string.settings_server_remove))
             }
         }
-        if (state.mode != ServerScreenMode.Edit && hint != null) Hint(hint.asString())
+        if (state.mode == ServerScreenMode.FirstLaunch) {
+            Hint(stringResource(R.string.settings_server_first_launch_hint))
+        }
         if (state.mode != ServerScreenMode.Edit) {
             Button(
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -388,7 +380,6 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
                 )
             }
         }
-        if (state.mode == ServerScreenMode.Edit) hint?.let { Hint(it.asString()) }
     }
 }
 
@@ -402,14 +393,6 @@ private fun Hint(text: String) {
     )
 }
 
-/** What removing the server costs: the groups on it, which the others keep */
-internal fun removeConsequence(groups: List<AnonymousGroup>): UiText =
-    when (groups.size) {
-        0 -> UiText.Res(R.string.settings_server_remove_none)
-        1 -> UiText.Res(R.string.settings_server_remove_one, UiText.Raw(groups[0].name))
-        else -> UiText.Plural(R.plurals.settings_server_remove_many, groups.size)
-    }
-
 @Composable
 private fun RemoveServerDialog(
     serverName: String,
@@ -421,14 +404,10 @@ private fun RemoveServerDialog(
         title = { Text(stringResource(R.string.settings_server_remove_title, serverName)) },
         text = {
             Text(
-                when (groups.size) {
-                    0 -> stringResource(R.string.settings_server_remove_dialog_none)
-                    else ->
-                        stringResource(
-                            R.string.settings_server_remove_dialog_groups,
-                            groups.joinToString { it.name },
-                        )
-                }
+                stringResource(
+                    if (groups.isEmpty()) R.string.settings_server_remove_dialog_none
+                    else R.string.settings_server_remove_dialog_groups
+                )
             )
         },
         dismissButton = {

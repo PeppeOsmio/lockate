@@ -53,7 +53,6 @@
     <string name="settings_icon_stays_custom">Stays orange with a custom colour</string>
     <string name="settings_icon_themed_hint">To match the icon to your system colours, turn on themed icons in your home screen settings.</string>
     <string name="settings_custom_title">Custom colour</string>
-    <string name="settings_custom_explanation">Lockate builds every shade, light and dark, from this colour.</string>
     <string name="settings_custom_icon_hint">The app icon stays orange with a custom colour.</string>
     <string name="settings_custom_hue">Hue</string>
     <string name="settings_custom_vividness">Vividness</string>
@@ -63,7 +62,6 @@
 
     <!-- Permissions -->
     <string name="settings_permissions_intro">Lockate needs these to share your location. It uses them only while sharing is on in a group.</string>
-    <string name="settings_permissions_waits">Sharing starts as soon as both location permissions are on. The others are up to you.</string>
     <string name="settings_permissions_not_now">Not now</string>
     <string name="settings_permissions_on">On</string>
     <string name="settings_permissions_open_settings">Open settings</string>
@@ -104,20 +102,13 @@
         <item quantity="other">%1$d members · not sharing</item>
     </plurals>
     <string name="settings_server_first_launch_hint">You can add more servers later from the menu</string>
-    <string name="settings_server_add_hint">It opens with no groups. Create or join one there.</string>
     <string name="settings_server_remove">Remove from this phone</string>
     <string name="settings_server_connecting">Connecting…</string>
     <string name="settings_server_connect_join">Connect and join</string>
     <string name="settings_server_connect">Connect</string>
-    <string name="settings_server_remove_none">No groups on this phone use it.</string>
-    <string name="settings_server_remove_one">You leave %1$s. The others keep the group.</string>
-    <plurals name="settings_server_remove_many">
-        <item quantity="one">You leave %1$d group. The others keep it.</item>
-        <item quantity="other">You leave %1$d groups. The others keep them.</item>
-    </plurals>
     <string name="settings_server_remove_title">Remove %1$s from this phone?</string>
     <string name="settings_server_remove_dialog_none">You can add it again later.</string>
-    <string name="settings_server_remove_dialog_groups">You leave %1$s. Coming back to a group takes a new invite.</string>
+    <string name="settings_server_remove_dialog_groups">You\'ll leave all its groups.</string>
     <string name="settings_server_error_load">Can\'t load the server</string>
     <string name="settings_server_error_address">Enter the server\'s address</string>
     <string name="settings_server_error_duplicate">Another server has this address</string>

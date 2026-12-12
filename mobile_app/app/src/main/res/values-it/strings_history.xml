@@ -91,4 +91,6 @@
         <item quantity="other">Fino alle %1$s · %2$s</item>
     </plurals>
     <string name="history_stay_range">%1$s – %2$s · %3$s</string>
+    <string name="history_error_reach">Impossibile raggiungere il server</string>
+    <string name="history_retry">Riprova</string>
 </resources>

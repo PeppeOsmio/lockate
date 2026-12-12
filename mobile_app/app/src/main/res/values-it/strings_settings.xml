@@ -51,7 +51,6 @@
     <string name="settings_icon_stays_custom">Resta arancione con un colore personalizzato</string>
     <string name="settings_icon_themed_hint">Per abbinare l\'icona ai colori di sistema, attiva le icone a tema nelle impostazioni della schermata Home.</string>
     <string name="settings_custom_title">Colore personalizzato</string>
-    <string name="settings_custom_explanation">Lockate crea ogni tonalità, chiara e scura, partendo da questo colore.</string>
     <string name="settings_custom_icon_hint">Con un colore personalizzato l\'icona dell\'app resta arancione.</string>
     <string name="settings_custom_hue">Tonalità</string>
     <string name="settings_custom_vividness">Intensità</string>
@@ -60,7 +59,6 @@
     <string name="settings_custom_use">Usa colore</string>
 
     <string name="settings_permissions_intro">Lockate ha bisogno di questi permessi per condividere la tua posizione. Li usa solo mentre la condivisione è attiva in un gruppo.</string>
-    <string name="settings_permissions_waits">La condivisione parte appena entrambi i permessi di posizione sono attivi. Gli altri sono facoltativi.</string>
     <string name="settings_permissions_not_now">Non ora</string>
     <string name="settings_permissions_on">Attivo</string>
     <string name="settings_permissions_open_settings">Apri impostazioni</string>
@@ -102,21 +100,13 @@
         <item quantity="other">%1$d membri · non condivide</item>
     </plurals>
     <string name="settings_server_first_launch_hint">Potrai aggiungere altri server più tardi dal menu</string>
-    <string name="settings_server_add_hint">Si apre senza gruppi. Creane uno o unisciti a uno lì.</string>
     <string name="settings_server_remove">Rimuovi da questo telefono</string>
     <string name="settings_server_connecting">Connessione…</string>
     <string name="settings_server_connect_join">Connetti e unisciti</string>
     <string name="settings_server_connect">Connetti</string>
-    <string name="settings_server_remove_none">Nessun gruppo su questo telefono lo usa.</string>
-    <string name="settings_server_remove_one">Lasci %1$s. Gli altri tengono il gruppo.</string>
-    <plurals name="settings_server_remove_many">
-        <item quantity="one">Lasci %1$d gruppo. Gli altri lo tengono.</item>
-        <item quantity="many">Lasci %1$d gruppi. Gli altri li tengono.</item>
-        <item quantity="other">Lasci %1$d gruppi. Gli altri li tengono.</item>
-    </plurals>
     <string name="settings_server_remove_title">Rimuovere %1$s da questo telefono?</string>
     <string name="settings_server_remove_dialog_none">Potrai aggiungerlo di nuovo più tardi.</string>
-    <string name="settings_server_remove_dialog_groups">Lasci %1$s. Per tornare in un gruppo serve un nuovo invito.</string>
+    <string name="settings_server_remove_dialog_groups">Uscirai da tutti i suoi gruppi.</string>
     <string name="settings_server_error_load">Impossibile caricare il server</string>
     <string name="settings_server_error_address">Inserisci l\'indirizzo del server</string>
     <string name="settings_server_error_duplicate">Un altro server ha questo indirizzo</string>

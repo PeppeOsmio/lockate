@@ -386,14 +386,7 @@ private fun CustomColorDialog(
         title = { Text(stringResource(R.string.settings_custom_title)) },
         text = {
             Column {
-                Text(
-                    stringResource(R.string.settings_custom_explanation),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Row(
-                    modifier = Modifier.padding(top = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(56.dp).background(Color(color.argb), CircleShape))
                     Text(
                         stringResource(R.string.settings_custom_icon_hint),
