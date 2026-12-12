@@ -189,6 +189,7 @@ fun GroupHistoryScreen(
                     onSelectTime = viewModel::selectTime,
                     onTogglePlay = viewModel::togglePlay,
                     onCycleSpeed = viewModel::cycleSpeed,
+                    onRetry = viewModel::retryDay,
                 )
             }
             SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
@@ -274,6 +275,7 @@ private fun GroupTimeSheet(
     onSelectTime: (Instant) -> Unit,
     onTogglePlay: () -> Unit,
     onCycleSpeed: () -> Unit,
+    onRetry: () -> Unit,
 ) {
     Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp)) {
         Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
@@ -289,6 +291,10 @@ private fun GroupTimeSheet(
             Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
+            return@Column
+        }
+        if (state.loadFailed) {
+            LoadFailedRow(onRetry)
             return@Column
         }
         if (state.activeSpan == null) {

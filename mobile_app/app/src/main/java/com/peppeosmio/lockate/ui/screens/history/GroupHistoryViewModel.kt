@@ -55,6 +55,8 @@ data class MemberDay(
 @OptIn(ExperimentalTime::class)
 data class GroupHistoryState(
     val isLoading: Boolean = true,
+    // the day couldn't be loaded: the sheet offers to try again
+    val loadFailed: Boolean = false,
     val groupName: String = "",
     val today: LocalDate? = null,
     val day: LocalDate? = null,
@@ -137,6 +139,10 @@ class GroupHistoryViewModel(
         }
     }
 
+    fun retryDay() {
+        _state.value.day?.let(::selectDay)
+    }
+
     fun selectDay(day: LocalDate) {
         pause()
         val start = day.atStartOfDayIn(timeZone)
@@ -146,6 +152,7 @@ class GroupHistoryViewModel(
             // the previous day's routes would otherwise stay on the map, against the new day's time
             it.copy(
                 isLoading = true,
+                loadFailed = false,
                 day = day,
                 dayStart = start,
                 dayEnd = end,
@@ -192,13 +199,9 @@ class GroupHistoryViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false, members = emptyList()) }
-                _snackbarEvents.send(
-                    SnackbarErrorMessage(
-                        UiText.Res(R.string.history_load_error),
-                        ErrorInfo.fromException(e),
-                    )
-                )
+                _state.update {
+                    it.copy(isLoading = false, loadFailed = true, members = emptyList())
+                }
             }
         }
     }

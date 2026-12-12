@@ -571,9 +571,9 @@ private fun Legend() {
     }
 }
 
-/** The day couldn't be loaded: the whole sheet is this row */
+/** The day couldn't be loaded: the whole time sheet is this row */
 @Composable
-private fun LoadFailedRow(onRetry: () -> Unit) {
+internal fun LoadFailedRow(onRetry: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

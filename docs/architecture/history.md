@@ -88,8 +88,9 @@ stop; back on the history, the new place names the stay.
 From the group's ⋮ menu, or from a member's history, History shows everyone's day at once. The
 app asks for each member's day in parallel, with the same endpoint, so no new request reaches the
 server. A member who left since the phone last heard of them has none (404
-`ag_member_not_found`); any other failure, or the group itself gone, fails the whole day with an
-error, rather than show members who couldn't be asked about as not sharing. Each route is drawn in its
+`ag_member_not_found`); any other failure, or the group itself gone, fails the whole day, with the
+same "Can't reach the server" and Retry as a member's day, rather than show members who couldn't
+be asked about as not sharing. Each route is drawn in its
 member's colour, with each member where they were at the selected time. The pins carry no name:
 with several members the names covered each other and the places' names, and the avatars and
 colours of the time sheet say who is who.
