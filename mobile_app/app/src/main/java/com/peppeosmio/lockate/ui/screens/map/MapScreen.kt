@@ -589,8 +589,8 @@ fun MapScreen(
                     }
 
                     // the button belongs to the map, so it shows only with the sheet down.
-                    // Following
-                    // has nothing under the peek, so the sheet counts as expanded while it is down
+                    // Following has nothing under the peek, so its sheet reads as expanded
+                    // even when it is down
                     if (
                         scaffoldState.bottomSheetState.targetValue != SheetValue.Expanded ||
                             content is SheetContent.Following
