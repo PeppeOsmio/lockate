@@ -82,7 +82,7 @@ The full architecture, with the reasons behind each choice, is in [docs/architec
 
 ## Self-hosting
 
-Run the stack with [`prod-docker-compose.yml`](prod-docker-compose.yml). Set these environment variables, for example in a `.env` file:
+Run the stack with [`prod-docker-compose.yml`](prod-docker-compose.yml). Copy [`.env.example`](.env.example) to `.env` next to it and set:
 
 | Variable | Purpose |
 | --- | --- |
