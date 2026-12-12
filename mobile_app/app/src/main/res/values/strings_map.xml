@@ -16,7 +16,6 @@
     <!-- What a member is doing -->
     <string name="map_activity_unknown">Unknown</string>
     <string name="map_activity_still">Still</string>
-    <string name="map_activity_still_lowercase">still</string>
     <string name="map_activity_on_foot">On foot</string>
     <string name="map_activity_on_bicycle">By bike</string>
     <string name="map_activity_in_vehicle">In a vehicle</string>
@@ -26,7 +25,6 @@
     <string name="map_ago_hours">%1$d h ago</string>
     <string name="map_ago_days">%1$d d ago</string>
     <string name="map_no_location_yet">No location yet</string>
-    <string name="map_at_place">At %1$s</string>
     <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
     <plurals name="map_datetime_today">
         <item quantity="one">Today at %1$s</item>
@@ -71,27 +69,26 @@
     <string name="map_drawer_server">Server</string>
     <string name="map_drawer_add_server">Add server</string>
     <string name="map_drawer_edit_server">Edit %1$s</string>
-    <string name="map_drawer_hint">Each server has its own groups. Switching shows only that server\'s groups.</string>
+    <string name="map_drawer_hint">Each server has its own groups.</string>
     <!-- Dialogs -->
     <string name="map_leave_title">Leave %1$s?</string>
-    <string name="map_leave_text">You stop sharing with %1$s and it disappears from this phone. Coming back takes a new invite.</string>
+    <string name="map_leave_text">You\'ll need a new invite to come back.</string>
     <string name="map_leave_confirm">Leave</string>
     <string name="map_delete_title">Delete %1$s for everyone?</string>
-    <string name="map_delete_text_alone">%1$s, its places and its history are deleted for you. This can\'t be undone.</string>
+    <string name="map_delete_text">Its places and history go too. This can\'t be undone.</string>
     <string name="map_make_admin_title">Make %1$s an admin?</string>
     <string name="map_make_admin_text">They will be able to delete the group and make other members admins. This can\'t be undone from the app.</string>
     <!-- Bottom sheet -->
     <string name="map_alone_title">You\'re the only one here</string>
-    <string name="map_alone_text">Invite someone with a link. Share your location from Settings when you want them to see you.</string>
+    <string name="map_alone_text">Invite someone with a link.</string>
     <string name="map_alone_invite">Invite someone</string>
     <string name="map_nogroups_title">Start a group</string>
-    <string name="map_nogroups_text">Create one and invite the people you want to see, or join with a link someone sends you.</string>
+    <string name="map_nogroups_text">Create one or join with a link.</string>
     <string name="map_nogroups_create">Create a group</string>
     <string name="map_nogroups_join">Join with a link</string>
-    <string name="map_spot_same">At the same spot</string>
     <string name="map_gone_removed_title">You were removed from %1$s</string>
     <string name="map_gone_deleted_title">%1$s was deleted</string>
-    <string name="map_gone_removed_text">An admin removed you. Nobody in %1$s sees you, and you don\'t see them.</string>
+    <string name="map_gone_removed_text">An admin removed you.</string>
     <string name="map_gone_deleted_text">An admin deleted it for everyone. Nobody sees anyone in it anymore.</string>
     <!-- Member sheet -->
     <string name="map_action_follow">Follow</string>
@@ -107,8 +104,7 @@
     <string name="map_member_id">Member ID</string>
     <string name="map_member_copy_id">Copy member ID</string>
     <!-- Map screen -->
-    <string name="map_following">Following %1$s</string>
-    <string name="map_stop_following">Stop following</string>
+    <string name="map_stop_following">Stop following %1$s</string>
     <string name="map_center_on_me">Center on me</string>
     <string name="map_coordinates_copied">Coordinates copied to clipboard</string>
     <string name="map_member_id_copied">Member ID copied to clipboard</string>
@@ -133,10 +129,6 @@
     <plurals name="map_group_label_others">
         <item quantity="one">%1$s and %2$d other</item>
         <item quantity="other">%1$s and %2$d others</item>
-    </plurals>
-    <plurals name="map_delete_text_members">
-        <item quantity="one">%1$s, its places and its history are deleted for the %2$d member. This can\'t be undone.</item>
-        <item quantity="other">%1$s, its places and its history are deleted for all %2$d members. This can\'t be undone.</item>
     </plurals>
     <plurals name="map_here_many">
         <item quantity="one">%1$s, %2$s and %3$d more are here</item>

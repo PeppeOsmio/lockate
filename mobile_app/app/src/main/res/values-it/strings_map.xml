@@ -16,7 +16,6 @@
     <!-- What a member is doing -->
     <string name="map_activity_unknown">Sconosciuto</string>
     <string name="map_activity_still">Fermo</string>
-    <string name="map_activity_still_lowercase">fermo</string>
     <string name="map_activity_on_foot">A piedi</string>
     <string name="map_activity_on_bicycle">In bici</string>
     <string name="map_activity_in_vehicle">In auto</string>
@@ -26,7 +25,6 @@
     <string name="map_ago_hours">%1$d h fa</string>
     <string name="map_ago_days">%1$d g fa</string>
     <string name="map_no_location_yet">Ancora nessuna posizione</string>
-    <string name="map_at_place">A %1$s</string>
     <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
     <plurals name="map_datetime_today">
         <item quantity="one">Oggi all\'%1$s</item>
@@ -74,27 +72,26 @@
     <string name="map_drawer_server">Server</string>
     <string name="map_drawer_add_server">Aggiungi server</string>
     <string name="map_drawer_edit_server">Modifica %1$s</string>
-    <string name="map_drawer_hint">Ogni server ha i suoi gruppi. Cambiando server vedi solo i gruppi di quel server.</string>
+    <string name="map_drawer_hint">Ogni server ha i suoi gruppi.</string>
     <!-- Dialogs -->
     <string name="map_leave_title">Uscire da %1$s?</string>
-    <string name="map_leave_text">Smetti di condividere con %1$s e il gruppo scompare da questo telefono. Per tornare serve un nuovo invito.</string>
+    <string name="map_leave_text">Per tornare ti servirà un nuovo invito.</string>
     <string name="map_leave_confirm">Esci</string>
     <string name="map_delete_title">Eliminare %1$s per tutti?</string>
-    <string name="map_delete_text_alone">%1$s, i suoi luoghi e la sua cronologia vengono eliminati per te. L\'azione non si può annullare.</string>
+    <string name="map_delete_text">Spariscono anche i suoi luoghi e la sua cronologia. Non si può annullare.</string>
     <string name="map_make_admin_title">Rendere %1$s admin?</string>
     <string name="map_make_admin_text">Potrà eliminare il gruppo e rendere admin altri membri. Dall\'app non si può annullare.</string>
     <!-- Bottom sheet -->
     <string name="map_alone_title">Qui ci sei solo tu</string>
-    <string name="map_alone_text">Invita qualcuno con un link. Condividi la tua posizione dalle impostazioni quando vuoi che ti vedano.</string>
+    <string name="map_alone_text">Invita qualcuno con un link.</string>
     <string name="map_alone_invite">Invita qualcuno</string>
     <string name="map_nogroups_title">Inizia con un gruppo</string>
-    <string name="map_nogroups_text">Creane uno e invita le persone che vuoi vedere, oppure unisciti con un link che ti hanno mandato.</string>
+    <string name="map_nogroups_text">Creane uno o unisciti con un link.</string>
     <string name="map_nogroups_create">Crea un gruppo</string>
     <string name="map_nogroups_join">Unisciti con un link</string>
-    <string name="map_spot_same">Nello stesso punto</string>
     <string name="map_gone_removed_title">Non fai più parte di %1$s</string>
     <string name="map_gone_deleted_title">Il gruppo %1$s è stato eliminato</string>
-    <string name="map_gone_removed_text">Un admin ti ha rimosso. Nessuno in %1$s ti vede e tu non vedi nessuno.</string>
+    <string name="map_gone_removed_text">Un admin ti ha rimosso.</string>
     <string name="map_gone_deleted_text">Un admin lo ha eliminato per tutti. Nessuno vede più nessuno al suo interno.</string>
     <!-- Member sheet -->
     <string name="map_action_follow">Segui</string>
@@ -110,8 +107,7 @@
     <string name="map_member_id">ID membro</string>
     <string name="map_member_copy_id">Copia ID membro</string>
     <!-- Map screen -->
-    <string name="map_following">Stai seguendo %1$s</string>
-    <string name="map_stop_following">Smetti di seguire</string>
+    <string name="map_stop_following">Smetti di seguire %1$s</string>
     <string name="map_center_on_me">Centra su di me</string>
     <string name="map_coordinates_copied">Coordinate copiate negli appunti</string>
     <string name="map_member_id_copied">ID membro copiato negli appunti</string>
@@ -137,11 +133,6 @@
         <item quantity="one">%1$s e un\'altra persona</item>
         <item quantity="many">%1$s e altre %2$d persone</item>
         <item quantity="other">%1$s e altre %2$d persone</item>
-    </plurals>
-    <plurals name="map_delete_text_members">
-        <item quantity="one">%1$s, i suoi luoghi e la sua cronologia vengono eliminati per il membro. L\'azione non si può annullare.</item>
-        <item quantity="many">%1$s, i suoi luoghi e la sua cronologia vengono eliminati per tutti i %2$d membri. L\'azione non si può annullare.</item>
-        <item quantity="other">%1$s, i suoi luoghi e la sua cronologia vengono eliminati per tutti i %2$d membri. L\'azione non si può annullare.</item>
     </plurals>
     <plurals name="map_here_many">
         <item quantity="one">%1$s, %2$s e un\'altra persona sono qui</item>

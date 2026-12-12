@@ -55,7 +55,6 @@ import com.peppeosmio.lockate.ui.composables.MemberRow
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.AGDetailsState
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.dotColor
-import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -70,18 +69,50 @@ class MapSheetActions(
     val onBackToGroup: () -> Unit,
     val onCloseSpot: () -> Unit,
     val onFollow: () -> Unit,
+    val onStopFollowing: () -> Unit,
     val onOpenHistory: (memberId: String) -> Unit,
     val onOpenInMaps: (AGMember) -> Unit,
     val onCopyCoordinates: (AGMember) -> Unit,
     val onCopyMemberId: (AGMember) -> Unit,
+    val onOpenMemberSettings: () -> Unit,
+    val onCloseMemberSettings: () -> Unit,
     val onMakeAdmin: (memberId: String) -> Unit,
     val onMuteMember: (memberId: String, muted: Boolean) -> Unit,
 )
 
-// Keeps the last row clear of the gesture bar, where a tap can trigger the system gesture instead
-private val SHEET_BODY_BOTTOM_PADDING = 32.dp
+// Under the last row; the sheet already keeps clear of the gesture bar
+private val SHEET_BODY_BOTTOM_PADDING = 12.dp
 
-/** The top of the sheet: what this screen is about. The group alone has nothing up here. */
+/**
+ * What stays up when the sheet is collapsed: the member's header, which following shows too. The
+ * other contents collapse to the handle.
+ */
+@OptIn(ExperimentalTime::class)
+@Composable
+fun MapSheetPeek(
+    content: SheetContent,
+    details: AGDetailsState,
+    now: Instant,
+    actions: MapSheetActions,
+) {
+    val memberId =
+        when (content) {
+            is SheetContent.Member -> content.memberId
+            is SheetContent.Following -> content.memberId
+            else -> return
+        }
+    val member = details.members!![memberId]!!
+    MemberHeader(
+        member = member,
+        isMe = member.id == details.anonymousGroup!!.memberId,
+        isFollowing = content is SheetContent.Following,
+        status = memberStatus(member, now),
+        freshness = memberFreshness(member, now),
+        actions = actions,
+    )
+}
+
+/** The top of the sheet, under [MapSheetPeek]: what this screen is about */
 @OptIn(ExperimentalTime::class)
 @Composable
 fun MapSheetHeader(
@@ -91,7 +122,6 @@ fun MapSheetHeader(
     now: Instant,
     actions: MapSheetActions,
 ) {
-    val group = details.anonymousGroup
     when (content) {
         SheetContent.Loading ->
             Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
@@ -100,28 +130,20 @@ fun MapSheetHeader(
         SheetContent.NoGroups -> NoGroupsHeader(actions)
         SheetContent.GroupGone -> GroupGoneHeader(selectedGroup!!, actions)
         SheetContent.Alone -> AloneState(actions)
-        SheetContent.Group -> Unit
-        is SheetContent.Member -> {
-            val member = details.members!![content.memberId]!!
-            MemberHeader(
-                member = member,
-                isMe = member.id == group!!.memberId,
-                status = statusOf(member, details, now),
-                freshness = memberFreshness(member, now),
-                actions = actions,
-            )
-        }
         is SheetContent.Spot ->
             SpotHeader(count = content.memberIds.size, onBack = actions.onCloseSpot)
-        is SheetContent.Following -> {
+        is SheetContent.MemberSettings -> {
             val member = details.members!![content.memberId]!!
-            FollowingHeader(
+            MemberSettingsHeader(
                 member = member,
-                status = statusOf(member, details, now),
+                isMe = member.id == details.anonymousGroup!!.memberId,
                 freshness = memberFreshness(member, now),
-                onBack = actions.onBackToGroup,
+                onBack = actions.onCloseMemberSettings,
             )
         }
+        SheetContent.Group,
+        is SheetContent.Member,
+        is SheetContent.Following -> Unit
     }
 }
 
@@ -134,11 +156,12 @@ fun MapSheetBody(
     now: Instant,
     actions: MapSheetActions,
 ) {
-    // only the group, a spot and a member have more than the header; all come with the group loaded
+    // these all come with the group loaded
     if (
         content !is SheetContent.Group &&
             content !is SheetContent.Spot &&
-            content !is SheetContent.Member
+            content !is SheetContent.Member &&
+            content !is SheetContent.MemberSettings
     )
         return
     val group = details.anonymousGroup!!
@@ -159,6 +182,16 @@ fun MapSheetBody(
             MemberBody(
                 modifier = scroll.padding(bottom = SHEET_BODY_BOTTOM_PADDING),
                 member = member,
+                place = memberPlace(member, details.places),
+                now = now,
+                actions = actions,
+            )
+        }
+        is SheetContent.MemberSettings -> {
+            val member = members[content.memberId]!!
+            MemberSettingsBody(
+                modifier = scroll.padding(bottom = SHEET_BODY_BOTTOM_PADDING),
+                member = member,
                 isMe = member.id == group.memberId,
                 isMuted = member.id in details.mutedMemberIds,
                 canMakeAdmin =
@@ -171,18 +204,6 @@ fun MapSheetBody(
         else -> Unit
     }
 }
-
-@OptIn(ExperimentalTime::class)
-private fun statusOf(
-    member: AGMember,
-    details: AGDetailsState,
-    now: Instant,
-): UiText =
-    memberStatus(
-        member = member,
-        places = details.places,
-        now = now,
-    )
 
 /** [count] follows the title in a quieter colour, e.g. "Members · 3" */
 @Composable
@@ -260,8 +281,7 @@ private fun MemberRows(
             name = member.name,
             nameSuffix = if (isMe) stringResource(R.string.map_you) else null,
             memberId = member.id,
-            // the place is at the end of the row, so the status leaves it out
-            supporting = memberStatus(member, emptyList(), now).asString(),
+            supporting = memberStatus(member, now).asString(),
             isMe = isMe,
             activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
             paused = freshness == LastSeenFreshness.Stale,
@@ -308,18 +328,11 @@ private fun SpotHeader(count: Int, onBack: () -> Unit) {
                 contentDescription = stringResource(R.string.map_back_to_group),
             )
         }
-        Spacer(Modifier.size(12.dp))
-        Column {
-            Text(
-                pluralStringResource(R.plurals.map_spot_people, count, count),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Text(
-                stringResource(R.string.map_spot_same),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Spacer(Modifier.size(4.dp))
+        Text(
+            pluralStringResource(R.plurals.map_spot_people, count, count),
+            style = MaterialTheme.typography.titleLarge,
+        )
     }
 }
 
@@ -425,7 +438,7 @@ private fun GroupGoneHeader(group: AnonymousGroup, actions: MapSheetActions) {
             else stringResource(R.string.map_gone_deleted_title, group.name),
         titleStyle = MaterialTheme.typography.titleLarge,
         text =
-            if (group.existsRemote) stringResource(R.string.map_gone_removed_text, group.name)
+            if (group.existsRemote) stringResource(R.string.map_gone_removed_text)
             else stringResource(R.string.map_gone_deleted_text),
         icon = {
             Icon(

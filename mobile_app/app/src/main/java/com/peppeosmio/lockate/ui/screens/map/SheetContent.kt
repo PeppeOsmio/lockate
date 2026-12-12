@@ -33,10 +33,13 @@ sealed interface SheetContent {
 
     data class Member(val memberId: String) : SheetContent
 
+    /** The member's notifications, role and id, a page of the member's sheet */
+    data class MemberSettings(val memberId: String) : SheetContent
+
     /** Who is at the spot of a group balloon tapped on the map */
     data class Spot(val memberIds: List<String>) : SheetContent
 
-    /** The camera follows the member; the sheet stays down, the pill on the map says who */
+    /** The camera follows the member; the sheet goes down to the member's header, Follow on */
     data class Following(val memberId: String) : SheetContent
 }
 
@@ -53,6 +56,8 @@ fun sheetContent(mapState: MapState, details: AGDetailsState): SheetContent {
         groups.isEmpty() -> SheetContent.NoGroups
         !selectedGroup!!.isMember || !selectedGroup.existsRemote -> SheetContent.GroupGone
         members == null || details.anonymousGroup == null -> SheetContent.Loading
+        selectedMemberId != null && details.isMemberSettingsOpen ->
+            SheetContent.MemberSettings(selectedMemberId)
         selectedMemberId != null && details.isFollowingSelectedMember ->
             SheetContent.Following(selectedMemberId)
         selectedMemberId != null -> SheetContent.Member(selectedMemberId)
@@ -63,33 +68,16 @@ fun sheetContent(mapState: MapState, details: AGDetailsState): SheetContent {
 }
 
 /**
- * One line about a member: where (a place), how (moving) and how long ago, e.g. "At Home · still ·
- * just now" or "On foot · 1 min ago". An old position reads the same, with its age: the grey dot
- * and avatar say it is old.
+ * One line about a member: how (moving) and how long ago, e.g. "Still · just now" or "On foot · 1
+ * min ago". The place is shown apart, at the end of the row or in Last location. An old position
+ * reads the same, with its age: the grey dot and avatar say it is old.
  */
 @OptIn(ExperimentalTime::class)
-fun memberStatus(
-    member: AGMember,
-    places: List<Place>,
-    now: Instant,
-): UiText {
+fun memberStatus(member: AGMember, now: Instant): UiText {
     val record = member.lastLocationRecord ?: return UiText.Res(R.string.map_no_location_yet)
     val ago = DateTimeUtils.formatRelative(record.timestamp.toInstant(TimeZone.UTC), now)
-    val place =
-        places.nearestContaining(record.coordinates)?.let {
-            UiText.Res(R.string.map_at_place, it.name)
-        }
-    val activity =
-        when (record.activity) {
-            UserActivity.Unknown -> null
-            UserActivity.Still ->
-                UiText.Res(
-                    if (place != null) R.string.map_activity_still_lowercase
-                    else R.string.map_activity_still
-                )
-            else -> record.activity.label
-        }
-    return listOfNotNull(place, activity, ago).reduce { first, second ->
+    val activity = record.activity.takeIf { it != UserActivity.Unknown }?.label
+    return listOfNotNull(activity, ago).reduce { first, second ->
         UiText.Res(R.string.map_join_dot, first, second)
     }
 }

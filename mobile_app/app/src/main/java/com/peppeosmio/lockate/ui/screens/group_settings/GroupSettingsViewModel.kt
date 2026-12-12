@@ -22,7 +22,6 @@ import kotlinx.coroutines.launch
 
 data class GroupSettingsState(
     val group: AnonymousGroup? = null,
-    val membersCount: Int = 1,
     val canShare: Boolean = true,
     val showLeaveDialog: Boolean = false,
     val showDeleteDialog: Boolean = false,
@@ -52,8 +51,7 @@ class GroupSettingsViewModel(
         viewModelScope.launch {
             try {
                 val group = anonymousGroupService.getAGByInternalId(anonymousGroupInternalId)
-                val members = anonymousGroupService.getLocalAGMembers(group)
-                _state.update { it.copy(group = group, membersCount = members.size) }
+                _state.update { it.copy(group = group) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -134,6 +134,7 @@ class AGDetailsViewModel(
                 selectedPlaceId = null,
                 selectedMemberId = null,
                 isFollowingSelectedMember = false,
+                isMemberSettingsOpen = false,
                 spotMemberIds = null,
                 makeAdminDialogMemberId = null,
                 mutedMemberIds = emptySet(),
@@ -627,12 +628,22 @@ class AGDetailsViewModel(
         val member = state.value.members?.get(agMemberId) ?: return
         if (agMemberId == anonymousGroup.memberId) {
             _state.update {
-                it.copy(selectedMemberId = agMemberId, isFollowingSelectedMember = false)
+                it.copy(
+                    selectedMemberId = agMemberId,
+                    isFollowingSelectedMember = false,
+                    isMemberSettingsOpen = false,
+                )
             }
             moveToMyLocation()
             return
         }
-        _state.update { it.copy(selectedMemberId = agMemberId, isFollowingSelectedMember = false) }
+        _state.update {
+            it.copy(
+                selectedMemberId = agMemberId,
+                isFollowingSelectedMember = false,
+                isMemberSettingsOpen = false,
+            )
+        }
         member.lastLocationRecord?.let {
             _cameraPositionEvents.trySend(CameraTarget(it.coordinates))
         }
@@ -675,7 +686,18 @@ class AGDetailsViewModel(
 
     /** Back from a member: to the spot they were opened from, if any, else to the group */
     fun clearSelectedMember() {
-        _state.update { it.copy(selectedMemberId = null, isFollowingSelectedMember = false) }
+        _state.update {
+            it.copy(
+                selectedMemberId = null,
+                isFollowingSelectedMember = false,
+                isMemberSettingsOpen = false,
+            )
+        }
+    }
+
+    /** The selected member's settings, in the same sheet; following stops, the sheet opens */
+    fun setMemberSettingsOpen(open: Boolean) {
+        _state.update { it.copy(isMemberSettingsOpen = open, isFollowingSelectedMember = false) }
     }
 
     /** Lists the members of a group balloon, at the same spot, in the sheet */
@@ -685,6 +707,7 @@ class AGDetailsViewModel(
                 spotMemberIds = memberIds,
                 selectedMemberId = null,
                 isFollowingSelectedMember = false,
+                isMemberSettingsOpen = false,
             )
         }
     }

@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.ui.screens.map
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,9 +12,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -31,11 +34,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
+import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.ui.composables.CheckSwitch
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
 import com.peppeosmio.lockate.ui.composables.NameLine
@@ -48,14 +59,18 @@ import com.peppeosmio.lockate.utils.friendlyDay
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-/** Avatar, name and status, the row both the member details and Following start with */
+/**
+ * Back, the member's avatar and what is under the name. The avatar starts at 56 dp, in line with
+ * the text of the rows below.
+ */
 @Composable
 private fun MemberTitle(
     member: AGMember,
     isMe: Boolean,
-    status: UiText,
     freshness: LastSeenFreshness,
     onBack: () -> Unit,
+    backDescription: String,
+    text: @Composable () -> Unit,
 ) {
     Row(
         modifier = Modifier.padding(start = 4.dp, end = 16.dp, bottom = 8.dp),
@@ -64,9 +79,10 @@ private fun MemberTitle(
         IconButton(onClick = onBack) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.map_back_to_group),
+                contentDescription = backDescription,
             )
         }
+        Spacer(Modifier.size(4.dp))
         MemberAvatar(
             name = member.name,
             memberId = member.id,
@@ -76,94 +92,195 @@ private fun MemberTitle(
             size = 48.dp,
         )
         Spacer(Modifier.size(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            NameLine(
-                name = member.name,
-                suffix = if (isMe) stringResource(R.string.map_you) else null,
-                style = MaterialTheme.typography.titleLarge,
-            )
-            StatusLine(
-                text = status.asString(),
-                dotColor = freshness.dotColor(),
-                modifier = Modifier.padding(top = 2.dp),
-                maxLines = 2,
-                battery = member.lastLocationRecord?.battery,
-            )
-        }
+        Column(modifier = Modifier.weight(1f)) { text() }
     }
 }
 
-/** Collapsed member details: who, and the actions that need the map (follow, open elsewhere) */
+/**
+ * The top of the member's sheet, which stays up when the sheet is collapsed: who, and the actions
+ * that need the map. Following shows the same, with Follow on.
+ */
 @Composable
 fun MemberHeader(
     member: AGMember,
     isMe: Boolean,
+    isFollowing: Boolean,
     status: UiText,
     freshness: LastSeenFreshness,
     actions: MapSheetActions,
 ) {
-    MemberTitle(member, isMe, status, freshness, onBack = actions.onBackToGroup)
+    MemberTitle(
+        member,
+        isMe,
+        freshness,
+        onBack = actions.onBackToGroup,
+        backDescription = stringResource(R.string.map_back_to_group),
+    ) {
+        NameLine(
+            name = member.name,
+            suffix = if (isMe) stringResource(R.string.map_you) else null,
+            style = MaterialTheme.typography.titleLarge,
+        )
+        StatusLine(
+            text = status.asString(),
+            dotColor = freshness.dotColor(),
+            modifier = Modifier.padding(top = 2.dp),
+            maxLines = 2,
+            battery = member.lastLocationRecord?.battery,
+        )
+    }
     if (member.lastLocationRecord == null) return
     Row(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (!isMe) {
-            SheetAction(
-                R.drawable.outline_navigation_24,
-                stringResource(R.string.map_action_follow),
-                main = true,
-                actions.onFollow,
-            )
+        if (!isMe) FollowButton(member.name, isFollowing, actions)
+        SheetAction(R.drawable.outline_history_24, stringResource(R.string.map_history)) {
+            actions.onOpenHistory(member.id)
         }
         SheetAction(R.drawable.outline_map_24, stringResource(R.string.map_action_maps)) {
             actions.onOpenInMaps(member)
-        }
-        SheetAction(R.drawable.outline_history_24, stringResource(R.string.map_history)) {
-            actions.onOpenHistory(member.id)
         }
     }
 }
 
 /**
- * One of the buttons under the member's name: they share the row's width equally. Only the [main]
- * one, Follow, is tonal, so the accent marks one action and not the whole row
+ * A toggle: tonal when off, filled when on, with the same label and icon, so the row keeps its
+ * shape. A check would read as "done".
  */
 @Composable
-private fun RowScope.SheetAction(
-    icon: Int,
-    label: String,
-    main: Boolean = false,
-    onClick: () -> Unit,
-) {
+private fun RowScope.FollowButton(name: String, isFollowing: Boolean, actions: MapSheetActions) {
+    val stopFollowing = stringResource(R.string.map_stop_following, name)
+    val modifier =
+        Modifier.weight(1f).semantics {
+            selected = isFollowing
+            if (isFollowing) contentDescription = stopFollowing
+        }
     val content: @Composable RowScope.() -> Unit = {
-        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.size(8.dp))
-        Text(label, maxLines = 1)
+        SheetActionContent(
+            R.drawable.outline_navigation_24,
+            stringResource(R.string.map_action_follow),
+        )
     }
-    val modifier = Modifier.weight(1f)
-    val padding = PaddingValues(horizontal = 12.dp)
-    if (main) {
-        FilledTonalButton(onClick, modifier, contentPadding = padding, content = content)
+    if (isFollowing) {
+        Button(
+            onClick = actions.onStopFollowing,
+            modifier = modifier,
+            contentPadding = SHEET_ACTION_PADDING,
+            content = content,
+        )
     } else {
-        OutlinedButton(onClick, modifier, contentPadding = padding, content = content)
+        FilledTonalButton(
+            onClick = actions.onFollow,
+            modifier = modifier,
+            contentPadding = SHEET_ACTION_PADDING,
+            content = content,
+        )
     }
 }
 
-/** While following, the sheet stays collapsed on who is followed */
+private val SHEET_ACTION_PADDING = PaddingValues(horizontal = 12.dp)
+
 @Composable
-fun FollowingHeader(
+private fun RowScope.SheetActionContent(icon: Int, label: String) {
+    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+    Spacer(Modifier.size(8.dp))
+    Text(label, maxLines = 1)
+}
+
+/** One of the buttons under the member's name: they share the row's width equally */
+@Composable
+private fun RowScope.SheetAction(icon: Int, label: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.weight(1f),
+        contentPadding = SHEET_ACTION_PADDING,
+    ) {
+        SheetActionContent(icon, label)
+    }
+}
+
+/** Under [MemberHeader]: where the member was last, and their settings */
+@OptIn(ExperimentalTime::class)
+@Composable
+fun MemberBody(
     member: AGMember,
-    status: UiText,
+    place: Place?,
+    now: Instant,
+    actions: MapSheetActions,
+    modifier: Modifier = Modifier,
+) {
+    val transparent = ListItemDefaults.colors(containerColor = Color.Transparent)
+    Column(modifier = modifier) {
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+        member.lastLocationRecord?.let { record ->
+            val time = friendlyDateTime(record.timestamp, now).asString()
+            ListItem(
+                colors = transparent,
+                leadingContent = { Icon(Icons.Filled.Place, contentDescription = null) },
+                headlineContent = { Text(stringResource(R.string.map_member_last_location)) },
+                supportingContent = {
+                    Text(
+                        text =
+                            buildAnnotatedString {
+                                if (place != null) {
+                                    withStyle(SpanStyle(fontWeight = FontWeight.Medium)) {
+                                        append(place.name)
+                                    }
+                                    append(" · ")
+                                }
+                                append(time)
+                            },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                trailingContent = {
+                    IconButton(onClick = { actions.onCopyCoordinates(member) }) {
+                        Icon(
+                            painterResource(R.drawable.outline_content_copy_24),
+                            contentDescription =
+                                stringResource(R.string.map_member_copy_coordinates),
+                        )
+                    }
+                },
+            )
+        }
+        ListItem(
+            modifier = Modifier.clickable(onClick = actions.onOpenMemberSettings),
+            colors = transparent,
+            leadingContent = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+            headlineContent = { Text(stringResource(R.string.map_settings)) },
+        )
+    }
+}
+
+/** The top of the member's settings, inside the same sheet: "Marco · Settings" */
+@Composable
+fun MemberSettingsHeader(
+    member: AGMember,
+    isMe: Boolean,
     freshness: LastSeenFreshness,
     onBack: () -> Unit,
 ) {
-    MemberTitle(member, isMe = false, status, freshness, onBack = onBack)
+    MemberTitle(
+        member,
+        isMe,
+        freshness,
+        onBack = onBack,
+        backDescription = stringResource(R.string.common_back),
+    ) {
+        NameLine(
+            name = member.name,
+            suffix = stringResource(R.string.map_settings),
+            style = MaterialTheme.typography.titleLarge,
+        )
+    }
 }
 
 @OptIn(ExperimentalTime::class)
 @Composable
-fun MemberBody(
+fun MemberSettingsBody(
     member: AGMember,
     isMe: Boolean,
     isMuted: Boolean,
@@ -193,23 +310,6 @@ fun MemberBody(
                     Text(stringResource(R.string.map_member_notifications_hint))
                 },
                 trailingContent = { CheckSwitch(checked = !isMuted, onCheckedChange = null) },
-            )
-        }
-        member.lastLocationRecord?.let { record ->
-            ListItem(
-                colors = transparent,
-                leadingContent = { Icon(Icons.Outlined.Place, contentDescription = null) },
-                headlineContent = { Text(stringResource(R.string.map_member_last_location)) },
-                supportingContent = { Text(friendlyDateTime(record.timestamp, now).asString()) },
-                trailingContent = {
-                    IconButton(onClick = { actions.onCopyCoordinates(member) }) {
-                        Icon(
-                            painterResource(R.drawable.outline_content_copy_24),
-                            contentDescription =
-                                stringResource(R.string.map_member_copy_coordinates),
-                        )
-                    }
-                },
             )
         }
         ListItem(

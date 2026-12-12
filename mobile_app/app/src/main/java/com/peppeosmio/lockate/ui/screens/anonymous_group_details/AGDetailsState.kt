@@ -33,6 +33,8 @@ data class AGDetailsState(
     val myDeviceOrientation: Float? = null,
     val selectedMemberId: String? = null,
     val isFollowingSelectedMember: Boolean = false,
+    // the selected member's settings, a page of the same sheet
+    val isMemberSettingsOpen: Boolean = false,
     // the members of a balloon tapped on the map, at the same spot: the sheet lists them
     val spotMemberIds: List<String>? = null,
     val makeAdminDialogMemberId: String? = null,

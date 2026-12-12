@@ -95,7 +95,6 @@ fun GroupSettingsScreen(
     if (group != null && state.showDeleteDialog) {
         DeleteGroupDialog(
             groupName = group.name,
-            membersCount = state.membersCount,
             onConfirm = viewModel::delete,
             onDismiss = { viewModel.showDeleteDialog(false) },
         )

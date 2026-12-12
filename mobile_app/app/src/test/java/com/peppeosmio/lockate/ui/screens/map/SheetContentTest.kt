@@ -56,6 +56,7 @@ class SheetContentTest {
         members: Map<String, AGMember>? = twoMembers,
         following: Boolean = false,
         spotMemberIds: List<String>? = null,
+        settingsOpen: Boolean = false,
     ) =
         AGDetailsState(
             anonymousGroup = group(),
@@ -63,6 +64,7 @@ class SheetContentTest {
             selectedMemberId = selectedMemberId,
             isFollowingSelectedMember = following,
             spotMemberIds = spotMemberIds,
+            isMemberSettingsOpen = settingsOpen,
         )
 
     @Test
@@ -166,6 +168,17 @@ class SheetContentTest {
             sheetContent(
                 mapState(listOf(group())),
                 details(selectedMemberId = "marco", following = true),
+            ),
+        )
+    }
+
+    @Test
+    fun `member settings when opened from a selected member`() {
+        assertEquals(
+            SheetContent.MemberSettings("marco"),
+            sheetContent(
+                mapState(listOf(group())),
+                details(selectedMemberId = "marco", settingsOpen = true),
             ),
         )
     }
