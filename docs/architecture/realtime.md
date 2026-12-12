@@ -53,8 +53,25 @@ without a push relay therefore sends no notifications at all.
 
 ## Across backend instances
 
-State changes and place events are published on the Redis channel `ag-{groupId}-events` (after
-the transaction commits), positions on `ag-{groupId}-locations`. Every SSE stream subscribes to
-both, so any instance can serve any member. Each instance delivers in order: one listener thread,
-and a `Stream` per SSE stream that holds back what arrives while its snapshot is built. Nothing is
-decrypted on the way.
+State changes and place events are published on the channel `ag-{groupId}-events` (after the
+transaction commits), positions on `ag-{groupId}-locations`. Every SSE stream subscribes to both,
+so any instance can serve any member. Nothing is decrypted on the way.
+
+The channels travel through PostgreSQL's `NOTIFY`, all on the one PostgreSQL channel
+`lockate_pubsub`: a notification carries the group channel, a newline and the frame (`PubSub`).
+Every instance keeps one connection of its own, outside the pool, in `LISTEN` (`PgListener`), and
+hands each notification to the streams it has on that group channel. A publish uses a pooled
+connection with auto-commit (`PgNotifier`), never the caller's transaction.
+
+- **Order**: PostgreSQL delivers the notifications in the order they were committed, and one thread
+  per instance hands them on, so each stream gets them in order. A `Stream` holds back what arrives
+  while its snapshot is built.
+- **Size**: PostgreSQL refuses a notification of 8000 bytes or more. Frames are a few hundred bytes
+  (every encrypted field has a fixed size; the snapshot is never published), and a larger one is
+  refused before it is sent.
+- **A dropped connection**: the listener checks its connection every 10 seconds and opens a new one
+  when it is gone, waiting from 1 to 30 seconds between tries. What is published in between doesn't
+  reach that instance's streams; the app has it with the next snapshot, when it opens the group or
+  its stream reconnects.
+- **Behind a pooler** (Supabase's), the listening connection needs the session mode: in transaction
+  mode a `LISTEN` doesn't outlive its statement.

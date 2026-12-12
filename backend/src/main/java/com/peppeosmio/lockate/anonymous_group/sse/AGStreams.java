@@ -3,7 +3,7 @@ package com.peppeosmio.lockate.anonymous_group.sse;
 import com.peppeosmio.lockate.anonymous_group.dto.AGFrameDto;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGNotFoundException;
 import com.peppeosmio.lockate.anonymous_group.service.AnonymousGroupService;
-import com.peppeosmio.lockate.redis.RedisService;
+import com.peppeosmio.lockate.pubsub.PubSub;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -14,8 +14,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import tools.jackson.core.JacksonException;
@@ -35,17 +35,15 @@ public class AGStreams {
 
   private final ObjectMapper objectMapper;
   private final AnonymousGroupService anonymousGroupService;
-  private final RedisService redisService;
+  private final PubSub pubSub;
   private final Set<Stream> streams = ConcurrentHashMap.newKeySet();
   private final ScheduledExecutorService heartbeats = Executors.newSingleThreadScheduledExecutor();
 
   public AGStreams(
-      ObjectMapper objectMapper,
-      AnonymousGroupService anonymousGroupService,
-      RedisService redisService) {
+      ObjectMapper objectMapper, AnonymousGroupService anonymousGroupService, PubSub pubSub) {
     this.objectMapper = objectMapper;
     this.anonymousGroupService = anonymousGroupService;
-    this.redisService = redisService;
+    this.pubSub = pubSub;
     heartbeats.scheduleAtFixedRate(
         this::sendHeartbeats, HEARTBEAT_SECONDS, HEARTBEAT_SECONDS, TimeUnit.SECONDS);
   }
@@ -63,14 +61,14 @@ public class AGStreams {
     boolean snapshotSent = false;
     boolean endAfterSnapshot = false;
     boolean closed = false;
-    MessageListener locationsListener;
-    MessageListener eventsListener;
+    Consumer<String> locationsListener;
+    Consumer<String> eventsListener;
 
     Stream(SseEmitter emitter, UUID anonymousGroupId, UUID ownMemberId) {
       this.emitter = emitter;
       this.ownMemberId = ownMemberId;
-      this.locationsChannel = AnonymousGroupService.getRedisAGLocationsChannel(anonymousGroupId);
-      this.eventsChannel = AnonymousGroupService.getRedisAGEventsChannel(anonymousGroupId);
+      this.locationsChannel = AnonymousGroupService.getAGLocationsChannel(anonymousGroupId);
+      this.eventsChannel = AnonymousGroupService.getAGEventsChannel(anonymousGroupId);
     }
 
     synchronized void onLocation(String message) {
@@ -135,10 +133,10 @@ public class AGStreams {
       closed = true;
       streams.remove(this);
       if (locationsListener != null) {
-        redisService.unsubscribe(locationsChannel, locationsListener);
+        pubSub.unsubscribe(locationsChannel, locationsListener);
       }
       if (eventsListener != null) {
-        redisService.unsubscribe(eventsChannel, eventsListener);
+        pubSub.unsubscribe(eventsChannel, eventsListener);
       }
     }
   }
@@ -150,8 +148,8 @@ public class AGStreams {
     emitter.onTimeout(stream::close);
     emitter.onError(e -> stream.close());
     streams.add(stream);
-    stream.locationsListener = redisService.subscribe(stream.locationsChannel, stream::onLocation);
-    stream.eventsListener = redisService.subscribe(stream.eventsChannel, stream::onEvent);
+    stream.locationsListener = pubSub.subscribe(stream.locationsChannel, stream::onLocation);
+    stream.eventsListener = pubSub.subscribe(stream.eventsChannel, stream::onEvent);
     try {
       var snapshot = anonymousGroupService.getSnapshot(anonymousGroupId);
       stream.onSnapshot(objectMapper.writeValueAsString(snapshot));

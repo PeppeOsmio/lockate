@@ -15,7 +15,7 @@ import com.peppeosmio.lockate.anonymous_group.dto.AGFrameDto;
 import com.peppeosmio.lockate.anonymous_group.live.MemberLiveRepository;
 import com.peppeosmio.lockate.anonymous_group.live.MemberLiveRepository.WentOffline;
 import com.peppeosmio.lockate.anonymous_group.push.AGPushService;
-import com.peppeosmio.lockate.redis.RedisService;
+import com.peppeosmio.lockate.pubsub.PubSub;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -29,14 +29,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.redis.RedisConnectionFailureException;
+import org.springframework.dao.DataAccessResourceFailureException;
 import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
 class AGPresenceServiceTest {
 
   @Mock private MemberLiveRepository memberLiveRepository;
-  @Mock private RedisService redisService;
+  @Mock private PubSub pubSub;
   @Mock private AGPushService pushService;
 
   private final ObjectMapper objectMapper = new ObjectMapper();
@@ -47,7 +47,7 @@ class AGPresenceServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new AGPresenceService(memberLiveRepository, redisService, objectMapper, pushService);
+    service = new AGPresenceService(memberLiveRepository, pubSub, objectMapper, pushService);
   }
 
   @Test
@@ -57,7 +57,7 @@ class AGPresenceServiceTest {
 
   private AGFrameDto published() {
     var captor = ArgumentCaptor.forClass(String.class);
-    verify(redisService).publish(eq(events), captor.capture());
+    verify(pubSub).publish(eq(events), captor.capture());
     return objectMapper.readValue(captor.getValue(), AGFrameDto.class);
   }
 
@@ -91,7 +91,7 @@ class AGPresenceServiceTest {
 
     service.onLocation(groupId, memberId);
 
-    verify(redisService, never()).publish(anyString(), anyString());
+    verify(pubSub, never()).publish(anyString(), anyString());
     verifyNoInteractions(pushService);
   }
 
@@ -114,7 +114,7 @@ class AGPresenceServiceTest {
 
     service.pause(groupId, memberId);
 
-    verify(redisService, never()).publish(anyString(), anyString());
+    verify(pubSub, never()).publish(anyString(), anyString());
     verifyNoInteractions(pushService);
   }
 
@@ -143,9 +143,9 @@ class AGPresenceServiceTest {
     assertThat(frame.online()).isFalse();
     assertThat(frame.lastSeen()).isEqualTo(lastSeen);
     verify(pushService).notifyGroup(groupId, memberId, frame);
-    verify(redisService).publish(eq("ag-" + otherGroup + "-events"), anyString());
+    verify(pubSub).publish(eq("ag-" + otherGroup + "-events"), anyString());
     verify(pushService).notifyGroup(eq(otherGroup), eq(other), any());
-    verify(redisService, times(2)).publish(anyString(), anyString());
+    verify(pubSub, times(2)).publish(anyString(), anyString());
   }
 
   @Test
@@ -157,9 +157,9 @@ class AGPresenceServiceTest {
             List.of(
                 new WentOffline(groupId, memberId, lastSeen),
                 new WentOffline(groupId, other, lastSeen)));
-    org.mockito.Mockito.doThrow(new RedisConnectionFailureException("down"))
+    org.mockito.Mockito.doThrow(new DataAccessResourceFailureException("down"))
         .doNothing()
-        .when(redisService)
+        .when(pubSub)
         .publish(eq(events), anyString());
 
     assertThat(service.markOfflineWhoStopped()).isEqualTo(2);
@@ -173,7 +173,7 @@ class AGPresenceServiceTest {
 
     assertThat(service.markOfflineWhoStopped()).isZero();
 
-    verifyNoInteractions(redisService, pushService);
+    verifyNoInteractions(pubSub, pushService);
   }
 
   @Test

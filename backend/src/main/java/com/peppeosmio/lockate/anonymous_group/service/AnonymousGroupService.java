@@ -20,7 +20,7 @@ import com.peppeosmio.lockate.common.exceptions.InvalidEncryptedDataException;
 import com.peppeosmio.lockate.common.exceptions.UnauthorizedException;
 import com.peppeosmio.lockate.invite.InviteService;
 import com.peppeosmio.lockate.invite.exceptions.InvalidJoinTokenException;
-import com.peppeosmio.lockate.redis.RedisService;
+import com.peppeosmio.lockate.pubsub.PubSub;
 import jakarta.transaction.Transactional;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -39,7 +39,7 @@ public class AnonymousGroupService {
   private final AGMemberRepository agMemberRepository;
   private final AGLastLocationService lastLocationService;
   private final AGPlaceRepository agPlaceRepository;
-  private final RedisService redisService;
+  private final PubSub pubSub;
   private final InviteService inviteService;
   private final ObjectMapper objectMapper;
   private final AnonymousGroupMapper anonymousGroupMapper;
@@ -52,7 +52,7 @@ public class AnonymousGroupService {
       AGMemberRepository agMemberRepository,
       AGLastLocationService lastLocationService,
       AGPlaceRepository agPlaceRepository,
-      RedisService redisService,
+      PubSub pubSub,
       InviteService inviteService,
       ObjectMapper objectMapper,
       AnonymousGroupMapper anonymousGroupMapper,
@@ -63,7 +63,7 @@ public class AnonymousGroupService {
     this.anonymousGroupRepository = anonymousGroupRepository;
     this.lastLocationService = lastLocationService;
     this.agPlaceRepository = agPlaceRepository;
-    this.redisService = redisService;
+    this.pubSub = pubSub;
     this.inviteService = inviteService;
     this.objectMapper = objectMapper;
     this.anonymousGroupMapper = anonymousGroupMapper;
@@ -84,16 +84,16 @@ public class AnonymousGroupService {
   public static final int NAME_CIPHER_BYTES = 144;
   public static final int PLACE_EVENT_CIPHER_BYTES = 33;
 
-  public static String getRedisAGEventsChannel(UUID anonymousGroupId) {
+  public static String getAGEventsChannel(UUID anonymousGroupId) {
     return "ag-" + anonymousGroupId + "-events";
   }
 
-  public static String getRedisAGLocationsChannel(UUID anonymousGroupId) {
+  public static String getAGLocationsChannel(UUID anonymousGroupId) {
     return "ag-" + anonymousGroupId + "-locations";
   }
 
   private void publishFrame(UUID anonymousGroupId, AGFrameDto frame) {
-    publish(getRedisAGEventsChannel(anonymousGroupId), frame);
+    publish(getAGEventsChannel(anonymousGroupId), frame);
   }
 
   /**
@@ -106,11 +106,11 @@ public class AnonymousGroupService {
           new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-              redisService.publish(channel, json);
+              pubSub.publish(channel, json);
             }
           });
     } else {
-      redisService.publish(channel, json);
+      pubSub.publish(channel, json);
     }
   }
 
@@ -375,7 +375,7 @@ public class AnonymousGroupService {
             dto.encryptedBattery(),
             LocalDateTime.now(ZoneOffset.UTC));
     publish(
-        getRedisAGLocationsChannel(anonymousGroupId),
+        getAGLocationsChannel(anonymousGroupId),
         new MemberLocationDto(authentication.getId(), record));
     lastLocationService.put(anonymousGroupId, authentication.getId(), record);
   }

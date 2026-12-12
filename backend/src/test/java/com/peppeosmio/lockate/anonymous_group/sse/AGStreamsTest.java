@@ -15,7 +15,7 @@ import com.peppeosmio.lockate.anonymous_group.dto.PlaceEventDto;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGNotFoundException;
 import com.peppeosmio.lockate.anonymous_group.service.AnonymousGroupService;
 import com.peppeosmio.lockate.common.dto.EncryptedDataDto;
-import com.peppeosmio.lockate.redis.RedisService;
+import com.peppeosmio.lockate.pubsub.PubSub;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -31,7 +31,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import tools.jackson.databind.ObjectMapper;
 
@@ -39,9 +38,9 @@ import tools.jackson.databind.ObjectMapper;
 class AGStreamsTest {
 
   @Mock private AnonymousGroupService anonymousGroupService;
-  @Mock private RedisService redisService;
-  @Mock private MessageListener locationsListener;
-  @Mock private MessageListener eventsListener;
+  @Mock private PubSub pubSub;
+  @Mock private Consumer<String> locationsListener;
+  @Mock private Consumer<String> eventsListener;
 
   private final ObjectMapper objectMapper = new ObjectMapper();
   private AGStreams streams;
@@ -80,7 +79,7 @@ class AGStreamsTest {
 
   @BeforeEach
   void setUp() {
-    streams = new AGStreams(objectMapper, anonymousGroupService, redisService);
+    streams = new AGStreams(objectMapper, anonymousGroupService, pubSub);
   }
 
   @AfterEach
@@ -104,9 +103,9 @@ class AGStreamsTest {
   }
 
   private RecordingEmitter open(AGFrameDto snapshot) throws Exception {
-    when(redisService.subscribe(eq("ag-" + groupId + "-locations"), locations.capture()))
+    when(pubSub.subscribe(eq("ag-" + groupId + "-locations"), locations.capture()))
         .thenReturn(locationsListener);
-    when(redisService.subscribe(eq("ag-" + groupId + "-events"), events.capture()))
+    when(pubSub.subscribe(eq("ag-" + groupId + "-events"), events.capture()))
         .thenReturn(eventsListener);
     when(anonymousGroupService.getSnapshot(groupId)).thenReturn(snapshot);
     var emitter = new RecordingEmitter();
@@ -140,9 +139,9 @@ class AGStreamsTest {
   @Test
   void open_locationsArrivingDuringTheSnapshotAreSentAfterIt() throws Exception {
     var early = json(location(UUID.randomUUID()));
-    when(redisService.subscribe(eq("ag-" + groupId + "-locations"), locations.capture()))
+    when(pubSub.subscribe(eq("ag-" + groupId + "-locations"), locations.capture()))
         .thenReturn(locationsListener);
-    when(redisService.subscribe(eq("ag-" + groupId + "-events"), events.capture()))
+    when(pubSub.subscribe(eq("ag-" + groupId + "-events"), events.capture()))
         .thenReturn(eventsListener);
     when(anonymousGroupService.getSnapshot(groupId))
         .thenAnswer(
@@ -173,9 +172,9 @@ class AGStreamsTest {
   void open_eventsArrivingDuringTheSnapshotAreSentAfterItInOrder() throws Exception {
     var early = json(location(UUID.randomUUID()));
     var place = json(AGFrameDto.placeDeleted(UUID.randomUUID()));
-    when(redisService.subscribe(eq("ag-" + groupId + "-locations"), locations.capture()))
+    when(pubSub.subscribe(eq("ag-" + groupId + "-locations"), locations.capture()))
         .thenReturn(locationsListener);
-    when(redisService.subscribe(eq("ag-" + groupId + "-events"), events.capture()))
+    when(pubSub.subscribe(eq("ag-" + groupId + "-events"), events.capture()))
         .thenReturn(eventsListener);
     when(anonymousGroupService.getSnapshot(groupId))
         .thenAnswer(
@@ -269,15 +268,14 @@ class AGStreamsTest {
 
   @Test
   void open_missingGroup_unsubscribesAndThrows() throws Exception {
-    when(redisService.subscribe(eq("ag-" + groupId + "-locations"), any()))
-        .thenReturn(locationsListener);
-    when(redisService.subscribe(eq("ag-" + groupId + "-events"), any())).thenReturn(eventsListener);
+    when(pubSub.subscribe(eq("ag-" + groupId + "-locations"), any())).thenReturn(locationsListener);
+    when(pubSub.subscribe(eq("ag-" + groupId + "-events"), any())).thenReturn(eventsListener);
     when(anonymousGroupService.getSnapshot(groupId)).thenThrow(new AGNotFoundException(groupId));
 
     assertThatThrownBy(() -> streams.open(groupId, memberId, new RecordingEmitter()))
         .isInstanceOf(AGNotFoundException.class);
-    verify(redisService).unsubscribe("ag-" + groupId + "-locations", locationsListener);
-    verify(redisService).unsubscribe("ag-" + groupId + "-events", eventsListener);
+    verify(pubSub).unsubscribe("ag-" + groupId + "-locations", locationsListener);
+    verify(pubSub).unsubscribe("ag-" + groupId + "-events", eventsListener);
   }
 
   @Test
@@ -286,8 +284,8 @@ class AGStreamsTest {
 
     streams.closeAll();
 
-    verify(redisService).unsubscribe("ag-" + groupId + "-locations", locationsListener);
-    verify(redisService).unsubscribe("ag-" + groupId + "-events", eventsListener);
+    verify(pubSub).unsubscribe("ag-" + groupId + "-locations", locationsListener);
+    verify(pubSub).unsubscribe("ag-" + groupId + "-events", eventsListener);
   }
 
   @Test

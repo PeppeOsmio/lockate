@@ -124,7 +124,7 @@ sequenceDiagram
 | [History](architecture/history.md) | A member's day from the saved positions: stays, moves, the map and the list; the group's day played back |
 | [Sending positions](architecture/sending.md) | Moving and still modes, the REST endpoint, Doze, rate limits, keeping the places current |
 | [Sharing](architecture/sharing.md) | Who is sharing, the presence job, map colours |
-| [Real-time](architecture/realtime.md) | The SSE stream of the group on screen, why there is no socket, Redis pub/sub across instances |
+| [Real-time](architecture/realtime.md) | The SSE stream of the group on screen, why there is no socket, PostgreSQL NOTIFY across instances |
 | [Push notifications](architecture/push.md) | Registration, sealed payloads, what the app does with a push |
 | [Push relay](architecture/push-relay.md) | Why it exists, what it sees, how it runs and is deployed |
 | [Jobs](architecture/jobs.md) | The retention run by an external scheduler over HTTP, the jobs token |
