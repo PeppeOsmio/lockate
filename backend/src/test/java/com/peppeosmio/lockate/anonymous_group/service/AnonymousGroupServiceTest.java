@@ -40,7 +40,7 @@ import com.peppeosmio.lockate.common.exceptions.InvalidEncryptedDataException;
 import com.peppeosmio.lockate.common.exceptions.UnauthorizedException;
 import com.peppeosmio.lockate.invite.InviteService;
 import com.peppeosmio.lockate.invite.exceptions.InvalidJoinTokenException;
-import com.peppeosmio.lockate.redis.RedisService;
+import com.peppeosmio.lockate.pubsub.PubSub;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Base64;
@@ -64,7 +64,7 @@ class AnonymousGroupServiceTest {
   @Mock private AGMemberRepository agMemberRepository;
   @Mock private AGLastLocationService lastLocationService;
   @Mock private AGPlaceRepository agPlaceRepository;
-  @Mock private RedisService redisService;
+  @Mock private PubSub pubSub;
   @Mock private InviteService inviteService;
   @Mock private ObjectMapper objectMapper;
   @Mock private AnonymousGroupMapper anonymousGroupMapper;
@@ -85,7 +85,7 @@ class AnonymousGroupServiceTest {
             agMemberRepository,
             lastLocationService,
             agPlaceRepository,
-            redisService,
+            pubSub,
             inviteService,
             objectMapper,
             anonymousGroupMapper,
@@ -498,8 +498,8 @@ class AnonymousGroupServiceTest {
     assertThat(published.record().encryptedActivity()).isEqualTo(dto.encryptedActivity());
     assertThat(published.record().encryptedBattery()).isEqualTo(dto.encryptedBattery());
     assertThat(published.record().timestamp()).isNotNull();
-    verify(redisService).publish(eq("ag-" + groupId + "-locations"), eq("{}"));
-    verify(redisService, never()).publish(eq("ag-" + groupId + "-events"), any());
+    verify(pubSub).publish(eq("ag-" + groupId + "-locations"), eq("{}"));
+    verify(pubSub, never()).publish(eq("ag-" + groupId + "-events"), any());
     verify(lastLocationService).put(groupId, memberId, published.record());
   }
 
@@ -521,7 +521,7 @@ class AnonymousGroupServiceTest {
 
     assertThatThrownBy(() -> service.publishLocation(groupId, authentication, dto))
         .isInstanceOf(InvalidEncryptedDataException.class);
-    verify(redisService, never()).publish(any(), any());
+    verify(pubSub, never()).publish(any(), any());
     verifyNoInteractions(lastLocationService);
   }
 
@@ -597,7 +597,7 @@ class AnonymousGroupServiceTest {
     assertThatThrownBy(() -> service.upsertPlace(groupId, UUID.randomUUID(), req))
         .isInstanceOf(InvalidEncryptedDataException.class);
     verify(agPlaceRepository, never()).save(any());
-    verify(redisService, never()).publish(any(), any());
+    verify(pubSub, never()).publish(any(), any());
   }
 
   @Test
@@ -647,7 +647,7 @@ class AnonymousGroupServiceTest {
   private AGFrameDto publishedFrame() {
     var captor = ArgumentCaptor.forClass(AGFrameDto.class);
     verify(objectMapper).writeValueAsString(captor.capture());
-    verify(redisService).publish(eq("ag-" + groupId + "-events"), any());
+    verify(pubSub).publish(eq("ag-" + groupId + "-events"), any());
     return captor.getValue();
   }
 
@@ -702,7 +702,7 @@ class AnonymousGroupServiceTest {
     assertThatThrownBy(() -> service.upsertPlace(groupId, placeId, placeReq()))
         .isInstanceOf(AGPlaceConflictException.class)
         .hasMessage("place_id_taken");
-    verify(redisService, never()).publish(any(), any());
+    verify(pubSub, never()).publish(any(), any());
   }
 
   @Test
@@ -751,7 +751,7 @@ class AnonymousGroupServiceTest {
 
     assertThatThrownBy(() -> service.deletePlace(groupId, placeId))
         .isInstanceOf(AGPlaceNotFoundException.class);
-    verify(redisService, never()).publish(any(), any());
+    verify(pubSub, never()).publish(any(), any());
   }
 
   private LocationRecordDto locationRecord() {
@@ -827,7 +827,7 @@ class AnonymousGroupServiceTest {
     assertThat(frame.memberId()).isEqualTo(memberId);
     assertThat(frame.placeEvent().encryptedEvent()).isEqualTo(event);
     assertThat(frame.placeEvent().timestamp()).isNotNull();
-    verify(redisService).publish(eq("ag-" + groupId + "-events"), eq("{}"));
+    verify(pubSub).publish(eq("ag-" + groupId + "-events"), eq("{}"));
     verify(pushService).notifyGroup(groupId, memberId, frame);
   }
 
@@ -841,7 +841,7 @@ class AnonymousGroupServiceTest {
                 service.publishPlaceEvent(
                     groupId, new AGMemberAuthentication(UUID.randomUUID()), dto))
         .isInstanceOf(InvalidEncryptedDataException.class);
-    verify(redisService, never()).publish(any(), any());
+    verify(pubSub, never()).publish(any(), any());
   }
 
   @Test
@@ -853,7 +853,7 @@ class AnonymousGroupServiceTest {
                     new AGMemberAuthentication(UUID.randomUUID()),
                     new AGPlaceEventReqDto(null)))
         .isInstanceOf(InvalidEncryptedDataException.class);
-    verify(redisService, never()).publish(any(), any());
+    verify(pubSub, never()).publish(any(), any());
   }
 
   @Test

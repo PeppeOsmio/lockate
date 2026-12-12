@@ -5,7 +5,7 @@ import com.peppeosmio.lockate.anonymous_group.dto.AGFrameDto;
 import com.peppeosmio.lockate.anonymous_group.live.MemberLiveRepository;
 import com.peppeosmio.lockate.anonymous_group.push.AGPushService;
 import com.peppeosmio.lockate.anonymous_group.service.AnonymousGroupService;
-import com.peppeosmio.lockate.redis.RedisService;
+import com.peppeosmio.lockate.pubsub.PubSub;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -30,17 +30,17 @@ public class AGPresenceService {
   static final Duration TIMEOUT = Duration.ofMinutes(30);
 
   private final MemberLiveRepository memberLiveRepository;
-  private final RedisService redisService;
+  private final PubSub pubSub;
   private final ObjectMapper objectMapper;
   private final AGPushService pushService;
 
   public AGPresenceService(
       MemberLiveRepository memberLiveRepository,
-      RedisService redisService,
+      PubSub pubSub,
       ObjectMapper objectMapper,
       AGPushService pushService) {
     this.memberLiveRepository = memberLiveRepository;
-    this.redisService = redisService;
+    this.pubSub = pubSub;
     this.objectMapper = objectMapper;
     this.pushService = pushService;
   }
@@ -92,8 +92,8 @@ public class AGPresenceService {
   }
 
   private void announce(UUID anonymousGroupId, UUID memberId, AGFrameDto frame) {
-    redisService.publish(
-        AnonymousGroupService.getRedisAGEventsChannel(anonymousGroupId),
+    pubSub.publish(
+        AnonymousGroupService.getAGEventsChannel(anonymousGroupId),
         objectMapper.writeValueAsString(frame));
     pushService.notifyGroup(anonymousGroupId, memberId, frame);
   }
