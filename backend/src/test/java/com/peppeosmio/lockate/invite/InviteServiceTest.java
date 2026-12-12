@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
 
 import com.peppeosmio.lockate.anonymous_group.exceptions.Base64Exception;
 import com.peppeosmio.lockate.anonymous_group.security.AGMemberAuthentication;
@@ -16,95 +16,117 @@ import com.peppeosmio.lockate.invite.exceptions.InvalidJoinTokenException;
 import com.peppeosmio.lockate.invite.exceptions.InviteConflictException;
 import com.peppeosmio.lockate.invite.exceptions.InviteNotFoundException;
 import com.peppeosmio.lockate.invite.exceptions.TooManyRequestsException;
-import com.peppeosmio.lockate.redis.RedisService;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Base64;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import tools.jackson.databind.json.JsonMapper;
 
 @ExtendWith(MockitoExtension.class)
 class InviteServiceTest {
 
-  @Mock private RedisService redisService;
+  @Mock private InviteRepository inviteRepository;
 
-  private final Map<String, String> store = new HashMap<>();
-  private final Map<String, Set<String>> sets = new HashMap<>();
-  private final Map<String, Duration> ttls = new HashMap<>();
-  private final Map<String, Long> counters = new HashMap<>();
+  /** The link_invite table, by lookup id */
+  private final Map<String, InviteRecord> table = new LinkedHashMap<>();
+
   private final UUID groupId = UUID.randomUUID();
   private final AGMemberAuthentication member = new AGMemberAuthentication(UUID.randomUUID());
 
   private InviteService service;
 
-  /** RedisService backed by maps, so tests check behaviour instead of individual calls */
+  /** InviteRepository backed by a map, so tests check behaviour instead of individual calls */
   @BeforeEach
   void setUp() {
     lenient()
-        .doAnswer(
-            inv -> {
-              store.put(inv.getArgument(0), inv.getArgument(1));
-              ttls.put(inv.getArgument(0), inv.getArgument(2));
-              return null;
-            })
-        .when(redisService)
-        .saveValue(anyString(), anyString(), any());
-    lenient()
-        .when(redisService.getValue(anyString()))
-        .thenAnswer(inv -> Optional.ofNullable(store.get((String) inv.getArgument(0))));
-    lenient()
-        .doAnswer(inv -> store.remove((String) inv.getArgument(0)))
-        .when(redisService)
-        .deleteValue(anyString());
-    lenient()
-        .when(redisService.setIfAbsent(anyString(), anyString(), any()))
+        .when(inviteRepository.insert(any()))
         .thenAnswer(
             inv -> {
-              if (store.putIfAbsent(inv.getArgument(0), inv.getArgument(1)) != null) {
+              InviteRecord invite = inv.getArgument(0);
+              var tokenTaken =
+                  table.values().stream()
+                      .anyMatch(other -> other.joinTokenHash().equals(invite.joinTokenHash()));
+              if (tokenTaken || table.containsKey(invite.lookupId())) {
                 return false;
               }
-              ttls.put(inv.getArgument(0), inv.getArgument(2));
+              table.put(invite.lookupId(), invite);
               return true;
             });
     lenient()
-        .when(redisService.getAndDelete(anyString()))
-        .thenAnswer(inv -> Optional.ofNullable(store.remove((String) inv.getArgument(0))));
+        .when(inviteRepository.find(anyString(), any()))
+        .thenAnswer(
+            inv ->
+                Optional.ofNullable(table.get((String) inv.getArgument(0)))
+                    .filter(invite -> open(invite, inv.getArgument(1))));
     lenient()
-        .when(redisService.increment(anyString(), any()))
-        .thenAnswer(inv -> counters.merge(inv.getArgument(0), 1L, Long::sum));
+        .when(inviteRepository.findByGroup(any(), any()))
+        .thenAnswer(
+            inv ->
+                table.values().stream()
+                    .filter(invite -> invite.anonymousGroupId().equals(inv.getArgument(0)))
+                    .filter(invite -> open(invite, inv.getArgument(1)))
+                    .toList());
     lenient()
-        .doAnswer(
+        .when(inviteRepository.countOpenByInviter(any(), any()))
+        .thenAnswer(
+            inv ->
+                (int)
+                    table.values().stream()
+                        .filter(invite -> invite.inviterMemberId().equals(inv.getArgument(0)))
+                        .filter(invite -> open(invite, inv.getArgument(1)))
+                        .count());
+    lenient()
+        .when(inviteRepository.delete(any(), anyString(), any()))
+        .thenAnswer(
             inv -> {
-              sets.computeIfAbsent(inv.getArgument(0), k -> new HashSet<>())
-                  .add(inv.getArgument(1));
-              ttls.put(inv.getArgument(0), inv.getArgument(2));
-              return null;
-            })
-        .when(redisService)
-        .addToSet(anyString(), anyString(), any());
+              var invite = table.get((String) inv.getArgument(1));
+              if (invite == null
+                  || !invite.anonymousGroupId().equals(inv.getArgument(0))
+                  || !open(invite, inv.getArgument(2))) {
+                return false;
+              }
+              table.remove(invite.lookupId());
+              return true;
+            });
     lenient()
-        .doAnswer(
+        .when(inviteRepository.deleteByInviter(any(), any()))
+        .thenAnswer(
             inv -> {
-              sets.getOrDefault(inv.getArgument(0), new HashSet<>()).remove(inv.getArgument(1));
-              return null;
-            })
-        .when(redisService)
-        .removeFromSet(anyString(), anyString());
+              var before = table.size();
+              table
+                  .values()
+                  .removeIf(
+                      invite ->
+                          invite.anonymousGroupId().equals(inv.getArgument(0))
+                              && invite.inviterMemberId().equals(inv.getArgument(1)));
+              return before - table.size();
+            });
     lenient()
-        .when(redisService.getSet(anyString()))
-        .thenAnswer(inv -> new HashSet<>(sets.getOrDefault((String) inv.getArgument(0), Set.of())));
-    service = new InviteService(redisService, JsonMapper.builder().build());
+        .when(inviteRepository.consume(any(), anyString(), any()))
+        .thenAnswer(
+            inv -> {
+              var found =
+                  table.values().stream()
+                      .filter(invite -> invite.anonymousGroupId().equals(inv.getArgument(0)))
+                      .filter(invite -> invite.joinTokenHash().equals(inv.getArgument(1)))
+                      .filter(invite -> open(invite, inv.getArgument(2)))
+                      .findFirst();
+              found.ifPresent(invite -> table.remove(invite.lookupId()));
+              return found.map(InviteRecord::inviterMemberId);
+            });
+    service = new InviteService(inviteRepository);
+  }
+
+  private static boolean open(InviteRecord invite, LocalDateTime now) {
+    return invite.expiresAt().isAfter(now);
   }
 
   private static String urlB64(byte seed, int length) {
@@ -134,6 +156,20 @@ class InviteServiceTest {
         new EncryptedDataDto(b64((byte) 1, cipherBytes), b64((byte) 1, ivBytes)));
   }
 
+  /** Makes the invite of {@code request} one that expired a minute ago */
+  private void expire(LinkInviteCreateReqDto request) {
+    var invite = table.get(request.lookupId());
+    table.put(
+        invite.lookupId(),
+        new InviteRecord(
+            invite.lookupId(),
+            invite.anonymousGroupId(),
+            invite.inviterMemberId(),
+            invite.joinTokenHash(),
+            invite.encryptedPayload(),
+            LocalDateTime.now(ZoneOffset.UTC).minusMinutes(1)));
+  }
+
   // ---------- createInvite ----------
 
   @Test
@@ -151,33 +187,16 @@ class InviteServiceTest {
   }
 
   @Test
-  void createInvite_storesTheThreeKeysForExactlyOneHour() throws Exception {
+  void createInvite_storesTheGroupTheInviterThePayloadAndTheTokenHash() throws Exception {
     var request = req((byte) 1);
-    var tokenHash = tokenHashOf(request);
 
     service.createInvite(groupId, member, request);
 
-    var linkInviteKey = "link-invite:" + request.lookupId();
-    var groupInvitesKey = "link-invites:" + groupId;
-    var joinKey = "invite-join:" + groupId + ":" + tokenHash;
-    assertThat(store).containsKeys(linkInviteKey, joinKey);
-    assertThat(sets.get(groupInvitesKey)).containsExactly(request.lookupId());
-    assertThat(ttls.get(linkInviteKey)).isEqualTo(Duration.ofHours(1));
-    assertThat(ttls.get(joinKey)).isEqualTo(Duration.ofHours(1));
-    assertThat(ttls.get(groupInvitesKey)).isEqualTo(Duration.ofHours(1));
-  }
-
-  @Test
-  void createInvite_aFailedWriteLeavesNoHalfInvite() {
-    var request = req((byte) 1);
-    doThrow(new IllegalStateException("redis down"))
-        .when(redisService)
-        .addToSet(anyString(), anyString(), any());
-
-    assertThatThrownBy(() -> service.createInvite(groupId, member, request))
-        .isInstanceOf(IllegalStateException.class);
-
-    assertThat(store).isEmpty();
+    var stored = table.get(request.lookupId());
+    assertThat(stored.anonymousGroupId()).isEqualTo(groupId);
+    assertThat(stored.inviterMemberId()).isEqualTo(member.getId());
+    assertThat(stored.encryptedPayload()).isEqualTo(request.encryptedPayload());
+    assertThat(stored.joinTokenHash()).isEqualTo(tokenHashOf(request));
   }
 
   @Test
@@ -186,7 +205,7 @@ class InviteServiceTest {
 
     service.createInvite(groupId, member, request);
 
-    assertThat(store.toString()).doesNotContain(request.joinToken());
+    assertThat(table.toString()).doesNotContain(request.joinToken());
   }
 
   @Test
@@ -198,8 +217,7 @@ class InviteServiceTest {
       assertThatThrownBy(() -> service.createInvite(groupId, member, request))
           .isInstanceOf(InvalidInviteMessageException.class);
     }
-    assertThat(store).isEmpty();
-    assertThat(sets).isEmpty();
+    assertThat(table).isEmpty();
   }
 
   @Test
@@ -234,14 +252,32 @@ class InviteServiceTest {
   }
 
   @Test
-  void createInvite_isLimitedToTenPerMemberPerHour() throws Exception {
+  void createInvite_isLimitedToTenOpenInvitesPerMember() throws Exception {
     for (byte i = 0; i < 10; i++) {
       service.createInvite(groupId, member, req(i));
     }
 
     assertThatThrownBy(() -> service.createInvite(groupId, member, req((byte) 10)))
         .isInstanceOf(TooManyRequestsException.class);
+    assertThat(table).hasSize(10);
     service.createInvite(groupId, new AGMemberAuthentication(UUID.randomUUID()), req((byte) 11));
+  }
+
+  @Test
+  void createInvite_anInviteRevokedUsedOrExpiredFreesItsPlace() throws Exception {
+    for (byte i = 0; i < 10; i++) {
+      service.createInvite(groupId, member, req(i));
+    }
+
+    service.revokeInvite(groupId, req((byte) 0).lookupId());
+    service.createInvite(groupId, member, req((byte) 10));
+    service.consumeJoinToken(groupId, req((byte) 1).joinToken());
+    service.createInvite(groupId, member, req((byte) 11));
+    expire(req((byte) 2));
+    service.createInvite(groupId, member, req((byte) 12));
+
+    assertThatThrownBy(() -> service.createInvite(groupId, member, req((byte) 13)))
+        .isInstanceOf(TooManyRequestsException.class);
   }
 
   // ---------- getInvite ----------
@@ -261,10 +297,16 @@ class InviteServiceTest {
   }
 
   @Test
-  void getInvite_unknownOrMalformedLookupIdIsNotFound() {
-    assertThatThrownBy(() -> service.getInvite(urlB64((byte) 1, 32)))
+  void getInvite_unknownMalformedOrExpiredLookupIdIsNotFound() throws Exception {
+    var request = req((byte) 1);
+    service.createInvite(groupId, member, request);
+    expire(request);
+
+    assertThatThrownBy(() -> service.getInvite(urlB64((byte) 9, 32)))
         .isInstanceOf(InviteNotFoundException.class);
     assertThatThrownBy(() -> service.getInvite("!!")).isInstanceOf(InviteNotFoundException.class);
+    assertThatThrownBy(() -> service.getInvite(request.lookupId()))
+        .isInstanceOf(InviteNotFoundException.class);
   }
 
   // ---------- listInvites ----------
@@ -284,26 +326,24 @@ class InviteServiceTest {
   }
 
   @Test
-  void listInvites_leavesOutAndForgetsInvitesThatExpired() throws Exception {
+  void listInvites_leavesOutInvitesThatExpired() throws Exception {
     var request = req((byte) 1);
     service.createInvite(groupId, member, request);
-    store.remove("link-invite:" + request.lookupId());
+    expire(request);
 
     assertThat(service.listInvites(groupId)).isEmpty();
-    assertThat(sets.get("link-invites:" + groupId)).isEmpty();
   }
 
   // ---------- revokeInvite ----------
 
   @Test
-  void revokeInvite_deletesTheThreeKeysAndInvalidatesTheToken() throws Exception {
+  void revokeInvite_deletesTheInviteAndInvalidatesTheToken() throws Exception {
     var request = req((byte) 1);
     service.createInvite(groupId, member, request);
 
     service.revokeInvite(groupId, request.lookupId());
 
-    assertThat(store).isEmpty();
-    assertThat(sets.get("link-invites:" + groupId)).isEmpty();
+    assertThat(table).isEmpty();
     assertThatThrownBy(() -> service.getInvite(request.lookupId()))
         .isInstanceOf(InviteNotFoundException.class);
     assertThatThrownBy(() -> service.consumeJoinToken(groupId, request.joinToken()))
@@ -311,13 +351,15 @@ class InviteServiceTest {
   }
 
   @Test
-  void revokeInvite_ofAnotherGroupOrUnknownIsNotFoundAndKeepsTheInvite() throws Exception {
+  void revokeInvite_ofAnotherGroupUnknownOrMalformedIsNotFoundAndKeepsTheInvite() throws Exception {
     var request = req((byte) 1);
     service.createInvite(groupId, member, request);
 
     assertThatThrownBy(() -> service.revokeInvite(UUID.randomUUID(), request.lookupId()))
         .isInstanceOf(InviteNotFoundException.class);
     assertThatThrownBy(() -> service.revokeInvite(groupId, urlB64((byte) 7, 32)))
+        .isInstanceOf(InviteNotFoundException.class);
+    assertThatThrownBy(() -> service.revokeInvite(groupId, "!!"))
         .isInstanceOf(InviteNotFoundException.class);
 
     assertThat(service.getInvite(request.lookupId()).anonymousGroupId()).isEqualTo(groupId);
@@ -326,7 +368,7 @@ class InviteServiceTest {
   // ---------- revokeInvitesMadeBy ----------
 
   @Test
-  void revokeInvitesMadeBy_deletesTheThreeKeysOfThatMembersInvitesOnly() throws Exception {
+  void revokeInvitesMadeBy_deletesThatMembersInvitesOnly() throws Exception {
     var other = new AGMemberAuthentication(UUID.randomUUID());
     var first = req((byte) 1);
     var second = req((byte) 2);
@@ -337,11 +379,7 @@ class InviteServiceTest {
 
     service.revokeInvitesMadeBy(groupId, member.getId());
 
-    assertThat(store)
-        .containsOnlyKeys(
-            "link-invite:" + othersRequest.lookupId(),
-            "invite-join:" + groupId + ":" + tokenHashOf(othersRequest));
-    assertThat(sets.get("link-invites:" + groupId)).containsExactly(othersRequest.lookupId());
+    assertThat(table).containsOnlyKeys(othersRequest.lookupId());
     assertThatThrownBy(() -> service.consumeJoinToken(groupId, first.joinToken()))
         .isInstanceOf(InvalidJoinTokenException.class);
     assertThat(service.consumeJoinToken(groupId, othersRequest.joinToken()))
@@ -351,15 +389,14 @@ class InviteServiceTest {
   // ---------- consumeJoinToken ----------
 
   @Test
-  void consumeJoinToken_returnsTheInviterAndDeletesTheThreeKeys() throws Exception {
+  void consumeJoinToken_returnsTheInviterAndDeletesTheInvite() throws Exception {
     var request = req((byte) 1);
     service.createInvite(groupId, member, request);
 
     var inviter = service.consumeJoinToken(groupId, request.joinToken());
 
     assertThat(inviter).isEqualTo(member.getId());
-    assertThat(store).isEmpty();
-    assertThat(sets.get("link-invites:" + groupId)).isEmpty();
+    assertThat(table).isEmpty();
   }
 
   @Test
@@ -383,6 +420,16 @@ class InviteServiceTest {
   }
 
   @Test
+  void consumeJoinToken_rejectsAnExpiredInvite() throws Exception {
+    var request = req((byte) 1);
+    service.createInvite(groupId, member, request);
+    expire(request);
+
+    assertThatThrownBy(() -> service.consumeJoinToken(groupId, request.joinToken()))
+        .isInstanceOf(InvalidJoinTokenException.class);
+  }
+
+  @Test
   void consumeJoinToken_rejectsAnUnknownToken() {
     assertThatThrownBy(() -> service.consumeJoinToken(groupId, b64((byte) 1, 32)))
         .isInstanceOf(InvalidJoinTokenException.class);
@@ -392,6 +439,21 @@ class InviteServiceTest {
   void consumeJoinToken_rejectsInvalidBase64() {
     assertThatThrownBy(() -> service.consumeJoinToken(groupId, "!!"))
         .isInstanceOf(InvalidJoinTokenException.class);
+  }
+
+  // ---------- deleteExpiredInvites ----------
+
+  @Test
+  void deleteExpiredInvites_passesTheCurrentTimeAndReturnsHowManyWent() {
+    lenient().when(inviteRepository.deleteExpired(any())).thenReturn(3);
+    var before = LocalDateTime.now(ZoneOffset.UTC);
+
+    var deleted = service.deleteExpiredInvites();
+
+    assertThat(deleted).isEqualTo(3);
+    var captor = ArgumentCaptor.forClass(LocalDateTime.class);
+    verify(inviteRepository).deleteExpired(captor.capture());
+    assertThat(captor.getValue()).isBetween(before, LocalDateTime.now(ZoneOffset.UTC));
   }
 
   private static String tokenHashOf(LinkInviteCreateReqDto request) throws Exception {

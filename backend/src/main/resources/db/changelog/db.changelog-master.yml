@@ -33,3 +33,5 @@ databaseChangeLog:
       file: classpath:db/changelog/invited-by-member.sql
   - include:
       file: classpath:db/changelog/member-battery.sql
+  - include:
+      file: classpath:db/changelog/link-invites.sql
