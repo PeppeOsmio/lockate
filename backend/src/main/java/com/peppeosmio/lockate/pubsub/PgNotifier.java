@@ -1,33 +1,23 @@
 package com.peppeosmio.lockate.pubsub;
 
-import java.sql.SQLException;
-import javax.sql.DataSource;
-import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /** Sends a NOTIFY on {@link PgListener#CHANNEL} */
 @Component
 public class PgNotifier {
-  private final DataSource dataSource;
+  private final JdbcTemplate jdbcTemplate;
 
-  public PgNotifier(DataSource dataSource) {
-    this.dataSource = dataSource;
+  public PgNotifier(JdbcTemplate jdbcTemplate) {
+    this.jdbcTemplate = jdbcTemplate;
   }
 
   /**
-   * Runs on a connection of its own, with auto-commit, never in the caller's transaction: a NOTIFY
-   * in a transaction goes out only at its commit, and one run after the commit (from an afterCommit
-   * hook) would wait for a commit that never comes.
+   * Inside a transaction it runs on the transaction's connection, and PostgreSQL sends it only when
+   * that commits (never on a rollback); outside one it goes at once. It never takes a second pooled
+   * connection while the caller holds one.
    */
   public void notify(String payload) {
-    try (var connection = dataSource.getConnection();
-        var statement = connection.prepareStatement("SELECT pg_notify(?, ?)")) {
-      connection.setAutoCommit(true);
-      statement.setString(1, PgListener.CHANNEL);
-      statement.setString(2, payload);
-      statement.execute();
-    } catch (SQLException e) {
-      throw new DataAccessResourceFailureException("Can't send a notification", e);
-    }
+    jdbcTemplate.query("SELECT pg_notify(?, ?)", rs -> null, PgListener.CHANNEL, payload);
   }
 }
