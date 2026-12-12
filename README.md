@@ -89,6 +89,7 @@ Run the stack with [`prod-docker-compose.yml`](prod-docker-compose.yml). Set the
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database credentials |
 | `REDIS_PASSWORD` | Valkey password |
 | `ADMIN_API_KEY` | Logs in to the admin UI |
+| `JOBS_TOKEN` | Lets the `jobs` container run the retention (`openssl rand -base64 32`) |
 | `REQUIRE_API_KEY` | `true` to only accept clients that present a key |
 | `ADMIN_UI_ORIGIN` | URL the admin UI is served from |
 | `VITE_API_BASE_URL` | Backend URL the admin UI talks to |

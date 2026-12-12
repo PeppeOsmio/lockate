@@ -1,8 +1,7 @@
 package com.peppeosmio.lockate.jobs;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -58,13 +57,11 @@ class JobsControllerTest {
   }
 
   @Test
-  void retention_withNoTokenConfigured_is404WhateverIsSent() {
-    var blank = controller("").retention("");
-    var spaces = controller("  ").retention("  ");
-
-    assertThat(blank.getStatusCode().value()).isEqualTo(404);
-    assertThat(spaces.getStatusCode().value()).isEqualTo(404);
-    verify(locationRetentionJob, never()).cleanupOldLocations();
-    verifyNoInteractions(inviteService);
+  void aBlankJobsToken_stopsTheBackendFromStarting() {
+    for (var blank : new String[] {null, "", "  "}) {
+      assertThatThrownBy(() -> controller(blank))
+          .isInstanceOf(IllegalStateException.class)
+          .hasMessageContaining("JOBS_TOKEN");
+    }
   }
 }
