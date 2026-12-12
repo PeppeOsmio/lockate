@@ -29,9 +29,17 @@ group (the map, the places):
 2. then, as they happen, a `location` event per position (`MemberLocationDto`: its record has the
    encrypted coordinates, activity and battery) and a `frame` event per frame above, except our own
    place events and sharing changes;
-3. comment heartbeats every 15 s, from one shared scheduler.
+3. a comment heartbeat when nothing else went out for 15 s, so the phone, which gives up after
+   30 s of silence, knows the stream is alive.
 
-What arrives while the snapshot is being built is held back and sent after it, in order. The stream
+What arrives while the snapshot is being built is held back and sent after it, in order.
+
+**One writer per stream.** Each stream writes on a virtual thread of its own, from a queue of at
+most 256 events. The thread that delivers to every stream (see below) only queues: a write waits
+until the phone reads, and one phone on a bad network that stopped reading would otherwise hold up
+every stream of the instance, until the write timed out. A stream that falls 256 events behind is
+ended, and its phone reconnects with a snapshot instead of minutes of old positions. Only a
+stream's own thread ends its response, since even that waits on the socket. The stream
 ends right after the `member.left` of our removal or the `group.deleted` frame, which the phone
 applies (the group is marked removed or deleted) before it sees the end, so it doesn't reconnect.
 A 401 or 404 when connecting marks the group the same way. Reconnects back off up to 60 s, or wait
