@@ -221,4 +221,26 @@ class SheetContentTest {
     fun `a member who didn't join through a link says nothing`() {
         assertNull(joinedThrough(member("anna"), mapOf("anna" to member("anna"))))
     }
+
+    @Test
+    fun `a new content opens the sheet`() {
+        assertEquals(true, opensSheet(SheetContent.Group, SheetContent.Member("marco")))
+        assertEquals(true, opensSheet(null, SheetContent.Group))
+    }
+
+    @Test
+    fun `following brings the sheet down to the member`() {
+        assertEquals(
+            false,
+            opensSheet(SheetContent.Member("marco"), SheetContent.Following("marco")),
+        )
+    }
+
+    @Test
+    fun `stopping following leaves the sheet down`() {
+        assertEquals(
+            false,
+            opensSheet(SheetContent.Following("marco"), SheetContent.Member("marco")),
+        )
+    }
 }
