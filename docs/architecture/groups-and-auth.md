@@ -91,8 +91,9 @@ The battery level travels in the same record, in Redis and on the stream, but on
 saved: on the member's row (`ag_member.battery_cipher`, `battery_iv`), written with its last
 position, never in `ag_member_location`, so the history has no battery. It is given only with a
 last position and lives exactly as long: the retention job never deletes a member's latest saved
-position, and the battery goes with the member's row when it leaves. A snapshot whose Redis record is gone falls back to
-the saved position and its battery. The
+position (the one `ag_member.last_location_id` points to), and the battery goes with the member's
+row when it leaves. A snapshot whose Redis record is gone falls back to the saved position and its
+battery. The
 `LocationRetentionJob` deletes saved positions older than 7 days
 (`…location.duration`, daily `…location.cron`); it runs in the backend, or on its own with the
 `job-location-retention` profile, for hosts that run it from an external scheduler. The saved
