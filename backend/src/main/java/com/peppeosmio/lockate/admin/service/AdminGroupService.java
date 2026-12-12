@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * What the admin sees of groups and members: the database's counts and saved times, with who is
- * online and the positions not saved yet from Redis. Sorting and the inactivity filter use the
+ * online and the last positions from {@code member_live}. Sorting and the inactivity filter use the
  * saved times, at most a save interval old.
  */
 @Service

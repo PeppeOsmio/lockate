@@ -8,7 +8,7 @@ import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 
 /**
  * What the server tells a member about its group: on the group's SSE stream, in pushes, and on the
- * group's Redis channel. Only the fields of the frame's {@code type} are set.
+ * group's channel between instances. Only the fields of the frame's {@code type} are set.
  */
 @RegisterReflectionForBinding
 @JsonInclude(JsonInclude.Include.NON_NULL)
