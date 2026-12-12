@@ -64,7 +64,7 @@ export interface OverviewCounts {
   apiKeys: number
 }
 
-// What the database knows is null when it is down, what Redis knows when Redis is
+// What the database knows is null when it is down
 export interface Overview {
   version: string
   apis: number[]
@@ -75,7 +75,6 @@ export interface Overview {
   locationSaveIntervalSeconds: number
   locationRetentionCron: string
   databaseUp: boolean
-  redisUp: boolean
   counts: OverviewCounts | null
   onlineMembers: number | null
   locationRetention: JobStatus | null

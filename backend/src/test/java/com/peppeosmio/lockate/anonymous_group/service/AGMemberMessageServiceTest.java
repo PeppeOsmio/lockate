@@ -7,9 +7,9 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 import com.peppeosmio.lockate.anonymous_group.dto.AGMemberMessageReqDto;
 import com.peppeosmio.lockate.anonymous_group.dto.AGPlaceEventReqDto;
@@ -20,8 +20,6 @@ import com.peppeosmio.lockate.anonymous_group.security.AGMemberAuthentication;
 import com.peppeosmio.lockate.common.dto.EncryptedDataDto;
 import com.peppeosmio.lockate.common.exceptions.InvalidEncryptedDataException;
 import com.peppeosmio.lockate.invite.exceptions.TooManyRequestsException;
-import com.peppeosmio.lockate.redis.RedisService;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
@@ -38,17 +36,15 @@ class AGMemberMessageServiceTest {
 
   @Mock private AnonymousGroupService anonymousGroupService;
   @Mock private AGPresenceService presenceService;
-  @Mock private RedisService redisService;
 
   private AGMemberMessageService service;
   private final UUID groupId = UUID.randomUUID();
   private final UUID memberId = UUID.randomUUID();
   private final AGMemberAuthentication authentication = new AGMemberAuthentication(memberId);
-  private final String rateKey = "rate:location:" + memberId;
 
   @BeforeEach
   void setUp() throws Exception {
-    service = new AGMemberMessageService(anonymousGroupService, presenceService, redisService);
+    service = new AGMemberMessageService(anonymousGroupService, presenceService);
     // the version the posts below were computed on, unless a test says otherwise
     lenient().when(anonymousGroupService.getPlacesVersion(groupId)).thenReturn(PLACES_VERSION);
   }
@@ -82,13 +78,8 @@ class AGMemberMessageServiceTest {
         placesVersion);
   }
 
-  private void underTheRateLimit() {
-    when(redisService.increment(rateKey, Duration.ofMinutes(1))).thenReturn(1L);
-  }
-
   @Test
   void postLocation_publishesThePositionThenEachPlaceEventInOrder() throws Exception {
-    underTheRateLimit();
     var first = placeEvent((byte) 1);
     var second = placeEvent((byte) 2);
     var dto = post(List.of(first, second));
@@ -114,7 +105,6 @@ class AGMemberMessageServiceTest {
 
   @Test
   void postLocation_answersTheGroupsPlacesVersion() throws Exception {
-    underTheRateLimit();
 
     var res = service.postLocation(groupId, authentication, post(null));
 
@@ -123,7 +113,6 @@ class AGMemberMessageServiceTest {
 
   @Test
   void postLocation_eventsOnOtherPlaces_throwsPlacesChangedAndPublishesNothing() throws Exception {
-    underTheRateLimit();
 
     assertThatThrownBy(
             () ->
@@ -141,7 +130,6 @@ class AGMemberMessageServiceTest {
 
   @Test
   void postLocation_eventsWithoutAVersion_throwsPlacesChanged() {
-    underTheRateLimit();
 
     assertThatThrownBy(
             () ->
@@ -153,7 +141,6 @@ class AGMemberMessageServiceTest {
   @Test
   void postLocation_noEventsOnOtherPlaces_publishesThePositionAndAnswersTheNewVersion()
       throws Exception {
-    underTheRateLimit();
 
     var res = service.postLocation(groupId, authentication, post(List.of(), null));
 
@@ -163,7 +150,6 @@ class AGMemberMessageServiceTest {
 
   @Test
   void postLocation_withoutPlaceEvents_publishesOnlyThePosition() throws Exception {
-    underTheRateLimit();
 
     service.postLocation(groupId, authentication, post(null));
 
@@ -173,7 +159,6 @@ class AGMemberMessageServiceTest {
 
   @Test
   void postLocation_tooManyPlaceEvents_throwsAndPublishesNothing() {
-    underTheRateLimit();
     var events =
         new ArrayList<>(
             Collections.nCopies(AGMemberMessageService.MAX_PLACE_EVENTS + 1, placeEvent((byte) 1)));
@@ -186,7 +171,6 @@ class AGMemberMessageServiceTest {
 
   @Test
   void postLocation_aPlaceEventOfTheWrongSize_throwsAndPublishesNothing() {
-    underTheRateLimit();
     var events = List.of(placeEvent((byte) 1), blobOfSize(20));
 
     assertThatThrownBy(() -> service.postLocation(groupId, authentication, post(events)))
@@ -197,7 +181,6 @@ class AGMemberMessageServiceTest {
 
   @Test
   void postLocation_aMissingPlaceEvent_throwsAndPublishesNothing() {
-    underTheRateLimit();
     var events = new ArrayList<EncryptedDataDto>();
     events.add(null);
 
@@ -209,7 +192,6 @@ class AGMemberMessageServiceTest {
 
   @Test
   void postLocation_invalidPosition_touchesNeitherPresenceNorPlaceEvents() throws Exception {
-    underTheRateLimit();
     doThrow(new InvalidEncryptedDataException())
         .when(anonymousGroupService)
         .publishLocation(any(), any(), any());
@@ -224,24 +206,28 @@ class AGMemberMessageServiceTest {
   }
 
   @Test
-  void postLocation_overTheRateLimit_throwsAndPublishesNothing() {
-    when(redisService.increment(rateKey, Duration.ofMinutes(1)))
-        .thenReturn((long) AGMemberMessageService.MAX_LOCATIONS_PER_MINUTE + 1);
+  void postLocation_overTheRateLimit_throwsAndPublishesNothingMore() throws Exception {
+    for (int i = 0; i < AGMemberMessageService.MAX_LOCATIONS_PER_MINUTE; i++) {
+      service.postLocation(groupId, authentication, post(List.of()));
+    }
 
     assertThatThrownBy(() -> service.postLocation(groupId, authentication, post(List.of())))
         .isInstanceOf(TooManyRequestsException.class);
 
-    verifyNoInteractions(anonymousGroupService, presenceService);
+    verify(presenceService, times(AGMemberMessageService.MAX_LOCATIONS_PER_MINUTE))
+        .onLocation(groupId, memberId);
   }
 
   @Test
-  void postLocation_atTheRateLimit_isAccepted() throws Exception {
-    when(redisService.increment(rateKey, Duration.ofMinutes(1)))
-        .thenReturn((long) AGMemberMessageService.MAX_LOCATIONS_PER_MINUTE);
+  void postLocation_theLimitIsPerMember() throws Exception {
+    for (int i = 0; i < AGMemberMessageService.MAX_LOCATIONS_PER_MINUTE; i++) {
+      service.postLocation(groupId, authentication, post(List.of()));
+    }
+    var other = UUID.randomUUID();
 
-    service.postLocation(groupId, authentication, post(List.of()));
+    service.postLocation(groupId, new AGMemberAuthentication(other), post(List.of()));
 
-    verify(presenceService).onLocation(groupId, memberId);
+    verify(presenceService).onLocation(groupId, other);
   }
 
   @Test

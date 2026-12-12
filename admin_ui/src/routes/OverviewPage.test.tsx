@@ -14,7 +14,6 @@ const healthy: Overview = {
   locationSaveIntervalSeconds: 120,
   locationRetentionCron: '0 0 0 * * *',
   databaseUp: true,
-  redisUp: true,
   counts: {
     groups: 4,
     members: 9,
@@ -57,14 +56,15 @@ describe('OverviewPage', () => {
   it('says what is wrong', async () => {
     renderOverview({
       ...healthy,
-      redisUp: false,
+      databaseUp: false,
+      counts: null,
       onlineMembers: null,
       locationRetention: null,
       pushRelayUrl: null,
       requireApiKey: false,
     })
 
-    expect(await screen.findByText(/Redis isn't answering/)).toBeInTheDocument()
+    expect(await screen.findByText(/The database isn't answering/)).toBeInTheDocument()
     expect(screen.getByText(/No push relay/)).toBeInTheDocument()
     expect(screen.getByText(/Any app can use this server/)).toBeInTheDocument()
     expect(screen.getAllByText('Unknown')).toHaveLength(1)

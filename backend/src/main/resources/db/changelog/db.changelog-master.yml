@@ -37,3 +37,5 @@ databaseChangeLog:
       file: classpath:db/changelog/link-invites.sql
   - include:
       file: classpath:db/changelog/member-live.sql
+  - include:
+      file: classpath:db/changelog/job-run.sql

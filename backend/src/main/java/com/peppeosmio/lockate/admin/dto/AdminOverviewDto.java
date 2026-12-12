@@ -4,8 +4,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * The server at a glance. What the database knows is null when it is down, what Redis knows when
- * Redis is; {@code pushRelayUrl} is null when the server sends no push.
+ * The server at a glance. What the database knows is null when it is down; {@code pushRelayUrl} is
+ * null when the server sends no push.
  */
 public record AdminOverviewDto(
     String version,
@@ -17,7 +17,6 @@ public record AdminOverviewDto(
     long locationSaveIntervalSeconds,
     String locationRetentionCron,
     boolean databaseUp,
-    boolean redisUp,
     Counts counts,
     Long onlineMembers,
     JobStatus locationRetention) {

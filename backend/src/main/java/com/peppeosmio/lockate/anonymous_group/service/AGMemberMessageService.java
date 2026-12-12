@@ -8,11 +8,12 @@ import com.peppeosmio.lockate.anonymous_group.exceptions.AGNotFoundException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.PlacesChangedException;
 import com.peppeosmio.lockate.anonymous_group.presence.AGPresenceService;
 import com.peppeosmio.lockate.anonymous_group.security.AGMemberAuthentication;
+import com.peppeosmio.lockate.common.classes.RateLimiter;
 import com.peppeosmio.lockate.common.dto.EncryptedDataDto;
 import com.peppeosmio.lockate.common.exceptions.InvalidEncryptedDataException;
 import com.peppeosmio.lockate.common.exceptions.UnauthorizedException;
 import com.peppeosmio.lockate.invite.exceptions.TooManyRequestsException;
-import com.peppeosmio.lockate.redis.RedisService;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -30,15 +31,15 @@ public class AGMemberMessageService {
 
   private final AnonymousGroupService anonymousGroupService;
   private final AGPresenceService presenceService;
-  private final RedisService redisService;
+  // per instance: a member's posts go to one instance at a time, unless a load balancer spreads
+  // them
+  private final RateLimiter<UUID> locations =
+      new RateLimiter<>(MAX_LOCATIONS_PER_MINUTE, Duration.ofMinutes(1), Clock.systemUTC());
 
   public AGMemberMessageService(
-      AnonymousGroupService anonymousGroupService,
-      AGPresenceService presenceService,
-      RedisService redisService) {
+      AnonymousGroupService anonymousGroupService, AGPresenceService presenceService) {
     this.anonymousGroupService = anonymousGroupService;
     this.presenceService = presenceService;
-    this.redisService = redisService;
   }
 
   /** Everything is checked before anything is published, so a bad request publishes nothing. */
@@ -50,8 +51,7 @@ public class AGMemberMessageService {
           UnauthorizedException,
           PlacesChangedException {
     var memberId = authentication.getId();
-    if (redisService.increment("rate:location:" + memberId, Duration.ofMinutes(1))
-        > MAX_LOCATIONS_PER_MINUTE) {
+    if (!locations.tryAcquire(memberId)) {
       throw new TooManyRequestsException();
     }
     var placeEvents = dto.placeEvents() == null ? List.<EncryptedDataDto>of() : dto.placeEvents();
