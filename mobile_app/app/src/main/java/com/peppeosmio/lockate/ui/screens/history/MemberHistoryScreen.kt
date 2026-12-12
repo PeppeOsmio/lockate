@@ -34,8 +34,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,7 +56,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -106,8 +103,6 @@ fun MemberHistoryScreen(
 ) {
     val state by viewModel.state.collectAsState()
     CompositionLocalProvider(LocalMemberColorSlots provides state.colorSlots) {
-        val snackbarHostState = remember { SnackbarHostState() }
-        val context = LocalContext.current
         val timeZone = remember { TimeZone.currentSystemDefault() }
 
         LaunchedEffect(anonymousGroupInternalId, memberId) {
@@ -116,11 +111,6 @@ fun MemberHistoryScreen(
         LifecycleResumeEffect(Unit) {
             viewModel.refreshPlaces()
             onPauseOrDispose {}
-        }
-        LaunchedEffect(Unit) {
-            viewModel.snackbarEvents.collect {
-                snackbarHostState.showSnackbar(it.text.resolve(context))
-            }
         }
         BackHandler(enabled = state.showList) { viewModel.showList(false) }
 
@@ -137,6 +127,7 @@ fun MemberHistoryScreen(
                     onSelectDay = viewModel::selectDay,
                     onAddPlace = navigateToNewPlace,
                     onShowOnMap = viewModel::showOnMap,
+                    onRetry = viewModel::retry,
                 )
             } else {
                 HistoryMap(
@@ -148,11 +139,10 @@ fun MemberHistoryScreen(
                     onSelectTime = viewModel::selectTime,
                     onTogglePlay = viewModel::togglePlay,
                     onShowList = { viewModel.showList(true) },
-                    onRetry = viewModel::retryDay,
+                    onRetry = viewModel::retry,
                     onShowGroup = navigateToGroupHistory,
                 )
             }
-            SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
@@ -352,8 +342,8 @@ private fun TimeSheet(
             }
             return@Column
         }
-        if (state.loadFailed) {
-            LoadFailedRow(onRetry)
+        state.loadError?.let { error ->
+            LoadFailedRow(error, onRetry)
             return@Column
         }
         if (timeline.points.isEmpty()) {
@@ -573,9 +563,13 @@ private fun Legend() {
 
 /** The day couldn't be loaded: the whole time sheet is this row */
 @Composable
-internal fun LoadFailedRow(onRetry: () -> Unit) {
+internal fun LoadFailedRow(
+    error: HistoryLoadError,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+        modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -585,11 +579,13 @@ internal fun LoadFailedRow(onRetry: () -> Unit) {
         )
         Spacer(Modifier.width(16.dp))
         Text(
-            stringResource(R.string.history_error_reach),
+            error.text.asString(),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onRetry) { Text(stringResource(R.string.history_retry)) }
+        if (error.canRetry) {
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.history_retry)) }
+        }
     }
 }
 

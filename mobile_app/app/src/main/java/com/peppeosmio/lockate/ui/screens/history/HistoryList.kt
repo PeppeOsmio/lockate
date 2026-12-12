@@ -72,6 +72,7 @@ internal fun HistoryList(
     onSelectDay: (LocalDate) -> Unit,
     onAddPlace: (Coordinates) -> Unit,
     onShowOnMap: (Instant) -> Unit,
+    onRetry: () -> Unit,
 ) {
     val timeline = state.timeline
     Surface(Modifier.fillMaxSize()) {
@@ -99,6 +100,14 @@ internal fun HistoryList(
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
+                return@Column
+            }
+            state.loadError?.let { error ->
+                LoadFailedRow(
+                    error,
+                    onRetry,
+                    Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
                 return@Column
             }
             LazyColumn(Modifier.weight(1f).padding(top = 12.dp)) {
