@@ -74,7 +74,7 @@ Yes. Lockate is open source under the MIT license.
 ## Under the hood
 
 - Group names, member names and coordinates are encrypted client-side with AES-256-GCM, with a random group key that never leaves the members' devices.
-- Invites are links carrying a 256-bit secret in their fragment, so no server sees it. HKDF turns the secret into a lookup id, under which the server keeps the invite in Redis, and a key that encrypts the group key and a single-use join token. Tapped links open the app through a verified Android App Link on `join.lockate.org`, a static page on GitHub Pages.
+- Invites are links carrying a 256-bit secret in their fragment, so no server sees it. HKDF turns the secret into a lookup id, under which the server keeps the invite in PostgreSQL, and a key that encrypts the group key and a single-use join token. Tapped links open the app through a verified Android App Link on `join.lockate.org`, a static page on GitHub Pages.
 - Members authenticate with a random 32-byte token that the server stores as a SHA-256 hash.
 - Phones post their encrypted position over REST: every ~2 s while moving, every 10 minutes while still. Arrivals and departures at places (places like home or school) are computed on the phone and sent encrypted with the position. The group on screen streams over SSE; everything else arrives as an end-to-end encrypted push, through a small relay that holds our Firebase credentials.
 
@@ -87,7 +87,6 @@ Run the stack with [`prod-docker-compose.yml`](prod-docker-compose.yml). Set the
 | Variable | Purpose |
 | --- | --- |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database credentials |
-| `REDIS_PASSWORD` | Valkey password |
 | `ADMIN_API_KEY` | Logs in to the admin UI |
 | `JOBS_TOKEN` | Lets the `jobs` container run the retention (`openssl rand -base64 32`) |
 | `REQUIRE_API_KEY` | `true` to only accept clients that present a key |
@@ -102,7 +101,7 @@ The backend listens on port 3118 and the admin UI on 3119. Create and revoke API
 
 **Prerequisites:** Java 21+, Docker
 
-Start the dev infrastructure (PostgreSQL + Valkey):
+Start the dev infrastructure (PostgreSQL):
 
 ```bash
 cd backend
@@ -149,7 +148,7 @@ cd mobile_app
 
 ## Tech stack
 
-The backend is built with **Spring Boot**, uses **PostgreSQL** for storage, and **Redis** for real-time messaging. The Android app is built with **Jetpack Compose**.
+The backend is built with **Spring Boot**, uses **PostgreSQL** for storage and for real-time messaging between instances (`LISTEN`/`NOTIFY`). The Android app is built with **Jetpack Compose**.
 
 ---
 

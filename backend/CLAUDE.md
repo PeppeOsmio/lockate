@@ -14,7 +14,7 @@ make all
 # Run a single test class
 ./mvnw test -Pdev -Dtest=InviteServiceTest
 
-# Start dev infra (PostgreSQL + Valkey), from the repository root
+# Start dev infra (PostgreSQL), from the repository root
 docker compose -f ../dev-docker-compose.yml up -d
 
 # Run dev server (requires infra running)

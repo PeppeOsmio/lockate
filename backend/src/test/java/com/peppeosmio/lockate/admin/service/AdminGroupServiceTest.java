@@ -89,7 +89,7 @@ class AdminGroupServiceTest {
   }
 
   @Test
-  void list_keepsTheSavedTimeWhenRedisHasNothingNewer() {
+  void list_keepsTheSavedTimeWhenNothingLiveIsNewer() {
     var memberA = UUID.randomUUID();
     var refA = new AGMemberRef(groupId, memberA);
     when(repository.countGroups(any())).thenReturn(1L);

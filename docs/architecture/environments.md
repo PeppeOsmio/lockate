@@ -38,7 +38,7 @@ of the `push-relay-dev` service account, which `terragrunt apply` in `live/stagi
 uses its Cloud Run identity. Several relays can serve one project: each holds the project's credentials,
 and their rate limits are counted separately.
 
-A staging backend is just another Lockate server, with its own database and Valkey; the app picks
+A staging backend is just another Lockate server, with its own database; the app picks
 the server at first run anyway.
 
 Separate projects let us change the relay, its deployment or Firebase settings without touching
