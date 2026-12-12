@@ -12,13 +12,20 @@ import com.peppeosmio.lockate.invite.exceptions.InviteNotFoundException;
 import com.peppeosmio.lockate.invite.exceptions.TooManyRequestsException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayDeque;
 import java.util.Base64;
+import java.util.Deque;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -34,16 +41,26 @@ public class InviteService {
   private static final int JOIN_TOKEN_BYTES = 32;
   private static final int PAYLOAD_CIPHER_BYTES = 352;
   private static final int PAYLOAD_IV_BYTES = 12;
-  private static final int MAX_OPEN_INVITES_PER_MEMBER = 10;
+  private static final int MAX_INVITES_PER_MEMBER_PER_HOUR = 10;
 
   private final InviteRepository inviteRepository;
+  private final Clock clock;
 
+  /** When each member made their invites in the last hour, on this instance */
+  private final Map<UUID, Deque<Instant>> recentCreations = new ConcurrentHashMap<>();
+
+  @Autowired
   public InviteService(InviteRepository inviteRepository) {
-    this.inviteRepository = inviteRepository;
+    this(inviteRepository, Clock.systemUTC());
   }
 
-  private static LocalDateTime now() {
-    return LocalDateTime.now(ZoneOffset.UTC);
+  InviteService(InviteRepository inviteRepository, Clock clock) {
+    this.inviteRepository = inviteRepository;
+    this.clock = clock;
+  }
+
+  private LocalDateTime now() {
+    return LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
   }
 
   public LinkInviteDto createInvite(
@@ -53,9 +70,10 @@ public class InviteService {
           InviteConflictException,
           Base64Exception {
     var now = now();
-    // Counted from the table: concurrent creations can pass it by a few, which is harmless
+    countCreation(authentication.getId());
+    // The count above is per instance; the open invites in the table hold the limit across them
     if (inviteRepository.countOpenByInviter(authentication.getId(), now)
-        >= MAX_OPEN_INVITES_PER_MEMBER) {
+        >= MAX_INVITES_PER_MEMBER_PER_HOUR) {
       throw new TooManyRequestsException();
     }
     var lookupIdBytes = decodeUrl(dto.lookupId());
@@ -130,7 +148,34 @@ public class InviteService {
    * @return how many expired invites were deleted
    */
   public int deleteExpiredInvites() {
+    var hourAgo = clock.instant().minus(Duration.ofHours(1));
+    recentCreations
+        .values()
+        .removeIf(
+            creations -> {
+              synchronized (creations) {
+                return creations.isEmpty() || !creations.peekLast().isAfter(hourAgo);
+              }
+            });
     return inviteRepository.deleteExpired(now());
+  }
+
+  /**
+   * Counts every attempt, valid or not, so revoking and creating again can't go past ten an hour.
+   */
+  private void countCreation(UUID memberId) throws TooManyRequestsException {
+    var now = clock.instant();
+    var hourAgo = now.minus(Duration.ofHours(1));
+    var creations = recentCreations.computeIfAbsent(memberId, id -> new ArrayDeque<>());
+    synchronized (creations) {
+      while (!creations.isEmpty() && !creations.peekFirst().isAfter(hourAgo)) {
+        creations.pollFirst();
+      }
+      if (creations.size() >= MAX_INVITES_PER_MEMBER_PER_HOUR) {
+        throw new TooManyRequestsException();
+      }
+      creations.addLast(now);
+    }
   }
 
   private static LinkInviteDto toDto(InviteRecord invite) {

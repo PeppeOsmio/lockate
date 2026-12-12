@@ -16,7 +16,11 @@ import com.peppeosmio.lockate.invite.exceptions.InvalidJoinTokenException;
 import com.peppeosmio.lockate.invite.exceptions.InviteConflictException;
 import com.peppeosmio.lockate.invite.exceptions.InviteNotFoundException;
 import com.peppeosmio.lockate.invite.exceptions.TooManyRequestsException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -42,6 +46,32 @@ class InviteServiceTest {
   private final AGMemberAuthentication member = new AGMemberAuthentication(UUID.randomUUID());
 
   private InviteService service;
+
+  /** The real time, moved forward by what a test adds to {@code offset} */
+  private final MovableClock clock = new MovableClock();
+
+  private static final class MovableClock extends Clock {
+    private Duration offset = Duration.ZERO;
+
+    void advance(Duration duration) {
+      offset = offset.plus(duration);
+    }
+
+    @Override
+    public ZoneId getZone() {
+      return ZoneOffset.UTC;
+    }
+
+    @Override
+    public Clock withZone(ZoneId zone) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public Instant instant() {
+      return Instant.now().plus(offset);
+    }
+  }
 
   /** InviteRepository backed by a map, so tests check behaviour instead of individual calls */
   @BeforeEach
@@ -122,7 +152,7 @@ class InviteServiceTest {
               found.ifPresent(invite -> table.remove(invite.lookupId()));
               return found.map(InviteRecord::inviterMemberId);
             });
-    service = new InviteService(inviteRepository);
+    service = new InviteService(inviteRepository, clock);
   }
 
   private static boolean open(InviteRecord invite, LocalDateTime now) {
@@ -167,7 +197,7 @@ class InviteServiceTest {
             invite.inviterMemberId(),
             invite.joinTokenHash(),
             invite.encryptedPayload(),
-            LocalDateTime.now(ZoneOffset.UTC).minusMinutes(1)));
+            LocalDateTime.now(clock).minusMinutes(1)));
   }
 
   // ---------- createInvite ----------
@@ -252,31 +282,45 @@ class InviteServiceTest {
   }
 
   @Test
-  void createInvite_isLimitedToTenOpenInvitesPerMember() throws Exception {
+  void createInvite_isLimitedToTenPerMemberPerHourEvenIfRevoked() throws Exception {
     for (byte i = 0; i < 10; i++) {
       service.createInvite(groupId, member, req(i));
+      service.revokeInvite(groupId, req(i).lookupId());
     }
 
     assertThatThrownBy(() -> service.createInvite(groupId, member, req((byte) 10)))
         .isInstanceOf(TooManyRequestsException.class);
-    assertThat(table).hasSize(10);
+    assertThat(table).isEmpty();
     service.createInvite(groupId, new AGMemberAuthentication(UUID.randomUUID()), req((byte) 11));
   }
 
   @Test
-  void createInvite_anInviteRevokedUsedOrExpiredFreesItsPlace() throws Exception {
+  void createInvite_anHourLaterTheMemberCanCreateAgain() throws Exception {
     for (byte i = 0; i < 10; i++) {
       service.createInvite(groupId, member, req(i));
     }
 
-    service.revokeInvite(groupId, req((byte) 0).lookupId());
-    service.createInvite(groupId, member, req((byte) 10));
-    service.consumeJoinToken(groupId, req((byte) 1).joinToken());
-    service.createInvite(groupId, member, req((byte) 11));
-    expire(req((byte) 2));
-    service.createInvite(groupId, member, req((byte) 12));
+    clock.advance(Duration.ofMinutes(61));
 
-    assertThatThrownBy(() -> service.createInvite(groupId, member, req((byte) 13)))
+    service.createInvite(groupId, member, req((byte) 10));
+  }
+
+  @Test
+  void createInvite_rejectsAMemberWithTenOpenInvitesMadeThroughAnotherInstance() {
+    for (byte i = 0; i < 10; i++) {
+      var request = req(i);
+      table.put(
+          request.lookupId(),
+          new InviteRecord(
+              request.lookupId(),
+              groupId,
+              member.getId(),
+              "hash" + i,
+              request.encryptedPayload(),
+              LocalDateTime.now(clock).plusMinutes(30)));
+    }
+
+    assertThatThrownBy(() -> service.createInvite(groupId, member, req((byte) 10)))
         .isInstanceOf(TooManyRequestsException.class);
   }
 
