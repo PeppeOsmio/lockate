@@ -44,12 +44,31 @@ services:
       REDIS_PASSWORD: "${REDIS_PASSWORD}"
       REQUIRE_API_KEY: "${REQUIRE_API_KEY}"
       ADMIN_API_KEY: "${ADMIN_API_KEY}"
+      JOBS_TOKEN: "${JOBS_TOKEN}"
       ADMIN_UI_ORIGIN: "${ADMIN_UI_ORIGIN}"
     depends_on:
       postgres:
         condition: service_healthy
       valkey:
         condition: service_started
+    <<: *logging
+
+  # Runs the backend's jobs: the backend has no scheduler of its own (see docs/architecture/jobs.md)
+  jobs:
+    image: alpine:3.22
+    restart: unless-stopped
+    environment:
+      JOBS_TOKEN: "${JOBS_TOKEN}"
+      # Five fields, UTC: keep it in step with RETENTION_ANONYMOUS_GROUP_LOCATION_CRON
+      JOBS_RETENTION_CRON: "${JOBS_RETENTION_CRON:-0 0 * * *}"
+    command:
+      - sh
+      - -c
+      - |
+        echo "$$JOBS_RETENTION_CRON wget -q -O- --post-data= --header 'X-Jobs-Token: $$JOBS_TOKEN' http://backend:3118/api/v1/jobs/retention" > /etc/crontabs/root
+        exec crond -f -l 8
+    depends_on:
+      - backend
     <<: *logging
 
   admin-ui:

@@ -23,6 +23,7 @@ import com.peppeosmio.lockate.invite.dto.LinkInviteCreateReqDto;
 import com.peppeosmio.lockate.invite.dto.LinkInviteDto;
 import com.peppeosmio.lockate.invite.dto.LinkInviteLookupDto;
 import com.peppeosmio.lockate.invite.dto.LinkInvitesDto;
+import com.peppeosmio.lockate.jobs.dto.RetentionRunDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.annotation.ReflectiveRuntimeHintsRegistrar;
@@ -97,6 +98,16 @@ class NativeReflectionTest {
     assertThat(
             RuntimeHintsPredicates.reflection()
                 .onMethodInvocation(AGMemberMessageReqDto.class, "encryptedBattery"))
+        .accepts(hints);
+  }
+
+  @Test
+  void retentionRunDto_registersAccessors() {
+    register(RetentionRunDto.class);
+
+    assertThat(
+            RuntimeHintsPredicates.reflection()
+                .onMethodInvocation(RetentionRunDto.class, "deletedInvites"))
         .accepts(hints);
   }
 

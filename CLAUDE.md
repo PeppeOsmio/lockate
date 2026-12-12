@@ -21,6 +21,7 @@ The design lives in `docs/`, and it is the only place it is written down: `docs/
 | The SSE stream, frames, Redis pub/sub | `docs/architecture/realtime.md` |
 | Push registration and sealed pushes | `docs/architecture/push.md` |
 | `push_relay/` | `docs/architecture/push-relay.md` |
+| The jobs endpoints, the jobs token, the cron container | `docs/architecture/jobs.md` |
 | The hourly health check | `docs/architecture/health-check.md` |
 | App flavors, Firebase projects, staging | `docs/architecture/environments.md` |
 | The app's theme, colours, app icon and shared components | `docs/architecture/app-ui.md` |

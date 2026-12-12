@@ -181,8 +181,8 @@ and invites keep it that way.
 
 The backend keeps the invites in the `link_invite` table (`InviteRepository`): lookup id, group,
 inviter member, SHA-256 of the join token, payload, IV and expiry. Every read leaves out the
-invites expired by then, so a link stops working on time; `InviteRetentionJob` deletes them on the
-location retention's daily cron, and deleting a group deletes its invites. The join deletes the
+invites expired by then, so a link stops working on time; the daily retention job deletes them
+([Jobs](jobs.md)), and deleting a group deletes its invites. The join deletes the
 invite with its token in one `DELETE … RETURNING`, so two joins with the same token can't both
 get in. Each instance counts in memory the invites a member made in the last hour, every attempt
 included; since an invite lasts that same hour, the member's open invites in the table are counted
