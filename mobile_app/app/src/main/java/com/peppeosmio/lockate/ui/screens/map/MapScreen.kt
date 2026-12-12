@@ -587,8 +587,13 @@ fun MapScreen(
                         }
                     }
 
-                    // the button belongs to the map, so it shows only with the sheet down
-                    if (scaffoldState.bottomSheetState.targetValue != SheetValue.Expanded) {
+                    // the button belongs to the map, so it shows only with the sheet down.
+                    // Following
+                    // has nothing under the peek, so the sheet counts as expanded while it is down
+                    if (
+                        scaffoldState.bottomSheetState.targetValue != SheetValue.Expanded ||
+                            content is SheetContent.Following
+                    ) {
                         FloatingActionButton(
                             modifier =
                                 Modifier.align(Alignment.BottomEnd)
