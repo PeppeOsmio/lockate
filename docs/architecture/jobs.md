@@ -14,8 +14,9 @@ calls the jobs over HTTP instead, one call per run.
 
 Each call needs the `X-Jobs-Token` header with the value of `JOBS_TOKEN`, compared in constant
 time; a missing or wrong token is a 401 and runs nothing. Without `JOBS_TOKEN` the endpoints answer
-404, so a server with no scheduler set up exposes nothing. The API key filter leaves
-`/api/v1/jobs/` to this check, like the admin API, so the scheduler needs no API key.
+404, so a server with no scheduler set up exposes nothing, and the backend warns at startup that no
+job will run. The API key filter leaves the exact job paths to this check, so the scheduler needs no
+API key.
 
 A run that fails or never happens loses nothing: every read already leaves out what a job would
 delete, so the next run catches up. Running one twice is harmless.
@@ -23,7 +24,8 @@ delete, so the next run catches up. Running one twice is harmless.
 ## Who calls them
 
 - **Docker Compose**: the `jobs` service, an Alpine container whose `crond` calls the endpoints with
-  `wget`. `JOBS_RETENTION_CRON` sets when (five fields, UTC, midnight by default).
+  `wget`, its answer or error in the container's log. `JOBS_RETENTION_CRON` sets when (five fields,
+  UTC, midnight by default).
 - **Cloud Run**: Cloud Scheduler, with the token as a header.
 - **Kubernetes**: a CronJob that sends the same request.
 

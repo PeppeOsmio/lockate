@@ -39,6 +39,9 @@ public class JobsController {
             : jobsToken.trim().getBytes(StandardCharsets.UTF_8);
     this.locationRetentionJob = locationRetentionJob;
     this.inviteService = inviteService;
+    if (this.jobsToken == null) {
+      log.warn("[Jobs] JOBS_TOKEN is not set: no job runs, old positions and invites stay");
+    }
   }
 
   /** Deletes the saved positions past the retention and the expired invites */
@@ -63,7 +66,7 @@ public class JobsController {
     if (token == null) {
       return ResponseEntity.status(401).body(new ErrorResponseDto("missing_jobs_token"));
     }
-    if (!MessageDigest.isEqual(jobsToken, token.getBytes(StandardCharsets.UTF_8))) {
+    if (!MessageDigest.isEqual(jobsToken, token.trim().getBytes(StandardCharsets.UTF_8))) {
       log.warn("[Jobs] Refused a wrong jobs token");
       return ResponseEntity.status(401).body(new ErrorResponseDto("invalid_jobs_token"));
     }
