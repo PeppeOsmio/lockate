@@ -6,10 +6,10 @@ import com.peppeosmio.lockate.anonymous_group.dto.LocationRecordDto;
 import com.peppeosmio.lockate.anonymous_group.entity.AGMemberLocationEntity;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGMemberNotFoundException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.InvalidLocationRangeException;
+import com.peppeosmio.lockate.anonymous_group.live.MemberLiveRepository;
 import com.peppeosmio.lockate.anonymous_group.mapper.LocationRecordMapper;
 import com.peppeosmio.lockate.anonymous_group.repository.AGLocationRepository;
 import com.peppeosmio.lockate.anonymous_group.repository.AGMemberRepository;
-import com.peppeosmio.lockate.redis.RedisService;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -20,20 +20,20 @@ import java.util.Map;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
-import tools.jackson.databind.ObjectMapper;
 
 /**
- * Every member's last position, kept in Redis so a snapshot gives it at once, and saved to the
- * database at most once every save interval per member, by the post that comes first in it.
+ * Every member's last position, kept in the member_live table so a snapshot gives it at once, and
+ * saved to the history at most once every save interval per member, by the post that comes first in
+ * it.
  */
 @Slf4j
 @Service
 public class AGLastLocationService {
 
-  private final RedisService redisService;
-  private final ObjectMapper objectMapper;
+  private final MemberLiveRepository memberLiveRepository;
   private final AGLocationConfigurationProperties agLocationConfigurationProperties;
   private final AGMemberRepository agMemberRepository;
   private final AGLocationRepository agLocationRepository;
@@ -41,15 +41,13 @@ public class AGLastLocationService {
   private final LocationRecordMapper locationRecordMapper;
 
   public AGLastLocationService(
-      RedisService redisService,
-      ObjectMapper objectMapper,
+      MemberLiveRepository memberLiveRepository,
       AGLocationConfigurationProperties agLocationConfigurationProperties,
       AGMemberRepository agMemberRepository,
       AGLocationRepository agLocationRepository,
       TransactionTemplate transactionTemplate,
       LocationRecordMapper locationRecordMapper) {
-    this.redisService = redisService;
-    this.objectMapper = objectMapper;
+    this.memberLiveRepository = memberLiveRepository;
     this.agLocationConfigurationProperties = agLocationConfigurationProperties;
     this.agMemberRepository = agMemberRepository;
     this.agLocationRepository = agLocationRepository;
@@ -59,35 +57,32 @@ public class AGLastLocationService {
 
   private static final Duration MAX_HISTORY_RANGE = Duration.ofDays(2);
 
-  private static String key(UUID anonymousGroupId, UUID memberId) {
-    return "ag-location:" + anonymousGroupId + ":" + memberId;
-  }
-
-  private static String savedKey(UUID anonymousGroupId, UUID memberId) {
-    return "ag-location-saved:" + anonymousGroupId + ":" + memberId;
-  }
-
   /**
    * Keeps the record as the member's last position and, if it is the first in the save interval,
-   * saves it to the database too. The save happens inside the request: Cloud Run and other
+   * saves it to the history too. The save happens inside the request: Cloud Run and other
    * serverless hosts stop the CPU once the response is sent.
    */
   public void put(UUID anonymousGroupId, UUID memberId, LocationRecordDto record) {
-    redisService.saveValue(
-        key(anonymousGroupId, memberId),
-        objectMapper.writeValueAsString(record),
-        agLocationConfigurationProperties.getDuration());
-    var savedKey = savedKey(anonymousGroupId, memberId);
-    // NX makes one post per interval win, across backend instances too
-    if (!redisService.setIfAbsent(
-        savedKey, "1", agLocationConfigurationProperties.getSaveInterval())) {
+    boolean dueForSaving;
+    try {
+      dueForSaving =
+          memberLiveRepository.put(
+              anonymousGroupId,
+              memberId,
+              record,
+              record.timestamp().minus(agLocationConfigurationProperties.getSaveInterval()));
+    } catch (DataIntegrityViolationException e) {
+      // The member left between the authentication and now
+      return;
+    }
+    if (!dueForSaving) {
       return;
     }
     try {
       transactionTemplate.executeWithoutResult(status -> save(memberId, record));
     } catch (DataAccessException e) {
-      // The position is published and kept in Redis anyway; the next post saves it
-      redisService.deleteValue(savedKey);
+      // The position is published and kept as the last one anyway; the next post saves it
+      memberLiveRepository.clearSaved(memberId);
       log.warn("[Location] Can't save a position: {}", e.getMessage());
     }
   }
@@ -138,38 +133,25 @@ public class AGLastLocationService {
 
   /** The last position of each of the members that has one */
   public Map<UUID, LocationRecordDto> get(UUID anonymousGroupId, List<UUID> memberIds) {
-    var values =
-        redisService.getValues(memberIds.stream().map(id -> key(anonymousGroupId, id)).toList());
-    var records = new HashMap<UUID, LocationRecordDto>();
-    for (int i = 0; i < memberIds.size(); i++) {
-      if (values.get(i) != null) {
-        records.put(
-            memberIds.get(i), objectMapper.readValue(values.get(i), LocationRecordDto.class));
-      }
-    }
-    return records;
+    return memberLiveRepository.find(anonymousGroupId, memberIds);
   }
 
   /** When each of the members that has a last position sent it, across groups */
   public Map<AGMemberRef, LocalDateTime> lastTimes(List<AGMemberRef> members) {
-    if (members.isEmpty()) {
-      return Map.of();
-    }
-    var values =
-        redisService.getValues(members.stream().map(m -> key(m.groupId(), m.memberId())).toList());
-    var times = new HashMap<AGMemberRef, LocalDateTime>();
-    for (int i = 0; i < members.size(); i++) {
-      if (values.get(i) != null) {
-        times.put(
-            members.get(i),
-            objectMapper.readValue(values.get(i), LocationRecordDto.class).timestamp());
+    var times =
+        memberLiveRepository.recordedAt(members.stream().map(AGMemberRef::memberId).toList());
+    var result = new HashMap<AGMemberRef, LocalDateTime>();
+    for (var member : members) {
+      var time = times.get(member.memberId());
+      if (time != null) {
+        result.put(member, time);
       }
     }
-    return times;
+    return result;
   }
 
   /** The member left the group */
   public void forget(UUID anonymousGroupId, UUID memberId) {
-    redisService.deleteValue(key(anonymousGroupId, memberId));
+    memberLiveRepository.delete(memberId);
   }
 }

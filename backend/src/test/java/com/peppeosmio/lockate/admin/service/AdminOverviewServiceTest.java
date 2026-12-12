@@ -93,25 +93,37 @@ class AdminOverviewServiceTest {
   }
 
   @Test
-  void overview_databaseDown_stillAnswersWithoutCounts() {
+  void overview_databaseDown_stillAnswersWithoutCountsAndOnline() {
     when(repository.counts(any())).thenThrow(new DataAccessResourceFailureException("down"));
 
     var overview = service.overview(now);
 
     assertThat(overview.databaseUp()).isFalse();
     assertThat(overview.counts()).isNull();
+    assertThat(overview.onlineMembers()).isNull();
     assertThat(overview.redisUp()).isTrue();
-    assertThat(overview.onlineMembers()).isEqualTo(2);
+    assertThat(overview.locationRetention()).isEqualTo(new JobStatus(now, 0L, false));
+  }
+
+  @Test
+  void overview_onlineCountFailing_marksTheDatabaseDown() {
+    when(presenceService.onlineCount()).thenThrow(new DataAccessResourceFailureException("down"));
+
+    var overview = service.overview(now);
+
+    assertThat(overview.databaseUp()).isFalse();
+    assertThat(overview.onlineMembers()).isNull();
   }
 
   @Test
   void overview_redisDown_stillAnswersWithoutWhatRedisKnows() {
-    when(presenceService.onlineCount()).thenThrow(new RedisConnectionFailureException("down"));
+    when(jobRunService.last(Job.LOCATION_RETENTION))
+        .thenThrow(new RedisConnectionFailureException("down"));
 
     var overview = service.overview(now);
 
     assertThat(overview.redisUp()).isFalse();
-    assertThat(overview.onlineMembers()).isNull();
+    assertThat(overview.onlineMembers()).isEqualTo(2);
     assertThat(overview.locationRetention()).isNull();
     assertThat(overview.counts()).isEqualTo(counts);
   }
@@ -119,11 +131,11 @@ class AdminOverviewServiceTest {
   @Test
   void overview_aStoreThatDoesntAnswerInTime_countsAsDown() {
     service.storeTimeout = Duration.ofMillis(100);
-    when(presenceService.onlineCount())
+    when(jobRunService.last(Job.LOCATION_RETENTION))
         .thenAnswer(
             inv -> {
               Thread.sleep(5_000);
-              return 2L;
+              return Optional.empty();
             });
 
     var overview = service.overview(now);

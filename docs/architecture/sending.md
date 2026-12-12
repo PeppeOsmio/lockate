@@ -101,7 +101,7 @@ still member's level is up to 10 minutes old, like its position.
   is down) nothing is resent, so there is no burst, and the next fix retries.
 
 `POST /api/v1/anonymous-groups/{id}/members/pause` is sent when sharing stops (best effort, 10 s
-timeout): the others are told at once instead of when the timer expires.
+timeout): the others are told at once instead of after 30 minutes.
 
 ## On the phone
 

@@ -6,8 +6,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.peppeosmio.lockate.anonymous_group.jobs.LocationRetentionJob;
+import com.peppeosmio.lockate.anonymous_group.presence.AGPresenceService;
 import com.peppeosmio.lockate.common.dto.ErrorResponseDto;
 import com.peppeosmio.lockate.invite.InviteService;
+import com.peppeosmio.lockate.jobs.dto.PresenceRunDto;
 import com.peppeosmio.lockate.jobs.dto.RetentionRunDto;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,9 +21,10 @@ class JobsControllerTest {
 
   @Mock private LocationRetentionJob locationRetentionJob;
   @Mock private InviteService inviteService;
+  @Mock private AGPresenceService presenceService;
 
   private JobsController controller(String jobsToken) {
-    return new JobsController(jobsToken, locationRetentionJob, inviteService);
+    return new JobsController(jobsToken, locationRetentionJob, inviteService, presenceService);
   }
 
   @Test
@@ -53,7 +56,25 @@ class JobsControllerTest {
     assertThat(wrong.getBody()).isEqualTo(new ErrorResponseDto("invalid_jobs_token"));
     assertThat(missing.getStatusCode().value()).isEqualTo(401);
     assertThat(missing.getBody()).isEqualTo(new ErrorResponseDto("missing_jobs_token"));
-    verifyNoInteractions(locationRetentionJob, inviteService);
+    verifyNoInteractions(locationRetentionJob, inviteService, presenceService);
+  }
+
+  @Test
+  void presence_withTheToken_marksOfflineWhoStoppedSending() {
+    when(presenceService.markOfflineWhoStopped()).thenReturn(3);
+
+    var response = controller("the-jobs-token").presence("the-jobs-token");
+
+    assertThat(response.getStatusCode().value()).isEqualTo(200);
+    assertThat(response.getBody()).isEqualTo(new PresenceRunDto(3));
+  }
+
+  @Test
+  void presence_withAWrongToken_is401AndRunsNothing() {
+    var response = controller("the-jobs-token").presence("another-token");
+
+    assertThat(response.getStatusCode().value()).isEqualTo(401);
+    verifyNoInteractions(presenceService);
   }
 
   @Test

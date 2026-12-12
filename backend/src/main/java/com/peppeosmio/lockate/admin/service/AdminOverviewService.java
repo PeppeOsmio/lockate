@@ -71,17 +71,18 @@ public class AdminOverviewService {
   }
 
   AdminOverviewDto overview(LocalDateTime now) {
-    var countsTask = executor.submit(() -> repository.counts(now.minusDays(INACTIVE_DAYS)));
-    var redisTask =
+    var databaseTask =
         executor.submit(
             () ->
-                new RedisPart(
-                    presenceService.onlineCount(),
-                    retentionStatus(jobRunService.last(Job.LOCATION_RETENTION), now)));
-    var counts = await(countsTask, "The database");
-    var redis = await(redisTask, "Redis");
-    var online = redis == null ? null : redis.online();
-    var retention = redis == null ? null : redis.retention();
+                new DatabasePart(
+                    repository.counts(now.minusDays(INACTIVE_DAYS)),
+                    presenceService.onlineCount()));
+    var redisTask =
+        executor.submit(() -> retentionStatus(jobRunService.last(Job.LOCATION_RETENTION), now));
+    var database = await(databaseTask, "The database");
+    var retention = await(redisTask, "Redis");
+    var counts = database == null ? null : database.counts();
+    var online = database == null ? null : database.online();
     return new AdminOverviewDto(
         version,
         VersionController.SERVED_APIS,
@@ -91,14 +92,14 @@ public class AdminOverviewService {
         locationProperties.getDuration().toSeconds(),
         locationProperties.getSaveInterval().toSeconds(),
         locationProperties.getCron(),
-        counts != null,
-        redis != null,
+        database != null,
+        retention != null,
         counts,
         online,
         retention);
   }
 
-  private record RedisPart(long online, JobStatus retention) {}
+  private record DatabasePart(AdminOverviewDto.Counts counts, long online) {}
 
   // Null when the store fails or doesn't answer in time
   private <T> T await(Future<T> task, String store) {

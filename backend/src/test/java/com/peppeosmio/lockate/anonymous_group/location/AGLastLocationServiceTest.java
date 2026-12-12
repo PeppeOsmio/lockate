@@ -16,18 +16,18 @@ import com.peppeosmio.lockate.anonymous_group.entity.AGMemberLocationEntity;
 import com.peppeosmio.lockate.anonymous_group.entity.AnonymousGroupEntity;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGMemberNotFoundException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.InvalidLocationRangeException;
+import com.peppeosmio.lockate.anonymous_group.live.MemberLiveRepository;
 import com.peppeosmio.lockate.anonymous_group.mapper.LocationRecordMapper;
 import com.peppeosmio.lockate.anonymous_group.repository.AGLocationRepository;
 import com.peppeosmio.lockate.anonymous_group.repository.AGMemberRepository;
 import com.peppeosmio.lockate.common.classes.EncryptedString;
 import com.peppeosmio.lockate.common.dto.EncryptedDataDto;
-import com.peppeosmio.lockate.redis.RedisService;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,15 +37,14 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
 class AGLastLocationServiceTest {
 
-  @Mock private RedisService redisService;
-  @Mock private ObjectMapper objectMapper;
+  @Mock private MemberLiveRepository memberLiveRepository;
   @Mock private AGLocationConfigurationProperties agLocationConfigurationProperties;
   @Mock private AGMemberRepository agMemberRepository;
   @Mock private AGLocationRepository agLocationRepository;
@@ -63,8 +62,7 @@ class AGLastLocationServiceTest {
   void setUp() {
     service =
         new AGLastLocationService(
-            redisService,
-            objectMapper,
+            memberLiveRepository,
             agLocationConfigurationProperties,
             agMemberRepository,
             agLocationRepository,
@@ -101,28 +99,19 @@ class AGLastLocationServiceTest {
         at);
   }
 
-  private String key(UUID memberId) {
-    return "ag-location:" + groupId + ":" + memberId;
-  }
-
-  private String savedKey() {
-    return "ag-location-saved:" + groupId + ":" + memberId;
-  }
-
   private void stubPut(boolean dueForSaving) {
-    when(agLocationConfigurationProperties.getDuration()).thenReturn(Duration.ofDays(7));
-    when(agLocationConfigurationProperties.getSaveInterval()).thenReturn(Duration.ofMinutes(2));
-    when(objectMapper.writeValueAsString(record)).thenReturn("{record}");
-    when(redisService.setIfAbsent(savedKey(), "1", Duration.ofMinutes(2))).thenReturn(dueForSaving);
+    when(agLocationConfigurationProperties.getSaveInterval()).thenReturn(Duration.ofSeconds(30));
+    when(memberLiveRepository.put(groupId, memberId, record, timestamp.minusSeconds(30)))
+        .thenReturn(dueForSaving);
   }
 
   @Test
-  void put_keepsTheRecordForTheRetention() {
+  void put_keepsTheRecordAsTheMembersLastPosition() {
     stubPut(false);
 
     service.put(groupId, memberId, record);
 
-    verify(redisService).saveValue(key(memberId), "{record}", Duration.ofDays(7));
+    verify(memberLiveRepository).put(groupId, memberId, record, timestamp.minusSeconds(30));
   }
 
   @Test
@@ -187,6 +176,17 @@ class AGLastLocationServiceTest {
   }
 
   @Test
+  void put_aMemberAlreadyDeleted_keepsAndSavesNothing() {
+    when(agLocationConfigurationProperties.getSaveInterval()).thenReturn(Duration.ofSeconds(30));
+    when(memberLiveRepository.put(groupId, memberId, record, timestamp.minusSeconds(30)))
+        .thenThrow(new DataIntegrityViolationException("fk_member_live_member"));
+
+    service.put(groupId, memberId, record);
+
+    verifyNoInteractions(agMemberRepository, agLocationRepository);
+  }
+
+  @Test
   void put_theDatabaseFailing_leavesTheSaveToTheNextPosition() {
     stubPut(true);
     when(agMemberRepository.findById(memberId))
@@ -194,47 +194,37 @@ class AGLastLocationServiceTest {
 
     service.put(groupId, memberId, record);
 
-    verify(redisService).deleteValue(savedKey());
+    verify(memberLiveRepository).clearSaved(memberId);
   }
 
   @Test
-  void get_returnsOnlyTheMembersWithARecord() {
+  void get_returnsTheLastPositionsOfTheGroup() {
     var other = UUID.randomUUID();
-    when(redisService.getValues(List.of(key(memberId), key(other))))
-        .thenReturn(Arrays.asList("{record}", null));
-    when(objectMapper.readValue("{record}", LocationRecordDto.class)).thenReturn(record);
+    when(memberLiveRepository.find(groupId, List.of(memberId, other)))
+        .thenReturn(Map.of(memberId, record));
 
     var result = service.get(groupId, List.of(memberId, other));
 
-    assertThat(result).containsExactlyEntriesOf(java.util.Map.of(memberId, record));
+    assertThat(result).containsExactlyEntriesOf(Map.of(memberId, record));
   }
 
   @Test
-  void forget_deletesTheRecord() {
+  void forget_deletesTheLastPosition() {
     service.forget(groupId, memberId);
 
-    verify(redisService).deleteValue(key(memberId));
+    verify(memberLiveRepository).delete(memberId);
   }
 
   @Test
   void lastTimes_givesTheTimeOfEachMemberWithARecord() {
-    var otherGroup = UUID.randomUUID();
     var withRecord = new AGMemberRef(groupId, memberId);
-    var without = new AGMemberRef(otherGroup, UUID.randomUUID());
-    when(redisService.getValues(
-            List.of(key(memberId), "ag-location:" + otherGroup + ":" + without.memberId())))
-        .thenReturn(Arrays.asList("{record}", null));
-    when(objectMapper.readValue("{record}", LocationRecordDto.class)).thenReturn(record);
+    var without = new AGMemberRef(UUID.randomUUID(), UUID.randomUUID());
+    when(memberLiveRepository.recordedAt(List.of(memberId, without.memberId())))
+        .thenReturn(Map.of(memberId, timestamp));
 
     var result = service.lastTimes(List.of(withRecord, without));
 
-    assertThat(result).containsExactly(java.util.Map.entry(withRecord, record.timestamp()));
-  }
-
-  @Test
-  void lastTimes_noMembers_asksRedisNothing() {
-    assertThat(service.lastTimes(List.of())).isEmpty();
-    verifyNoInteractions(redisService);
+    assertThat(result).containsExactly(Map.entry(withRecord, timestamp));
   }
 
   private final Instant from = Instant.parse("2026-11-15T00:00:00Z");

@@ -75,26 +75,34 @@ registration is keyed by the authenticated member.
 
 ## Retention
 
-A member's positions are published every time and kept in Redis as its last position
-(`ag-location:{groupId}:{memberId}`, for the retention), which snapshots give at once. The post
-also saves it to the database when it is the member's first in 30 seconds
-(`lockate.retention.anonymous-group.location.save-interval`): `SET ag-location-saved:{groupId}:{memberId}
-NX EX 30` lets one post per interval through, across backend instances too. The save is done
-inside the request, not by a scheduled job, because a serverless host such as Cloud Run stops the
-CPU between requests; a database error doesn't fail the post, it frees the interval so the next
-post saves. The cost: a position sent inside the interval reaches the database only with the next
-post after it (a still member posts every 10 minutes), and the very last one before a member stops
-sharing only lives in Redis, which keeps it for the retention anyway; only a lost Redis would lose
-it. A member who leaves loses its key.
+A member's positions are published every time and kept as its last position in `member_live`, one
+row per member, which snapshots give at once. The same upsert decides whether the post also saves
+it to the history: when the member's last saved position is 30 seconds old or more
+(`lockate.retention.anonymous-group.location.save-interval`), it moves `saved_at` to this position
+and answers true, and two posts of the same member wait for each other on the row, so one post per
+interval saves, across backend instances too. The save is done inside the request, not by a
+scheduled job, because a serverless host such as Cloud Run stops the CPU between requests; a
+database error doesn't fail the post, it clears `saved_at` so the next post saves. The cost: a
+position sent inside the interval reaches the history only with the next post after it (a still
+member posts every 10 minutes), and the very last one before a member stops sharing only lives in
+`member_live`.
+
+`member_live` is `UNLOGGED`: every position rewrites its row, and skipping the write-ahead log
+makes that cheap. A crash of PostgreSQL empties it, and it isn't copied to replicas; snapshots then
+fall back to the saved positions until members post again, and those last unsaved positions are
+lost. It has only the index on the group, and a fill factor of 70, so the rewrite of a row stays in
+its page (a HOT update) and doesn't touch the index. A member who leaves loses its row (a foreign
+key on `ag_member` with `ON DELETE CASCADE`).
 
 The battery level travels in the same record, in Redis and on the stream, but only the latest is
 saved: on the member's row (`ag_member.battery_cipher`, `battery_iv`), written with its last
 position, never in `ag_member_location`, so the history has no battery. It is given only with a
 last position and lives exactly as long: the retention job never deletes a member's latest saved
 position (the one `ag_member.last_location_id` points to), and the battery goes with the member's
-row when it leaves. A snapshot whose Redis record is gone falls back to the saved position and its
+row when it leaves. A snapshot without a `member_live` row falls back to the saved position and its
 battery. The
-`LocationRetentionJob` deletes saved positions older than 7 days (`…location.duration`); an
+`LocationRetentionJob` deletes saved positions older than 7 days (`…location.duration`), and the
+`member_live` rows whose position is that old; an
 external scheduler runs it daily through `POST /api/v1/jobs/retention` ([Jobs](jobs.md)), at the
 time `…location.cron` says. The saved
 records are where a member who opens the map sees the others last were, and the members'

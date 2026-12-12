@@ -415,7 +415,6 @@ class AnonymousGroupServiceTest {
     service.deleteMember(groupId, authentication);
 
     verify(agMemberRepository).deleteById(memberId);
-    verify(presenceService).forget(groupId, memberId);
     verify(lastLocationService).forget(groupId, memberId);
     verify(inviteService).revokeInvitesMadeBy(groupId, memberId);
   }
@@ -1064,7 +1063,6 @@ class AnonymousGroupServiceTest {
     var order = inOrder(pushService, agMemberRepository);
     order.verify(pushService).notifyMember(member, AGFrameDto.memberLeft(memberId));
     order.verify(agMemberRepository).deleteById(memberId);
-    verify(presenceService).forget(groupId, memberId);
     verify(lastLocationService).forget(groupId, memberId);
     verify(inviteService).revokeInvitesMadeBy(groupId, memberId);
   }
