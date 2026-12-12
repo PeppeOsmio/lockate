@@ -396,7 +396,6 @@ fun MapScreen(
                 onJoinGroup = navigateToJoinAG,
                 onRemoveGroup = viewModel::removeLocalGroup,
                 onInvite = { selectedGroup?.let { navigateToInvite(it.internalId) } },
-                onOpenPlaces = { selectedGroup?.let { navigateToPlaces(it.internalId) } },
                 onSelectMember = ::selectMember,
                 onBackToGroup = detailsViewModel::clearSelectedMember,
                 onCloseSpot = detailsViewModel::closeSpot,
@@ -452,9 +451,13 @@ fun MapScreen(
             },
         ) {
             var previousContent by remember { mutableStateOf<SheetContent?>(null) }
+            // set by the locate button: it leaves the member for the group, and the map it
+            // centres must stay in sight
+            var keepSheetDown by remember { mutableStateOf(false) }
             LaunchedEffect(content) {
-                val opens = opensSheet(previousContent, content)
+                val opens = opensSheet(previousContent, content) && !keepSheetDown
                 previousContent = content
+                keepSheetDown = false
                 if (opens) sheetState.expand() else sheetState.partialExpand()
             }
             CollapsibleSheetScaffold(
@@ -601,8 +604,13 @@ fun MapScreen(
                                     .padding(16.dp)
                                     .padding(bottom = sheetPeekHeight),
                             onClick = {
-                                if (state.canShare) detailsViewModel.onTapMyLocation()
-                                else navigateToPermissions(null)
+                                if (state.canShare) {
+                                    keepSheetDown =
+                                        content is SheetContent.Member ||
+                                            content is SheetContent.Following ||
+                                            content is SheetContent.MemberSettings
+                                    detailsViewModel.onTapMyLocation()
+                                } else navigateToPermissions(null)
                             },
                         ) {
                             Icon(
