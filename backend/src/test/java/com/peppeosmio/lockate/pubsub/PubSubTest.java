@@ -3,6 +3,7 @@ package com.peppeosmio.lockate.pubsub;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -15,11 +16,15 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
@@ -32,6 +37,61 @@ class PubSubTest {
   @BeforeEach
   void setUp() {
     pubSub = new PubSub(notifier);
+  }
+
+  @AfterEach
+  void clearTransactionSynchronization() {
+    if (TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.clearSynchronization();
+    }
+  }
+
+  private void commit() {
+    TransactionSynchronizationManager.getSynchronizations().forEach(s -> s.afterCommit());
+  }
+
+  @Test
+  void publish_inATransaction_sendsOnlyAfterTheCommit() {
+    TransactionSynchronizationManager.initSynchronization();
+
+    pubSub.publish("ag-1-events", "{\"a\":1}");
+
+    verify(notifier, never()).notify(any());
+    commit();
+    verify(notifier).notify("ag-1-events\n{\"a\":1}");
+  }
+
+  @Test
+  void publish_inATransactionRolledBack_sendsNothing() {
+    TransactionSynchronizationManager.initSynchronization();
+
+    pubSub.publish("ag-1-events", "{\"a\":1}");
+    TransactionSynchronizationManager.getSynchronizations()
+        .forEach(s -> s.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
+    verify(notifier, never()).notify(any());
+  }
+
+  @Test
+  void publish_failingAfterTheCommit_isLoggedAndDoesNotReachTheCaller() {
+    doThrow(new DataAccessResourceFailureException("down")).when(notifier).notify(any());
+    TransactionSynchronizationManager.initSynchronization();
+    pubSub.publish("ag-1-events", "first");
+    pubSub.publish("ag-1-events", "second");
+
+    commit();
+
+    verify(notifier).notify("ag-1-events\nfirst");
+    verify(notifier).notify("ag-1-events\nsecond");
+  }
+
+  @Test
+  void publish_failingOutsideATransaction_isLoggedAndDoesNotReachTheCaller() {
+    doThrow(new DataAccessResourceFailureException("down")).when(notifier).notify(any());
+
+    pubSub.publish("ag-1-events", "{\"a\":1}");
+
+    verify(notifier).notify("ag-1-events\n{\"a\":1}");
   }
 
   @Test
@@ -101,6 +161,17 @@ class PubSubTest {
     pubSub.deliver("ag-1-events\nhello");
 
     assertThat(second).containsExactly("hello");
+  }
+
+  @Test
+  void missedMessages_runsWhatTheSubscribersRegistered() {
+    var ran = new ArrayList<String>();
+    pubSub.onMissedMessages(() -> ran.add("first"));
+    pubSub.onMissedMessages(() -> ran.add("second"));
+
+    pubSub.missedMessages();
+
+    assertThat(ran).containsExactly("first", "second");
   }
 
   @Test

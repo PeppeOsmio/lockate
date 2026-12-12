@@ -59,20 +59,26 @@ so any instance can serve any member. Nothing is decrypted on the way.
 
 The channels travel through PostgreSQL's `NOTIFY`, all on the one PostgreSQL channel
 `lockate_pubsub`: a notification carries the group channel, a newline and the frame (`PubSub`).
-Every instance takes one connection from the pool and keeps it in `LISTEN` (`PgListener`), so the
-pool has one connection less for requests; it hands each notification to the streams it has on
-that group channel. A publish runs on the caller's connection (`PgNotifier`): inside a transaction
-PostgreSQL sends it only when that commits, and drops it on a rollback.
+Every instance keeps two connections of the pool for this, so the pool has two less for requests:
+one in `LISTEN` (`PgListener`), which hands each notification to the streams it has on that group
+channel, and one with auto-commit that sends them (`PgNotifier`). Sending on a connection already
+held means a publish never waits for a free one while its caller holds another, which under load
+could empty the pool.
 
-- **Order**: PostgreSQL delivers the notifications in the order they were committed, and one thread
-  per instance hands them on, so each stream gets them in order. A `Stream` holds back what arrives
+Inside a transaction a publish waits for the commit and is dropped on a rollback, so nobody hears
+of a change that didn't happen. A publish that fails is logged and lost, and never undoes the
+change it announces: the change is already committed, and the app has it with its next snapshot.
+
+- **Order**: one connection per instance sends the notifications, one at a time, and one thread
+  per instance hands them on, so each stream gets an instance's frames in order. A `Stream` holds back what arrives
   while its snapshot is built.
 - **Size**: PostgreSQL refuses a notification of 8000 bytes or more. Frames are a few hundred bytes
   (every encrypted field has a fixed size; the snapshot is never published), and a larger one is
   refused before it is sent.
 - **A dropped connection**: the listener checks its connection every 10 seconds and opens a new one
   when it is gone, waiting from 1 to 30 seconds between tries. What is published in between doesn't
-  reach that instance's streams; the app has it with the next snapshot, when it opens the group or
-  its stream reconnects.
+  reach that instance's streams, so once it listens again it ends all of them: the apps reconnect
+  and get a snapshot with what they missed. A broken sending connection is replaced on the next
+  publish.
 - **Behind a pooler** (Supabase's), the listening connection needs the session mode: in transaction
   mode a `LISTEN` doesn't outlive its statement.

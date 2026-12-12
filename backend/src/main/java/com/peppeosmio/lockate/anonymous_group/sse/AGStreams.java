@@ -44,6 +44,8 @@ public class AGStreams {
     this.objectMapper = objectMapper;
     this.anonymousGroupService = anonymousGroupService;
     this.pubSub = pubSub;
+    // the apps reconnect at once and get a snapshot with what the streams missed
+    pubSub.onMissedMessages(this::endAll);
     heartbeats.scheduleAtFixedRate(
         this::sendHeartbeats, HEARTBEAT_SECONDS, HEARTBEAT_SECONDS, TimeUnit.SECONDS);
   }
@@ -126,6 +128,11 @@ public class AGStreams {
       }
     }
 
+    synchronized void end() {
+      close();
+      emitter.complete();
+    }
+
     synchronized void close() {
       if (closed) {
         return;
@@ -166,6 +173,10 @@ public class AGStreams {
 
   void closeAll() {
     streams.forEach(Stream::close);
+  }
+
+  void endAll() {
+    streams.forEach(Stream::end);
   }
 
   @PreDestroy

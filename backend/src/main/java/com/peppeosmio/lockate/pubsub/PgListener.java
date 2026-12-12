@@ -16,7 +16,8 @@ import org.springframework.stereotype.Component;
  * lasts as long as its connection, so it is never handed back while listening. Taking it from the
  * pool gives it the same settings as every other connection (credentials, SSL). Behind a pooler
  * such as Supabase's it needs the session mode. When the connection drops it takes a new one; what
- * is sent in between is lost, like a dropped Redis subscription before.
+ * is sent in between is lost, so once listening again it tells {@link PubSub}'s missed-messages
+ * listeners.
  */
 @Slf4j
 @Component
@@ -45,12 +46,17 @@ public class PgListener {
 
   private void run() {
     var backoff = Duration.ofSeconds(1);
+    var reconnecting = false;
     while (running) {
       Connection listening = null;
       try {
         listening = connect();
         connection = listening;
         backoff = Duration.ofSeconds(1);
+        if (reconnecting) {
+          pubSub.missedMessages();
+        }
+        reconnecting = true;
         var pg = listening.unwrap(PGConnection.class);
         while (running) {
           var notifications = pg.getNotifications(WAIT_MILLIS);

@@ -118,6 +118,17 @@ class AGStreamsTest {
   }
 
   @Test
+  void missedMessages_endsEveryStreamSoTheAppsReconnectWithASnapshot() throws Exception {
+    var onMissed = ArgumentCaptor.forClass(Runnable.class);
+    verify(pubSub).onMissedMessages(onMissed.capture());
+    var emitter = open(emptySnapshot());
+
+    onMissed.getValue().run();
+
+    assertThat(emitter.completed).isTrue();
+  }
+
+  @Test
   void open_sendsTheSnapshotFirst() throws Exception {
     var member =
         new AGMemberDto(

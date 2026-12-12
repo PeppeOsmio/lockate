@@ -94,10 +94,6 @@ public class AnonymousGroupService {
     publish(getAGEventsChannel(anonymousGroupId), frame);
   }
 
-  /**
-   * Inside a transaction the notification goes out only once it commits, so nobody hears of a
-   * change that is rolled back.
-   */
   private void publish(String channel, Object message) {
     pubSub.publish(channel, objectMapper.writeValueAsString(message));
   }
