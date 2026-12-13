@@ -7,6 +7,7 @@ import java.time.Duration;
 import javax.sql.DataSource;
 import lombok.extern.slf4j.Slf4j;
 import org.postgresql.PGConnection;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -26,16 +27,24 @@ public class PgListener {
   private static final int WAIT_MILLIS = 10_000;
   private static final int NETWORK_TIMEOUT_MILLIS = 30_000;
   private static final Duration MAX_BACKOFF = Duration.ofSeconds(30);
+  private static final Duration CHECK_EVERY = Duration.ofSeconds(10);
 
   private final DataSource dataSource;
   private final PubSub pubSub;
+  private final Duration checkEvery;
   private final Thread thread;
   private volatile boolean running = true;
   private volatile Connection connection;
 
+  @Autowired
   public PgListener(DataSource dataSource, PubSub pubSub) {
+    this(dataSource, pubSub, CHECK_EVERY);
+  }
+
+  PgListener(DataSource dataSource, PubSub pubSub, Duration checkEvery) {
     this.dataSource = dataSource;
     this.pubSub = pubSub;
+    this.checkEvery = checkEvery;
     this.thread = Thread.ofPlatform().name("pg-listener").daemon().unstarted(this::run);
   }
 
@@ -58,17 +67,22 @@ public class PgListener {
         }
         reconnecting = true;
         var pg = listening.unwrap(PGConnection.class);
+        var checkedAt = System.nanoTime();
         while (running) {
           var notifications = pg.getNotifications(WAIT_MILLIS);
-          if (notifications != null && notifications.length > 0) {
+          if (notifications != null) {
             for (var notification : notifications) {
               pubSub.deliver(notification.getParameter());
             }
-          } else {
-            // A connection gone without a word only shows when we write to it
+          }
+          // A connection gone without a word only shows when we write to it. Written to even while
+          // notifications keep coming: Supabase's pooler sends a client silent for a minute a
+          // ParameterStatus, which the driver can't read while it waits for notifications
+          if (System.nanoTime() - checkedAt >= checkEvery.toNanos()) {
             try (var statement = listening.createStatement()) {
               statement.execute("SELECT 1");
             }
+            checkedAt = System.nanoTime();
           }
         }
       } catch (SQLException | RuntimeException e) {

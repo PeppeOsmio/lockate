@@ -83,10 +83,13 @@ change it announces: the change is already committed, and the app has it with it
 - **Size**: PostgreSQL refuses a notification of 8000 bytes or more. Frames are a few hundred bytes
   (every encrypted field has a fixed size; the snapshot is never published), and a larger one is
   refused before it is sent.
-- **A dropped connection**: the listener checks its connection every 10 seconds and opens a new one
+- **A dropped connection**: the listener checks its connection every 10 seconds, notifications or
+  not, and opens a new one
   when it is gone, waiting from 1 to 30 seconds between tries. What is published in between doesn't
   reach that instance's streams, so once it listens again it ends all of them: the apps reconnect
   and get a snapshot with what they missed. A broken sending connection is replaced on the next
   publish.
 - **Behind a pooler** (Supabase's), the listening connection needs the session mode: in transaction
-  mode a `LISTEN` doesn't outlive its statement.
+  mode a `LISTEN` doesn't outlive its statement. Supavisor also sends a client that wrote nothing
+  for a minute a `ParameterStatus`, which pgjdbc can't read while it waits for notifications: the
+  check every 10 seconds is what keeps it from coming.
