@@ -28,10 +28,6 @@ import com.peppeosmio.lockate.exceptions.NoPermissionException
 import com.peppeosmio.lockate.service.ConfigSettings
 import com.peppeosmio.lockate.service.PermissionsService
 import com.peppeosmio.lockate.service.dataStore
-import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.decrementAndFetch
-import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.coroutines.resumeWithException
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.channels.BufferOverflow
@@ -66,7 +62,9 @@ class LocationService(
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
         )
 
-    @OptIn(ExperimentalAtomicApi::class) private val activeCollectors = AtomicInt(0)
+    // The collectors of getLocationUpdates. A plain Int is enough: only the synchronized
+    // onCollectorAdded and onCollectorRemoved use it.
+    private var activeCollectors = 0
     private var locationCallback: LocationCallback? = null
 
     // Fused keeps the CPU on only while it calls us: this lock keeps it on until the send loops
@@ -198,21 +196,22 @@ class LocationService(
         awaitClose { fusedLocationClient.removeLocationUpdates(callback) }
     }
 
-    @OptIn(ExperimentalAtomicApi::class)
+    @Synchronized
     private fun onCollectorAdded() {
-        if (activeCollectors.incrementAndFetch() == 1) {
+        if (activeCollectors == 0) {
             startLocationUpdates()
         }
+        activeCollectors++
     }
 
-    @OptIn(ExperimentalAtomicApi::class)
+    @Synchronized
     private fun onCollectorRemoved() {
-        if (activeCollectors.decrementAndFetch() == 0) {
+        activeCollectors--
+        if (activeCollectors == 0) {
             stopLocationUpdates()
         }
     }
 
-    @OptIn(ExperimentalAtomicApi::class)
     @Throws(NoPermissionException::class)
     private fun startLocationUpdates() {
         val request =

@@ -21,7 +21,9 @@ one at a time, so they reach the server in order. OkHttp keeps the
 connection open between posts (HTTP/2 over TLS when the server or its proxy offers it, HTTP/1.1
 keep-alive otherwise; the reverse proxy must allow it), so a post costs about as much as a socket
 frame. In a tunnel nothing is
-posted, and there is no connection state to clean up.
+posted, and there is no connection state to clean up. All the groups' send loops share one 2 s
+GPS request, made when the first of them needs it and removed when the last one stops; the count
+and the request change under one lock, since the loops switch mode at once on different threads.
 
 **Still.** `PositionProvider` releases the 2 s GPS request, posts the last good fix at once, then
 one on every fix of a high-accuracy Fused request every 10 minutes (`STILL_FIX_INTERVAL_MILLIS`).
