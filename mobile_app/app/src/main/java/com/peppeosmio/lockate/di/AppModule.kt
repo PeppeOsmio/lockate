@@ -40,12 +40,14 @@ import com.peppeosmio.lockate.service.push.PushRegistrationService
 import com.peppeosmio.lockate.service.version.apiCompatibility
 import com.peppeosmio.lockate.utils.SendLoopLog
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.sse.SSE
+import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
@@ -59,6 +61,14 @@ private val httpLogger =
             Log.d("HttpLogging", message)
         }
     }
+
+// The member token and the API key are secrets: anyone reading logcat could use them
+internal fun HttpClientConfig<*>.installHttpLogging(logger: Logger) {
+    install(Logging) {
+        this.logger = logger
+        sanitizeHeader { it == HttpHeaders.Authorization || it == "X-API-KEY" }
+    }
+}
 
 val appModule = module {
 
@@ -100,7 +110,7 @@ val appModule = module {
                 json(apiJson)
             }
 
-            install(Logging) { logger = httpLogger }
+            installHttpLogging(httpLogger)
         }
     }
 
