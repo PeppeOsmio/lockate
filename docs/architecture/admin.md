@@ -58,8 +58,9 @@ limit who reaches `/api/v1/admin/**`.
 ## Admin UI
 
 `admin_ui/` is a React single-page app (MUI, TanStack Query, React Router, Vite), served by nginx in
-the `lockate-admin-ui` image; `config.json`, filled at container start from `VITE_API_BASE_URL`,
-tells it where the backend is. The admin signs in with `ADMIN_API_KEY`, kept in `sessionStorage`,
+the `lockate-admin-ui` image, or by Firebase Hosting on staging and prod (`admin_ui/deploy-hosting.sh`);
+`config.json`, filled at container start from `VITE_API_BASE_URL` or written at deploy time, tells
+it where the backend is. The admin signs in with `ADMIN_API_KEY`, kept in `sessionStorage`,
 so it is gone with the tab; a 401 signs out and drops everything loaded.
 
 - **Overview** (the home page): what is wrong first (database down, a late job, no push

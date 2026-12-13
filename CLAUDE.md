@@ -24,6 +24,7 @@ The design lives in `docs/`, and it is the only place it is written down: `docs/
 | The jobs endpoints, the jobs token, the cron container | `docs/architecture/jobs.md` |
 | The hourly health check | `docs/architecture/health-check.md` |
 | App flavors, Firebase projects, staging | `docs/architecture/environments.md` |
+| `infra/`, our staging and prod servers on Google Cloud and Supabase | `docs/hosting.md` |
 | The app's theme, colours, app icon and shared components | `docs/architecture/app-ui.md` |
 | Versions and releases | `docs/versioning.md` |
 

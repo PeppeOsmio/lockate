@@ -37,6 +37,9 @@ The backend accepts the admin UI only from `ADMIN_UI_ORIGIN` (CORS), by default
 - In dev mode the backend URL is `VITE_API_BASE_URL`.
 - The production image (nginx) serves `config.json`, filled at start from the container's
   `VITE_API_BASE_URL`, so one image works with any backend.
+- `./deploy-hosting.sh staging|prod` builds the app, writes `config.json` with that environment's
+  backend and deploys it to Firebase Hosting, with the gcloud credentials. The site and its domain
+  are in `infra/live/<env>/admin-ui`.
 
 The admin key is kept in `sessionStorage`: it is gone when the tab is closed.
 

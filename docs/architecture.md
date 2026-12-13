@@ -128,4 +128,5 @@ sequenceDiagram
 | [Jobs](architecture/jobs.md) | The retention run by an external scheduler over HTTP, the jobs token |
 | [Health check](architecture/health-check.md) | The hourly check of servers, membership and push registrations |
 | [Environments](architecture/environments.md) | Prod and staging app flavors, Firebase and relay per environment |
+| [Hosting](hosting.md) | Our staging and prod servers: Cloud Run, Scheduler, Supabase, Firebase Hosting, domains |
 | [App UI](architecture/app-ui.md) | The Material 3 theme, colours with a meaning, the app icon, shared components, languages |
