@@ -173,6 +173,15 @@ resource "google_cloud_run_v2_service" "backend" {
         name  = "SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE"
         value = tostring(var.db_pool_size)
       }
+      # An idle instance keeps LISTEN, NOTIFY and one more connection; the rest close after a minute
+      env {
+        name  = "SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE"
+        value = "1"
+      }
+      env {
+        name  = "SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT"
+        value = "60000"
+      }
       env {
         name  = "REQUIRE_API_KEY"
         value = tostring(var.require_api_key)
@@ -252,6 +261,12 @@ resource "google_cloud_scheduler_job" "jobs" {
   region    = var.region
   schedule  = each.value
   time_zone = "Etc/UTC"
+
+  # A cold start can fail a run; both jobs can run again safely
+  retry_config {
+    retry_count          = 3
+    min_backoff_duration = "30s"
+  }
 
   http_target {
     http_method = "POST"

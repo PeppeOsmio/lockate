@@ -8,8 +8,8 @@ terraform {
 
 inputs = {
   project_id = "lockate-staging"
-  # Not europe-west4 like the backend: moving it would change its run.app address, which released
-  # backends use as their default PUSH_RELAY_URL
+  # The same region as prod's relay, which stays out of europe-west4 because released backends
+  # use its run.app address
   region        = "europe-west1"
   image_version = get_env("RELAY_VERSION", "")
   domain        = "push.staging.lockate.org"

@@ -11,10 +11,11 @@ case "${1:-}" in
   *) echo "usage: $0 staging|prod" >&2; exit 1 ;;
 esac
 
-# The Yarn version package.json pins, without needing Corepack installed
-yarn() { npx --yes corepack yarn "$@"; }
+# The Yarn version package.json pins, without needing Corepack installed. Both tools are pinned:
+# they run with the deployer's credentials
+yarn() { npx --yes corepack@0.37.0 yarn "$@"; }
 
 yarn install --immutable
 yarn build
 printf '{\n  "apiBaseUrl": "%s"\n}\n' "$api" > dist/config.json
-npx --yes firebase-tools@14 deploy --only hosting:admin --project "$project" --non-interactive
+npx --yes firebase-tools@14.27.0 deploy --only hosting:admin --project "$project" --non-interactive
