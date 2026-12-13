@@ -22,7 +22,7 @@ The backend and its Scheduler jobs run in `europe-west4`, the relay in `europe-w
 
 ## Backend
 
-A Cloud Run service with request-based billing, scaled to zero, at most 2 instances, 1 vCPU and
+A Cloud Run service with request-based billing, scaled to zero, at most 1 instance per revision, 1 vCPU and
 512 MiB, a request timeout of 60 minutes. The image is pulled from Docker Hub through an Artifact
 Registry remote repository in the same region; its version is `BACKEND_VERSION` at apply time. When
 an SSE stream reaches the timeout the app reconnects and gets a snapshot. Liquibase runs when an
@@ -33,13 +33,15 @@ instance starts. The service is public: `REQUIRE_API_KEY` is off on both, and th
 
 The backend connects to Supabase through the pooler in session mode (port 5432), as
 `postgres.<project ref>`, with TLS. In session mode the pooler admits as many clients as its pool
-size, 15 on the free plan: each instance holds 2 connections for `LISTEN`/`NOTIFY`
-([Real-time](architecture/realtime.md)) and a Hikari pool of 5, so 14 at most.
+size, 15 on the free plan. Each instance has a Hikari pool of at most 5, two of them held by
+`LISTEN` and `NOTIFY` ([Real-time](architecture/realtime.md)); an idle instance keeps one more and
+closes the others after a minute. A deploy runs the old revision and the new one: 10 at most.
 
 ## Jobs
 
 Two Cloud Scheduler jobs per environment POST to the backend with the `X-Jobs-Token` header
-([Jobs](architecture/jobs.md)): presence every 5 minutes, retention at midnight UTC.
+([Jobs](architecture/jobs.md)): presence every 5 minutes, retention at midnight UTC. A failed run
+is tried again up to 3 times, from 30 seconds later.
 
 ## Domains
 

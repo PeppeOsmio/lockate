@@ -49,11 +49,12 @@ variable "domain" {
 
 variable "max_instances" {
   type        = number
-  default     = 2
-  description = "Each instance holds 2 connections for LISTEN/NOTIFY plus its pool, and in session mode the Supabase pooler admits only its pool size (15 on the free plan) of clients"
+  default     = 1
+  description = "Per revision: while a deploy drains the old one, both run. In session mode the Supabase pooler admits only its pool size (15 on the free plan) of clients, and each instance opens up to db_pool_size"
 }
 
 variable "db_pool_size" {
-  type    = number
-  default = 5
+  type        = number
+  default     = 5
+  description = "Hikari's maximum pool size; LISTEN and NOTIFY each hold one of its connections"
 }

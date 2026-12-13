@@ -175,7 +175,7 @@ resource "local_sensitive_file" "dev_key" {
 }
 
 output "url" {
-  description = "Value for the backend's PUSH_RELAY_URL"
+  description = "The run.app address, which backends up to 0.13.0 use by default; new ones use the domain"
   value       = var.cloud_run ? google_cloud_run_v2_service.relay[0].uri : null
 }
 
