@@ -16,10 +16,6 @@ import com.google.android.gms.location.DetectedActivity
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.service.PermissionsService
 import com.peppeosmio.lockate.utils.SendLoopLog
-import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.decrementAndFetch
-import kotlin.concurrent.atomics.incrementAndFetch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -49,7 +45,9 @@ class ActivityService(
 ) {
     private val activity = MutableStateFlow(UserActivity.Unknown)
 
-    @OptIn(ExperimentalAtomicApi::class) private val activeCollectors = AtomicInt(0)
+    // The collectors of getActivityUpdates. A plain Int is enough: only the synchronized
+    // onCollectorAdded, onCollectorRemoved and onPermissionsChanged use it.
+    private var activeCollectors = 0
     private var receiver: BroadcastReceiver? = null
 
     // The CPU may sleep as soon as onReceive returns, before the send loops take the new activity
@@ -80,25 +78,26 @@ class ActivityService(
         }
     }
 
-    @OptIn(ExperimentalAtomicApi::class)
+    @Synchronized
     private fun onCollectorAdded() {
-        if (activeCollectors.incrementAndFetch() == 1) {
+        if (activeCollectors == 0) {
             startActivityUpdates()
         }
+        activeCollectors++
     }
 
-    @OptIn(ExperimentalAtomicApi::class)
+    @Synchronized
     private fun onCollectorRemoved() {
-        if (activeCollectors.decrementAndFetch() == 0) {
+        activeCollectors--
+        if (activeCollectors == 0) {
             stopActivityUpdates()
         }
     }
 
     /** Starts the updates that the missing permission didn't allow when the collectors came */
-    @OptIn(ExperimentalAtomicApi::class)
     @Synchronized
     fun onPermissionsChanged() {
-        if (activeCollectors.load() > 0) startActivityUpdates()
+        if (activeCollectors > 0) startActivityUpdates()
     }
 
     @Synchronized
