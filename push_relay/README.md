@@ -44,7 +44,7 @@ make all
 FCM_PROJECT_ID=my-project ./mvnw quarkus:dev
 
 # In the dev Docker Compose, with the backend (JVM dev mode, on localhost:3120, for the staging
-# Firebase project); `terragrunt apply` in terraform/live/staging writes its key first
+# Firebase project); `terragrunt apply` in ../infra/live/staging/push-relay writes its key first
 PUSH_RELAY_URL=http://push-relay:8080 docker compose -f ../dev-docker-compose.yml --profile relay up
 
 # Native image
@@ -53,17 +53,17 @@ docker build -f native.Dockerfile -t lockate-push-relay .
 
 ## Deploying with Terragrunt
 
-`terraform/modules/push-relay` creates, in one Google Cloud project:
+`infra/modules/push-relay` (at the repository root) creates, in one Google Cloud project:
 
 - with `cloud_run = true` (needs the Blaze plan): the `push-relay` service account (only the
   Firebase Cloud Messaging admin role, no key file), an Artifact Registry repository that proxies
-  Docker Hub, and the public Cloud Run service;
+  Docker Hub, the public Cloud Run service and, with `domain` set, its domain mapping;
 - with `dev_key_file` set: a `push-relay-dev` service account with the same role and a key written
   to that file, for a relay run locally. The key is also in the state.
 
-Terragrunt runs it per environment from `terraform/live/`: `prod` (project `lockate`, Cloud Run)
-and `staging` (project `lockate-staging`, Cloud Run and the dev key in
-`.secrets/service-account.json`).
+Terragrunt runs it per environment from `infra/live/<env>/push-relay`: `prod` (project `lockate`,
+Cloud Run, `push.lockate.org`) and `staging` (project `lockate-staging`, Cloud Run,
+`push.staging.lockate.org` and the dev key in `.secrets/service-account.json`).
 
 ```bash
 gcloud auth application-default login
@@ -71,11 +71,12 @@ gcloud auth application-default login
 export DOCKERHUB_USERNAME=<the release workflow's DOCKERHUB_USERNAME>
 export RELAY_VERSION=<release version, like 1.2.3>
 
-cd terraform/live/staging   # or prod
+cd ../infra/live/staging/push-relay   # or prod
 terragrunt apply
 ```
 
-`terragrunt output url` prints the environment's `PUSH_RELAY_URL`. The image exists once a
-`relay-vX.Y.Z` release has run. The state is `terraform.tfstate` in the environment's folder (not
-committed, and it holds the dev key): keep it, or switch `remote_state` in `live/root.hcl` to a GCS
+`terragrunt output url` prints the run.app address and `terragrunt output dns_records` the records
+to create at OVH for the domain, which is the environment's `PUSH_RELAY_URL`. The image exists once a
+`relay-vX.Y.Z` release has run. The state is `terraform.tfstate` in the unit's folder (not
+committed, and it holds the dev key): keep it, or switch `remote_state` in `infra/live/root.hcl` to a GCS
 bucket.
