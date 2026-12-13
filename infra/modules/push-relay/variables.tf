@@ -36,3 +36,9 @@ variable "dev_key_file" {
   default     = ""
   description = "Where to write a key of a push-relay-dev service account, for a relay run locally; empty creates none"
 }
+
+variable "domain" {
+  type        = string
+  default     = ""
+  description = "The custom domain mapped to the service, verified by the account that applies; empty maps none"
+}

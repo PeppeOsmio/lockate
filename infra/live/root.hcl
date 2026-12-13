@@ -1,5 +1,4 @@
-# Shared by every environment: the state stays next to the environment (not committed), and the
-# release to run comes from the environment
+# Shared by every unit: the state stays next to the unit (not committed)
 remote_state {
   backend = "local"
   generate = {
@@ -12,7 +11,5 @@ remote_state {
 }
 
 inputs = {
-  region         = "europe-west1"
   dockerhub_user = get_env("DOCKERHUB_USERNAME", "")
-  image_version  = get_env("RELAY_VERSION", "")
 }

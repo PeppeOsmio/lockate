@@ -104,6 +104,9 @@ resource "google_cloud_run_v2_service" "relay" {
   }
 
   lifecycle {
+    # Cloud Run reports a service-level scaling block of zeros we don't set; the instances are
+    # capped in template.scaling
+    ignore_changes = [scaling]
     precondition {
       condition     = var.dockerhub_user != "" && var.image_version != ""
       error_message = "Set DOCKERHUB_USERNAME and RELAY_VERSION to deploy the relay to Cloud Run."
@@ -120,6 +123,24 @@ resource "google_cloud_run_v2_service_iam_member" "public" {
   location = google_cloud_run_v2_service.relay[0].location
   role     = "roles/run.invoker"
   member   = "allUsers"
+}
+
+# --- Domain ---
+
+# A name of ours, so the relay can move (another region, off Cloud Run) without changing the
+# PUSH_RELAY_URL of every backend. Preview, free; the run.app address keeps working.
+resource "google_cloud_run_domain_mapping" "relay" {
+  count    = var.cloud_run && var.domain != "" ? 1 : 0
+  name     = var.domain
+  location = var.region
+
+  metadata {
+    namespace = var.project_id
+  }
+
+  spec {
+    route_name = google_cloud_run_v2_service.relay[0].name
+  }
 }
 
 # --- Key for a relay run on a developer's machine ---
@@ -156,4 +177,9 @@ resource "local_sensitive_file" "dev_key" {
 output "url" {
   description = "Value for the backend's PUSH_RELAY_URL"
   value       = var.cloud_run ? google_cloud_run_v2_service.relay[0].uri : null
+}
+
+output "dns_records" {
+  description = "The records to create at OVH for the domain"
+  value       = length(google_cloud_run_domain_mapping.relay) > 0 ? google_cloud_run_domain_mapping.relay[0].status[0].resource_records : null
 }

@@ -43,7 +43,7 @@ services:
       ADMIN_UI_ORIGIN: ${ADMIN_UI_ORIGIN:-http://localhost:5173}
       SERVER_PORT: "3118"
       # The staging relay, for the staging app flavor; http://push-relay:8080 for the local one
-      PUSH_RELAY_URL: ${PUSH_RELAY_URL:-https://lockate-push-relay-srwbosu4la-ew.a.run.app}
+      PUSH_RELAY_URL: ${PUSH_RELAY_URL:-https://push.staging.lockate.org}
     ports:
       - "3118:3118"
     depends_on:
@@ -56,7 +56,7 @@ services:
   # The push relay in JVM dev mode, for working on the relay itself: started only with
   # `--profile relay`, and used by the backend with PUSH_RELAY_URL=http://push-relay:8080. It is for
   # the staging Firebase project (the staging app flavor) and needs the key that `terragrunt apply` in
-  # push_relay/terraform/live/staging writes to push_relay/.secrets/service-account.json (not
+  # infra/live/staging/push-relay writes to push_relay/.secrets/service-account.json (not
   # committed); without it pushes fail with 502 and everything else works
   push-relay:
     profiles: [relay]
