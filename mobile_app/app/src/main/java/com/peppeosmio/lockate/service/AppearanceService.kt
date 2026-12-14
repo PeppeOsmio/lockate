@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.service
 
 import android.app.UiModeManager
 import android.content.Context
+import android.os.Build
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.peppeosmio.lockate.domain.Accent
@@ -25,8 +26,9 @@ class AppearanceService(
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[ConfigSettings.THEME_MODE] = mode.name }
-        // Android keeps it too, so the window it draws before the app's first frame already has
-        // the right background
+        // Android 12+ keeps it too, so the window it draws before the app's first frame already
+        // has the right background
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         context
             .getSystemService(UiModeManager::class.java)
             .setApplicationNightMode(

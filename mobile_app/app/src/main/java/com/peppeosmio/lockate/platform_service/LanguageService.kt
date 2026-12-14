@@ -10,7 +10,7 @@ import com.peppeosmio.lockate.domain.phoneLanguage
 
 /**
  * The app's own language, kept by Android (the same setting as in the system's app settings).
- * Android 12 has no per-app language, so there the app only follows the phone.
+ * Per-app language came with Android 13, so before it the app only follows the phone.
  */
 class LanguageService(private val context: Context) {
 
