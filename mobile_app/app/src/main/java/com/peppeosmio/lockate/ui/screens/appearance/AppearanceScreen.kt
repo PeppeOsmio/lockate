@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -61,11 +62,11 @@ import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Accent
 import com.peppeosmio.lockate.domain.AccentPreset
+import com.peppeosmio.lockate.domain.AppIcon
 import com.peppeosmio.lockate.domain.Appearance
 import com.peppeosmio.lockate.domain.ThemeMode
 import com.peppeosmio.lockate.ui.composables.CheckSwitch
 import com.peppeosmio.lockate.ui.composables.FormField
-import com.peppeosmio.lockate.ui.composables.InfoCard
 import com.peppeosmio.lockate.ui.composables.PreviewSurface
 import com.peppeosmio.lockate.ui.composables.SectionTitle
 import com.peppeosmio.lockate.ui.composables.ThemePreviews
@@ -313,9 +314,10 @@ private fun SwatchBadge(icon: ImageVector) {
 @Composable
 private fun AppIconRow(appearance: Appearance, onIconFollowsAccent: (Boolean) -> Unit) {
     val transparent = ListItemDefaults.colors(containerColor = Color.Transparent)
-    val icon = @Composable { AppIcon(appearance.iconPreset) }
-    when (val accent = appearance.accent) {
-        is Accent.Preset ->
+    val icon = @Composable { AppIcon(appearance.icon) }
+    when (appearance.accent) {
+        is Accent.Preset,
+        Accent.System ->
             ListItem(
                 modifier =
                     Modifier.toggleable(
@@ -333,37 +335,30 @@ private fun AppIconRow(appearance: Appearance, onIconFollowsAccent: (Boolean) ->
                     CheckSwitch(checked = appearance.iconFollowsAccent, onCheckedChange = null)
                 },
             )
-        Accent.System,
-        is Accent.Custom -> {
+        is Accent.Custom ->
             ListItem(
                 colors = transparent,
                 leadingContent = icon,
                 headlineContent = { Text(stringResource(R.string.settings_icon)) },
-                supportingContent = {
-                    Text(
-                        stringResource(
-                            if (accent == Accent.System) R.string.settings_icon_stays_system
-                            else R.string.settings_icon_stays_custom
-                        )
-                    )
-                },
+                supportingContent = { Text(stringResource(R.string.settings_icon_stays_custom)) },
             )
-            if (accent == Accent.System) {
-                InfoCard(
-                    text = stringResource(R.string.settings_icon_themed_hint),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                )
-            }
-        }
     }
     Spacer(Modifier.height(16.dp))
 }
 
-/** The launcher icon as it looks: the white mark on the preset's disc */
+/** The launcher icon as it looks: the white mark on its disc */
 @Composable
-private fun AppIcon(preset: AccentPreset) {
+private fun AppIcon(icon: AppIcon) {
+    val disc =
+        when (icon) {
+            is AppIcon.Preset -> Color(icon.preset.seed)
+            // the same colour as the disc of ic_launcher_system
+            AppIcon.System ->
+                if (supportsDynamicColor) colorResource(android.R.color.system_accent1_500)
+                else Color(AccentPreset.Orange.seed)
+        }
     Box(
-        modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(preset.seed)),
+        modifier = Modifier.size(40.dp).clip(CircleShape).background(disc),
         contentAlignment = Alignment.Center,
     ) {
         // a launcher shows the middle 72 dp of the 108 dp adaptive foreground, so on a 40 dp disc

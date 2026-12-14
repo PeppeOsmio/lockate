@@ -47,9 +47,7 @@
     <string name="settings_icon_follows">Icona dell\'app in questo colore</string>
     <string name="settings_icon_follows_hint">Cambia nella schermata Home quando esci dall\'app</string>
     <string name="settings_icon">Icona dell\'app</string>
-    <string name="settings_icon_stays_system">Resta arancione con i colori di sistema</string>
     <string name="settings_icon_stays_custom">Resta arancione con un colore personalizzato</string>
-    <string name="settings_icon_themed_hint">Per abbinare l\'icona ai colori di sistema, attiva le icone a tema nelle impostazioni della schermata Home.</string>
     <string name="settings_custom_title">Colore personalizzato</string>
     <string name="settings_custom_icon_hint">Con un colore personalizzato l\'icona dell\'app resta arancione.</string>
     <string name="settings_custom_hue">Tonalità</string>

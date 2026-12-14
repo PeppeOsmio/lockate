@@ -46,7 +46,7 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:theme="@style/Theme.Lockate" />
-        <!-- One launcher entry per accent preset, only one enabled: see AppIconService -->
+        <!-- One launcher entry per app icon, only one enabled: see AppIconService -->
         <activity-alias
             android:name=".LauncherOrange"
             android:enabled="true"
@@ -125,6 +125,18 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_green"
             android:roundIcon="@mipmap/ic_launcher_green"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherSystem"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_system"
+            android:roundIcon="@mipmap/ic_launcher_system"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
