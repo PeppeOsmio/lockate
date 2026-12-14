@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -39,15 +41,21 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
+import com.peppeosmio.lockate.ui.composables.listRoomPx
 import com.peppeosmio.lockate.utils.UiText
 
 /**
@@ -77,8 +86,32 @@ fun FloatingGroupBar(
     onSelectGroup: (anonymousGroupInternalId: Long) -> Unit,
     onCreateGroup: () -> Unit,
     onJoinGroup: () -> Unit,
+    contentTopInRootPx: Float,
+    contentHeightPx: Int,
+    sheetTopPx: () -> Float?,
     groupMenu: @Composable (onDismiss: () -> Unit) -> Unit,
 ) {
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val capPx = with(density) { (LocalConfiguration.current.screenHeightDp.dp * 0.6f).toPx() }
+    val currentSheetTopPx by rememberUpdatedState(sheetTopPx)
+    var listTopInRootPx by remember { mutableFloatStateOf(0f) }
+    // derived, so a sheet drag or the keyboard recomposes the picker only when the room changes
+    val listMaxHeight by
+        remember(density, ime, capPx, contentTopInRootPx, contentHeightPx) {
+            derivedStateOf {
+                with(density) {
+                    listRoomPx(
+                            listTopPx = listTopInRootPx - contentTopInRootPx,
+                            contentHeightPx = contentHeightPx,
+                            sheetTopPx = currentSheetTopPx(),
+                            imeBottomPx = ime.getBottom(density),
+                            capPx = capPx,
+                        )
+                        .toDp()
+                }
+            }
+        }
     Surface(
         modifier =
             modifier
@@ -91,35 +124,42 @@ fun FloatingGroupBar(
     ) {
         Column(modifier = Modifier.animateContentSize()) {
             if (isPickerOpen) {
-                PickerHeader(query = query, onQueryChange = onQueryChange, onClose = onClosePicker)
-                HorizontalDivider()
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Column(
+                    modifier =
+                        Modifier.onGloballyPositioned { listTopInRootPx = it.boundsInRoot().bottom }
                 ) {
-                    FilledTonalButton(onClick = onCreateGroup, modifier = Modifier.weight(1f)) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.size(8.dp))
-                        Text(stringResource(R.string.map_picker_new_group))
-                    }
-                    FilledTonalButton(onClick = onJoinGroup, modifier = Modifier.weight(1f)) {
-                        Icon(
-                            painterResource(R.drawable.baseline_person_add_24),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.size(8.dp))
-                        Text(stringResource(R.string.map_picker_join))
+                    PickerHeader(
+                        query = query,
+                        onQueryChange = onQueryChange,
+                        onClose = onClosePicker,
+                    )
+                    HorizontalDivider()
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilledTonalButton(onClick = onCreateGroup, modifier = Modifier.weight(1f)) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.size(8.dp))
+                            Text(stringResource(R.string.map_picker_new_group))
+                        }
+                        FilledTonalButton(onClick = onJoinGroup, modifier = Modifier.weight(1f)) {
+                            Icon(
+                                painterResource(R.drawable.baseline_person_add_24),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.size(8.dp))
+                            Text(stringResource(R.string.map_picker_join))
+                        }
                     }
                 }
-                LazyColumn(
-                    modifier =
-                        Modifier.heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.6f)
-                ) {
+                LazyColumn(modifier = Modifier.heightIn(max = listMaxHeight)) {
                     items(groups, key = { it.internalId }) { group ->
                         GroupRow(
                             group = group,

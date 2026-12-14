@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,6 +60,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,8 +74,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
@@ -94,6 +96,7 @@ import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.service.SearchResult
 import com.peppeosmio.lockate.ui.composables.CollapsibleSheetScaffold
 import com.peppeosmio.lockate.ui.composables.FormField
+import com.peppeosmio.lockate.ui.composables.listRoomPx
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MyMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlaceOverlay
@@ -227,7 +230,35 @@ private fun EditorContent(
 
     val density = LocalDensity.current
     var mapHeightPx by remember { mutableIntStateOf(0) }
+    var contentTopPx by remember { mutableFloatStateOf(0f) }
     var searchBarBottomPx by remember { mutableIntStateOf(0) }
+    var searchHeaderBottomPx by remember { mutableFloatStateOf(0f) }
+    val ime = WindowInsets.ime
+    val resultsCapPx =
+        with(density) { (LocalConfiguration.current.screenHeightDp.dp * 0.5f).toPx() }
+    // derived and read only by the search bar, so a sheet drag or the keyboard doesn't recompose
+    // the map
+    val resultsMaxHeight =
+        remember(density, ime, resultsCapPx) {
+            derivedStateOf {
+                with(density) {
+                    listRoomPx(
+                            listTopPx = searchHeaderBottomPx - contentTopPx,
+                            contentHeightPx = mapHeightPx,
+                            sheetTopPx =
+                                runCatching { scaffoldState.bottomSheetState.requireOffset() }
+                                    .getOrNull(),
+                            imeBottomPx = ime.getBottom(density),
+                            capPx = resultsCapPx,
+                        )
+                        .toDp()
+                }
+            }
+        }
+    // IME insets belong to the window, so the sheet's padding for the keyboard would grow it up
+    // over the map when the search raised the keyboard. It follows whichever focused last, so the
+    // padding still slides down with the keyboard when the focus is cleared
+    var keyboardForFields by remember { mutableStateOf(false) }
 
     // the search bar covers the top of the map and the sheet the bottom, so the place is centred
     // in what is left between them
@@ -389,10 +420,17 @@ private fun EditorContent(
                 state = state,
                 viewModel = viewModel,
                 onRadiusChangeFinished = { showPlaceWhenSheetSettles(recenter = false) },
+                padForKeyboard = keyboardForFields,
+                onFocused = { keyboardForFields = true },
             )
         },
     ) { sheetPeekHeight ->
-        Box(Modifier.fillMaxSize().onSizeChanged { mapHeightPx = it.height }) {
+        Box(
+            Modifier.fillMaxSize().onGloballyPositioned {
+                mapHeightPx = it.size.height
+                contentTopPx = it.boundsInRoot().top
+            }
+        ) {
             EditorMap(
                 state = state,
                 mapState = mapState,
@@ -401,9 +439,11 @@ private fun EditorContent(
             )
             SearchBar(
                 modifier =
-                    Modifier.align(Alignment.TopCenter).onGloballyPositioned {
-                        searchBarBottomPx = it.boundsInParent().bottom.toInt()
-                    },
+                    Modifier.align(Alignment.TopCenter)
+                        .onGloballyPositioned {
+                            searchBarBottomPx = it.boundsInParent().bottom.toInt()
+                        }
+                        .onFocusChanged { if (it.hasFocus) keyboardForFields = false },
                 state = state,
                 onQueryChange = { query ->
                     val near = mapState.cameraPosition.center
@@ -421,6 +461,8 @@ private fun EditorContent(
                     viewModel.selectSearchCoordinates()
                     showPlaceWhenSheetSettles(recenter = true)
                 },
+                onHeaderBottomInRoot = { searchHeaderBottomPx = it },
+                resultsMaxHeight = { resultsMaxHeight.value },
                 navigateBack = navigateBack,
             )
             if (scaffoldState.bottomSheetState.targetValue != SheetValue.Expanded) {
@@ -450,6 +492,8 @@ private fun SearchBar(
     onClear: () -> Unit,
     onSelectResult: (SearchResult) -> Unit,
     onSelectCoordinates: () -> Unit,
+    onHeaderBottomInRoot: (Float) -> Unit,
+    resultsMaxHeight: () -> Dp,
     navigateBack: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
@@ -466,7 +510,10 @@ private fun SearchBar(
     ) {
         Column(modifier = Modifier.animateContentSize()) {
             Row(
-                modifier = Modifier.padding(horizontal = 4.dp),
+                modifier =
+                    Modifier.padding(horizontal = 4.dp).onGloballyPositioned {
+                        onHeaderBottomInRoot(it.boundsInRoot().bottom)
+                    },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = navigateBack) {
@@ -524,10 +571,7 @@ private fun SearchBar(
                 searchCoordinates != null || state.searchResults.isNotEmpty() || state.searchFailed
             ) {
                 HorizontalDivider()
-                LazyColumn(
-                    modifier =
-                        Modifier.heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.5f)
-                ) {
+                LazyColumn(modifier = Modifier.heightIn(max = resultsMaxHeight())) {
                     searchCoordinates?.let { coordinates ->
                         item {
                             SearchResult(
@@ -583,11 +627,14 @@ private fun EditorFields(
     state: PlaceEditorState,
     viewModel: PlaceEditorViewModel,
     onRadiusChangeFinished: () -> Unit,
+    padForKeyboard: Boolean,
+    onFocused: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
     Column(
         modifier =
-            Modifier.imePadding()
+            Modifier.onFocusChanged { if (it.hasFocus) onFocused() }
+                .then(if (padForKeyboard) Modifier.imePadding() else Modifier)
                 .verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
     ) {
