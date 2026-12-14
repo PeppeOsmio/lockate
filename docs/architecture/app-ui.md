@@ -111,15 +111,23 @@ than the pin every map app uses.
   where an orange can't get much brighter before white drops under 3:1, while a little towards
   red it can be brighter at the same contrast, and `#E07000` gets 3.2:1. Redder still would read
   as an alert. The theme is built from this orange, so the icon and the screens share one hue.
-- **The icon follows a preset accent.** Android can't recolour a launcher icon, so each preset has
-  its own launcher entry: an `activity-alias` of `MainActivity` (`.LauncherOrange`,
-  `.LauncherBlue`…) with an adaptive icon whose disc is the seed (`mipmap-anydpi/ic_launcher_<preset>.xml`).
+- **The icon follows a preset accent or the system's colours.** Android can't recolour a launcher
+  icon, so each icon (`AppIcon`) has its own launcher entry: an `activity-alias` of `MainActivity`
+  (`.LauncherOrange`, `.LauncherBlue`…) with an adaptive icon whose disc is the seed
+  (`mipmap-anydpi/ic_launcher_<preset>.xml`). With System the entry is `.LauncherSystem`, whose
+  disc is `@android:color/system_accent1_500` (`mipmap-anydpi-v31/ic_launcher_system.xml`): the
+  system's accent at tone 50, so white on it stays above 3:1 whatever the colour. The launcher
+  draws it when the entry is enabled and keeps it in its icon cache, which it refreshes only when
+  the app changes (an update, a component enabled or disabled), not when the system's colours
+  change: the icon keeps the colour the phone had when System was picked, until the next update of
+  the app. Themed icons, from Android 13, use the `monochrome` layer and follow the colours. Its
+  `mipmap-anydpi` fallback is orange, only so the manifest resolves on Android 10 and 11, which
+  never enable it.
   Only one is enabled; `AppIconService` enables the new one before disabling the old, so the app
   never has none. Android closes the task opened from an entry the moment that entry is disabled,
   so the switch waits until the app leaves the screen (`MainActivity.onStop`), and the row says the
   icon "changes on the home screen when you leave the app". White on every seed stays above 3:1. "App icon in this colour" can keep it
-  orange. With System or Custom the icon stays orange: Android 13 and later themed icons match
-  the system's colours, and a custom colour has no icon. Switching the alias removes a home screen
+  orange. With Custom the icon stays orange: a custom colour has no icon. Switching the alias removes a home screen
   shortcut to the old one, which the launcher can't move.
 - `drawable/ic_notification.xml` is the same path in the 20 dp live area of a 24 dp icon. The
   needle point holds at that size (24 dp is more than 60 pixels on today's phones), so there is no

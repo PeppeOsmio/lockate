@@ -46,12 +46,12 @@ class AppearanceService(
                 it[ConfigSettings.ACCENT] = accent.key
                 if (accent is Accent.Custom) it[ConfigSettings.CUSTOM_ACCENT] = accent.argb
             }
-        appIconService.request(prefs.appearance().iconPreset)
+        appIconService.request(prefs.appearance().icon)
     }
 
     suspend fun setIconFollowsAccent(follows: Boolean) {
         val prefs = context.dataStore.edit { it[ConfigSettings.APP_ICON_FOLLOWS_ACCENT] = follows }
-        appIconService.request(prefs.appearance().iconPreset)
+        appIconService.request(prefs.appearance().icon)
     }
 
     private fun Preferences.appearance(): Appearance =

@@ -54,20 +54,47 @@ class AppearanceTest {
     @Test
     fun `the icon takes the colour of a preset`() {
         val appearance = Appearance(accent = Accent.Preset(AccentPreset.Teal))
-        assertEquals(AccentPreset.Teal, appearance.iconPreset)
+        assertEquals(AppIcon.Preset(AccentPreset.Teal), appearance.icon)
+    }
+
+    @Test
+    fun `the icon takes the system's colours`() {
+        assertEquals(AppIcon.System, Appearance(accent = Accent.System).icon)
     }
 
     @Test
     fun `the icon stays orange when it doesn't follow the accent`() {
-        val appearance =
-            Appearance(accent = Accent.Preset(AccentPreset.Teal), iconFollowsAccent = false)
-        assertEquals(AccentPreset.Orange, appearance.iconPreset)
+        val orange = AppIcon.Preset(AccentPreset.Orange)
+        assertEquals(
+            orange,
+            Appearance(accent = Accent.Preset(AccentPreset.Teal), iconFollowsAccent = false).icon,
+        )
+        assertEquals(orange, Appearance(accent = Accent.System, iconFollowsAccent = false).icon)
     }
 
     @Test
-    fun `the icon stays orange with system and custom colours`() {
-        assertEquals(AccentPreset.Orange, Appearance(accent = Accent.System).iconPreset)
-        assertEquals(AccentPreset.Orange, Appearance(accent = Accent.Custom(0)).iconPreset)
+    fun `the icon stays orange with a custom colour`() {
+        assertEquals(
+            AppIcon.Preset(AccentPreset.Orange),
+            Appearance(accent = Accent.Custom(0)).icon,
+        )
+    }
+
+    @Test
+    fun `every icon has its own launcher entry`() {
+        assertEquals(
+            listOf(
+                "LauncherOrange",
+                "LauncherRed",
+                "LauncherPink",
+                "LauncherPurple",
+                "LauncherBlue",
+                "LauncherTeal",
+                "LauncherGreen",
+                "LauncherSystem",
+            ),
+            AppIcon.entries.map { it.launcherName },
+        )
     }
 
     @Test

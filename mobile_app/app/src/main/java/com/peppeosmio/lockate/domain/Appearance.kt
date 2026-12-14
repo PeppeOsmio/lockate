@@ -52,18 +52,42 @@ sealed interface Accent {
     }
 }
 
+/** A launcher icon: the white mark on a preset's disc, or on Android's own colour */
+sealed interface AppIcon {
+    /** The name of its launcher entry in the manifest, an activity-alias of MainActivity */
+    val launcherName: String
+
+    data class Preset(val preset: AccentPreset) : AppIcon {
+        override val launcherName: String
+            get() = "Launcher${preset.name}"
+    }
+
+    data object System : AppIcon {
+        override val launcherName = "LauncherSystem"
+    }
+
+    companion object {
+        val entries: List<AppIcon> = AccentPreset.entries.map { Preset(it) } + System
+    }
+}
+
 data class Appearance(
     val themeMode: ThemeMode = ThemeMode.System,
     val accent: Accent = Accent.Preset(AccentPreset.Orange),
     val iconFollowsAccent: Boolean = true,
 ) {
     /**
-     * The launcher icon's colour. Icons are images in the app, so only the presets have one: with
-     * the system's colours or a custom one the icon stays orange.
+     * The launcher icon. Each icon is a launcher entry in the app, so a custom colour has none and
+     * keeps the orange one.
      */
-    val iconPreset: AccentPreset
+    val icon: AppIcon
         get() =
-            (accent as? Accent.Preset)?.preset?.takeIf { iconFollowsAccent } ?: AccentPreset.Orange
+            when {
+                !iconFollowsAccent -> AppIcon.Preset(AccentPreset.Orange)
+                accent is Accent.Preset -> AppIcon.Preset(accent.preset)
+                accent == Accent.System -> AppIcon.System
+                else -> AppIcon.Preset(AccentPreset.Orange)
+            }
 }
 
 /** Reads the saved values; anything missing or unknown is the default */
