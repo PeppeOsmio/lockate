@@ -1,6 +1,5 @@
 package com.peppeosmio.lockate.ui.screens.appearance
 
-import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -71,6 +70,7 @@ import com.peppeosmio.lockate.ui.composables.PreviewSurface
 import com.peppeosmio.lockate.ui.composables.SectionTitle
 import com.peppeosmio.lockate.ui.composables.ThemePreviews
 import com.peppeosmio.lockate.ui.theme.LockateTheme
+import com.peppeosmio.lockate.ui.theme.supportsDynamicColor
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -156,9 +156,8 @@ private fun ThemeModeButtons(selected: ThemeMode, onSelect: (ThemeMode) -> Unit)
 private fun Swatches(selected: Accent, onAccent: (Accent) -> Unit, onCustom: () -> Unit) {
     val context = LocalContext.current
     val dark = LockateTheme.isDark
-    // Dynamic colour came with Android 12
     val systemSwatches =
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) emptyList()
+        if (!supportsDynamicColor) emptyList()
         else {
             val system =
                 if (dark) dynamicDarkColorScheme(context).primary
