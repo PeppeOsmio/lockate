@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.theme
 
 import android.content.Context
 import android.os.Build
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -32,6 +33,10 @@ fun seedColorScheme(seed: Color, dark: Boolean): ColorScheme {
         )
 }
 
+/** Dynamic colour came with Android 12; before it the System accent isn't offered */
+@ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
+val supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
 /** Orange keeps its fixed scheme, so the default looks exactly as it always has */
 fun colorSchemeOf(accent: Accent, dark: Boolean, context: Context): ColorScheme =
     when (accent) {
@@ -40,8 +45,7 @@ fun colorSchemeOf(accent: Accent, dark: Boolean, context: Context): ColorScheme 
         is Accent.Custom -> seedColorScheme(Color(accent.argb), dark)
         Accent.System ->
             when {
-                Build.VERSION.SDK_INT < Build.VERSION_CODES.S ->
-                    if (dark) DarkColorScheme else LightColorScheme
+                !supportsDynamicColor -> if (dark) DarkColorScheme else LightColorScheme
                 dark -> dynamicDarkColorScheme(context)
                 else -> dynamicLightColorScheme(context)
             }
