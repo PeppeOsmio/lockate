@@ -274,7 +274,9 @@ the map's, with the radius, the same bell as a switch, "Here now · N" with one 
 inside, and "Delete place" at the bottom. A member's row opens
 the map on that member. Delete lives here and not in the editor, so the editor only edits, and
 going back from it returns to the place's page. When the place disappears, deleted here or by
-someone else, the page goes back to the list.
+someone else, the page goes back to the list. Adding or editing a place searches from the bar on
+the map. The results stop above the keyboard and the sheet, and the sheet rises for the keyboard
+only when one of its own fields raised it, so the search doesn't lift it.
 
 On the map a place is a pin with its name, never a drawn area: with dozens of places, or large
 ones, drawn areas would cover the map and the members, and a 30 m place seen from afar would
@@ -324,7 +326,8 @@ names the server. The pencil on a row opens the server screen, which has three m
 
 - **The group picker** opens from the top bar: search, New group and Join, and one row per group
   of the server in use, with whether this phone shares and how many members it has ("Sharing · 3
-  members", "Not sharing · only you"), or why it can't be used anymore.
+  members", "Not sharing · only you"), or why it can't be used anymore. The list stops above the
+  keyboard and above the map's sheet.
 - **New group** asks for the group's name and this member's name; the map then opens on the
   group, alone in it.
 - **Join a group**: Paste link and Scan QR code ([Invites](invites.md)). A link lands on a
