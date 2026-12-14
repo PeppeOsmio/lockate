@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.ui.screens.appearance
 
+import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -155,20 +156,26 @@ private fun ThemeModeButtons(selected: ThemeMode, onSelect: (ThemeMode) -> Unit)
 private fun Swatches(selected: Accent, onAccent: (Accent) -> Unit, onCustom: () -> Unit) {
     val context = LocalContext.current
     val dark = LockateTheme.isDark
-    val system =
-        if (dark) dynamicDarkColorScheme(context).primary
-        else dynamicLightColorScheme(context).primary
+    // Dynamic colour came with Android 12
+    val systemSwatches =
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) emptyList()
+        else {
+            val system =
+                if (dark) dynamicDarkColorScheme(context).primary
+                else dynamicLightColorScheme(context).primary
+            listOf(
+                SwatchItem(
+                    stringResource(R.string.settings_swatch_system),
+                    selected == Accent.System,
+                    SolidFill(system),
+                    icon = R.drawable.outline_smartphone_24,
+                ) {
+                    onAccent(Accent.System)
+                }
+            )
+        }
     val swatches =
-        listOf(
-            SwatchItem(
-                stringResource(R.string.settings_swatch_system),
-                selected == Accent.System,
-                SolidFill(system),
-                icon = R.drawable.outline_smartphone_24,
-            ) {
-                onAccent(Accent.System)
-            }
-        ) +
+        systemSwatches +
             AccentPreset.entries.map { preset ->
                 val accent = Accent.Preset(preset)
                 SwatchItem(

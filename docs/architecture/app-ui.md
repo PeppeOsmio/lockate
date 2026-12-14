@@ -17,9 +17,9 @@ the app icon's orange `#E07000`; the Appearance screen (below) can change both. 
   90, dark primary 80 and so on), so changing the seed only shifts the hue. Neutrals and errors stay
   as they were: their hue moves by a few degrees with the seed, which no one can see, and keeping
   them keeps the designs and the app on the same greys.
-- **Dynamic colour only when asked for.** The app's minimum is Android 12, where dynamic colour is
-  always available, so turning it on by default would mean nobody ever sees the orange scheme.
-  Orange stays the default on every phone; the system's colours are one choice among the others.
+- **Dynamic colour only when asked for.** Every phone from Android 12 has dynamic colour, so
+  turning it on by default would mean almost nobody ever sees the orange scheme. Orange stays the
+  default on every phone; the system's colours are one choice among the others.
 - **Typography and shapes are Material's own.** The default `Typography()` and shapes already are
   the M3 scale (Roboto on Android; 28 dp corners for sheets and the floating bar, 16 dp for FABs
   and cards), so the app doesn't redeclare them.
@@ -33,10 +33,12 @@ default never flashes.
 - **Theme**: System, Light or Dark. The map styles and the status and navigation bar icons follow
   this choice (`LockateTheme.isDark`), not the system's. It is also handed to Android
   (`UiModeManager.setApplicationNightMode`) and the XML theme has a night variant, so the splash
-  screen and the window drawn before the first frame are already light or dark.
+  screen and the window drawn before the first frame are already light or dark. Android 10 and 11
+  have no per-app night mode, so there only that first window follows the phone's theme.
 - **Colour**: System (Android's dynamic colour, which comes from the wallpaper or from the colour
   picked in the phone's settings, so it isn't called Wallpaper; it is still saved under the key
-  `Wallpaper`, its name until 0.11.4), seven presets (Orange, Red, Pink, Purple,
+  `Wallpaper`, its name until 0.11.4; Android 10 and 11 have no dynamic colour, so there it isn't
+  offered and a saved System uses the Orange scheme), seven presets (Orange, Red, Pink, Purple,
   Blue, Teal, Green, `AccentPreset`) and Custom. Orange keeps the fixed schemes above. Every other
   seed goes through the same recipe as the orange (`seedColorScheme`): Material's tonal spot for
   everything, then the primary roles from the seed's own palette at their usual tones, because
@@ -122,8 +124,8 @@ than the pin every map app uses.
 - `drawable/ic_notification.xml` is the same path in the 20 dp live area of a 24 dp icon. The
   needle point holds at that size (24 dp is more than 60 pixels on today's phones), so there is no
   simplified version.
-- **Only the adaptive icon.** The minimum is Android 12, so every phone takes the icon from
-  `mipmap-anydpi`, and there are no PNG icons per density.
+- **Only the adaptive icon.** The minimum is Android 10 and adaptive icons came with Android 8, so
+  every phone takes the icon from `mipmap-anydpi`, and there are no PNG icons per density.
 - **The same mark on the web.** The favicons of the admin UI (`admin_ui/public/favicon.svg`) and
   of the join page (`join_page/favicon.svg`) are the mark in white on the icon's orange, in a
   rounded square, as a launcher shows it.
@@ -350,7 +352,8 @@ names the server. The pencil on a row opens the server screen, which has three m
   the user. Without physical activity the GPS stays on while still and members show no activity
   ([Sending](sending.md)).
 - **Location all the time can't be asked with a dialog** since Android 11: its button opens the
-  system page where the user picks "Allow all the time". It appears only once precise location
+  system page where the user picks "Allow all the time" (on Android 10 Android shows its own
+  dialog with that choice instead). It appears only once precise location
   is on, because Android grants it only after that. Android also stops showing a permission's
   dialog after two refusals, so a second tap on a refused permission opens the app's page in
   the system settings.
@@ -386,8 +389,8 @@ The app speaks English and Italian, following the phone's language until the use
 Settings → Language. The choice is Android's own per-app language (`LocaleManager`), the same one
 the system settings change, so the two always agree and Android recreates the screens in the new
 language at once. The build lists the languages it has (`generateLocaleConfig`), and the dialog
-offers those. Android 12 has no per-app language, so there the row is hidden and the app follows
-the phone.
+offers those. Per-app language came with Android 13, so before it the row is hidden and the app
+follows the phone.
 
 - **The Language row** says "Phone's language · English" while it follows the phone, naming the
   language the app actually speaks then (the first of the phone's languages it has, else English),

@@ -30,7 +30,7 @@ android {
 
     defaultConfig {
         applicationId = "com.peppeosmio.lockate"
-        minSdk = 31
+        minSdk = 29
         targetSdk = 36
         versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
         versionName = findProperty("versionName") as String? ?: "1.0"
