@@ -5,6 +5,13 @@ on:
     paths:
       - mobile_app/**
       - .github/workflows/checks-mobile.yml
+  # setup-gradle saves its cache only on main, and the caches of other refs aren't shared: this run
+  # keeps the Gradle plugins and dependencies that PRs and releases restore up to date
+  push:
+    branches: [main]
+    paths:
+      - mobile_app/**
+      - .github/workflows/checks-mobile.yml
   workflow_dispatch:
 
 permissions:
