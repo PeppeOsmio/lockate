@@ -45,6 +45,11 @@ applies (the group is marked removed or deleted) before it sees the end, so it d
 A 401 or 404 when connecting marks the group the same way. Reconnects back off up to 60 s, or wait
 for the network.
 
+A restart ends every stream. A phone that has gone away is no error on the backend: it writes no
+body and logs no stack trace, since nobody is left to read them. On the phone, an error answer
+that isn't `{"error":"<code>"}`, such as a proxy's page or a JSON of another shape while the
+backend restarts, is a server error with the answer's text, never a failure to read it.
+
 On the phone, `holdGroupStream` applies every frame to Room under a per-group lock and emits it on
 `groupFrames`; positions are saved to Room before the map gets them. Every snapshot (stream, join,
 `GET …/snapshot`) is decrypted and saved by the same code.

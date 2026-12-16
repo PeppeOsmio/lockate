@@ -7,12 +7,23 @@ import com.peppeosmio.lockate.exceptions.InvalidApiKeyException
 import com.peppeosmio.lockate.exceptions.RemoteAGMemberNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
 import com.peppeosmio.lockate.exceptions.UnauthorizedException
-import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
-import io.ktor.serialization.JsonConvertException
-import kotlinx.serialization.SerializationException
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * The code of an error response, `{"error":"<code>"}`, or null when its body is anything else: a
+ * proxy's page while the server restarts, another JSON, nothing
+ */
+suspend fun HttpResponse.errorCode(): String? =
+    try {
+        body<ErrorResponseDto>().error
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
 
 object ErrorHandler {
     @Throws(
@@ -20,23 +31,13 @@ object ErrorHandler {
         AGMemberNotAdminException::class,
         UnauthorizedException::class,
     )
-    suspend fun handleUnauthorized(response: HttpResponse) {
-        try {
-            val errorResponseBody = response.body<ErrorResponseDto>()
-            if (
-                errorResponseBody.error == "invalid_api_key" ||
-                    errorResponseBody.error == "missing_api_key"
-            ) {
-                throw InvalidApiKeyException()
-            } else if (errorResponseBody.error == "ag_member_not_admin") {
-                throw AGMemberNotAdminException()
-            } else {
-                throw UnauthorizedException()
-            }
-        } catch (e: SerializationException) {
-            throw UnauthorizedException()
+    suspend fun handleUnauthorized(response: HttpResponse): Nothing =
+        when (response.errorCode()) {
+            "invalid_api_key",
+            "missing_api_key" -> throw InvalidApiKeyException()
+            "ag_member_not_admin" -> throw AGMemberNotAdminException()
+            else -> throw UnauthorizedException()
         }
-    }
 
     /**
      * A 404 from a group's endpoint: the member asked about isn't in the group, or the group itself
@@ -44,34 +45,16 @@ object ErrorHandler {
      */
     @Throws(RemoteAGMemberNotFoundException::class, RemoteAGNotFoundException::class)
     suspend fun handleNotFound(response: HttpResponse): Nothing {
-        val error =
-            try {
-                response.body<ErrorResponseDto>().error
-            } catch (e: SerializationException) {
-                null
-            } catch (e: JsonConvertException) {
-                null
-            } catch (e: NoTransformationFoundException) {
-                null
-            }
-        if (error == "ag_member_not_found") throw RemoteAGMemberNotFoundException()
+        if (response.errorCode() == "ag_member_not_found") throw RemoteAGMemberNotFoundException()
         throw RemoteAGNotFoundException()
     }
 
     @Throws(APIException::class)
-    suspend fun handleGeneric(response: HttpResponse) {
-        var body: String
-        try {
-            val errorResponseBody = response.body<ErrorResponseDto>()
-            body = errorResponseBody.error
-        } catch (e: SerializationException) {
-            body = response.bodyAsText()
-        }
+    suspend fun handleGeneric(response: HttpResponse): Nothing =
         throw APIException(
             statusCode = response.status.value,
-            body = body,
+            body = response.errorCode() ?: response.bodyAsText(),
         )
-    }
 
     /**
      * @param customHandler: a function that returns an `ErrorInfo` for the exceptions it must

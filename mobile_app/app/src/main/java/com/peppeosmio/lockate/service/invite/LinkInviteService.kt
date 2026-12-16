@@ -1,7 +1,6 @@
 package com.peppeosmio.lockate.service.invite
 
 import com.peppeosmio.lockate.data.anonymous_group.mappers.EncryptedDataMapper
-import com.peppeosmio.lockate.data.anonymous_group.remote.ErrorResponseDto
 import com.peppeosmio.lockate.data.invite.remote.CreateLinkInviteReqDto
 import com.peppeosmio.lockate.data.invite.remote.LinkInviteDto
 import com.peppeosmio.lockate.data.invite.remote.LinkInvitePreviewDto
@@ -15,6 +14,7 @@ import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.service.crypto.CryptoException
 import com.peppeosmio.lockate.service.crypto.CryptoService
 import com.peppeosmio.lockate.utils.ErrorHandler
+import com.peppeosmio.lockate.utils.errorCode
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
@@ -28,7 +28,6 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import kotlin.io.encoding.Base64
 import kotlin.time.Instant
-import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -182,15 +181,6 @@ class LinkInviteService(
             )
         }
     }
-
-    private suspend fun HttpResponse.errorCode(): String? =
-        try {
-            body<ErrorResponseDto>().error
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
 
     private suspend fun HttpResponse.checkStatus() {
         when (status.value) {
