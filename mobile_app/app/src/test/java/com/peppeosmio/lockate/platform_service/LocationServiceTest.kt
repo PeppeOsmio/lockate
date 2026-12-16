@@ -11,6 +11,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.tasks.OnCompleteListener
 import com.google.android.gms.tasks.Task
+import com.peppeosmio.lockate.domain.LocationFix
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -115,7 +116,7 @@ class LocationServiceTest {
         collector.cancel()
     }
 
-    private fun location(speed: Float?) =
+    private fun location(speed: Float?, speedAccuracy: Float? = null) =
         mockk<Location> {
             every { latitude } returns 45.0
             every { longitude } returns 9.0
@@ -123,15 +124,18 @@ class LocationServiceTest {
             every { time } returns 0L
             every { hasSpeed() } returns (speed != null)
             every { getSpeed() } returns (speed ?: 0f)
+            every { hasSpeedAccuracy() } returns (speedAccuracy != null)
+            every { speedAccuracyMetersPerSecond } returns (speedAccuracy ?: 0f)
         }
 
     private fun deliver(vararg speeds: Float?) = speeds.forEach { speed ->
+        deliver(location(speed))
+    }
+
+    private fun deliver(location: Location) =
         registered
             .single()
-            .onLocationResult(
-                mockk<LocationResult> { every { lastLocation } returns location(speed) }
-            )
-    }
+            .onLocationResult(mockk<LocationResult> { every { lastLocation } returns location })
 
     private fun interval() = requests.last().intervalMillis
 
@@ -222,6 +226,21 @@ class LocationServiceTest {
         withTimeoutOrNull(1_000) { while (15f !in speeds) delay(5) }
         assertTrue(15f in speeds)
         assertEquals(3_000L, interval())
+        collector.cancel()
+    }
+
+    @Test
+    fun `a fix carries how far off its speed may be`() = runBlocking {
+        val fixes = Collections.synchronizedList(mutableListOf<LocationFix>())
+        val collector =
+            launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+                service.getLocationUpdates().collect { fixes += it }
+            }
+        deliver(location(3f, speedAccuracy = 2.8f))
+        deliver(location(1.4f))
+
+        withTimeoutOrNull(1_000) { while (fixes.size < 2) delay(5) }
+        assertEquals(listOf(2.8f, null), fixes.map { it.speedAccuracyMetersPerSecond })
         collector.cancel()
     }
 }

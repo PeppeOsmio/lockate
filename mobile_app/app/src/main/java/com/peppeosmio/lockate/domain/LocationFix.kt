@@ -1,9 +1,18 @@
 package com.peppeosmio.lockate.domain
 
+import java.util.Locale
+
 data class LocationFix(
     val coordinates: Coordinates,
     val accuracyMeters: Float,
     val atMillis: Long,
     // null when the fix has none, as indoors from Wi-Fi
     val speedMetersPerSecond: Float? = null,
-)
+    // how far off the speed may be; only logged, to see how noisy the speed is
+    val speedAccuracyMetersPerSecond: Float? = null,
+) {
+    fun speedForLog(): String {
+        fun format(value: Float?) = value?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "-"
+        return "speed=${format(speedMetersPerSecond)} speedAcc=${format(speedAccuracyMetersPerSecond)}"
+    }
+}
