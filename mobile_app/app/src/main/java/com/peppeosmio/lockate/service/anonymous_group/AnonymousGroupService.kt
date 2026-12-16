@@ -981,6 +981,12 @@ class AnonymousGroupService(
                         }
                 if (sent) {
                     delivered = true
+                    sendLoopLog.log(
+                        "post locations ${anonymousGroup.id} 200" +
+                            " fix=${java.time.Instant.ofEpochMilli(position.fix.atMillis)}" +
+                            " activity=${position.activity} fresh=${position.isFresh}" +
+                            " placeEvents=${if (sendPlaceEvents) transitions.size else 0}"
+                    )
                     tracker.confirm(transitions, nowMillis)
                     _events.tryEmit(
                         AnonymousGroupEvent.AGLocationSentEvent(
