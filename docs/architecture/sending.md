@@ -125,10 +125,12 @@ About a minute and six fixes to settle, then a fix every 30 s.
   takes the shortest of them.
 - **The map doesn't change how often we send.** Our own dot on the map moves every 2 s, from a
   request of its own (`getMapLocationUpdates`). Fused runs the GPS as fast as the fastest request,
-  but gives each request no fix sooner than its minimum interval. The send requests set it to
-  their interval, because by default it is half of it. So looking at the map neither adds posts
-  nor shortens the step the moving request is on. The still mode still keeps the map's fixes as
-  its last good fix, without sending them.
+  ours or another app's, and hands each request the fixes as soon as its minimum interval has
+  passed: by default half the interval, so with the map open, or a navigation app, we would post
+  twice as often. The send requests set the minimum to 90% of their interval
+  (`minFixIntervalMillis`), so looking at the map neither adds posts nor shortens the step the
+  moving request is on. The still mode still keeps the map's fixes as its last good fix, without
+  sending them.
 
 ### The details
 
@@ -156,6 +158,7 @@ About a minute and six fixes to settle, then a fix every 30 s.
 | The average of the last three intervals | It lengthens at the first slow fix and shortens only after three fast ones: the opposite of what we want. |
 | Ignoring fixes under 0.5 m/s | A car crawling in a queue goes faster than that, and lengthened the request as before. |
 | A lower maximum for everyone | Indoors and on foot, where we spend hours, a maximum of 20 s posts three times as often. |
+| A minimum equal to the interval | A fix that comes a moment early might be dropped, and the next one come a whole interval later: 120 s on the 60 s step, past the send loop's 90 s timeout. Fused doesn't say whether it allows for that; 10% less costs at most a tenth more fixes while another request runs the GPS. |
 | The map on the shared request, at 2 s | Opening the map made us post every 2 s, and when it closed the moving request climbed the steps again from 2 s. |
 | Posts every 30 s, every 2 s while someone watches the group | Hides the pace from the server and stops the posts every 2 s on a train or in a car, but the server must tell the phone that someone watches; left for later ([Roadmap](../roadmap.md)). |
 | `setMinUpdateDistanceMeters` | Filters what Fused delivers; the GPS still runs at the interval. |
