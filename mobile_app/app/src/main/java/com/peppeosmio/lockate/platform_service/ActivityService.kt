@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.ActivityRecognition
+import com.google.android.gms.location.ActivityRecognitionResult
 import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionRequest
 import com.google.android.gms.location.ActivityTransitionResult
@@ -35,7 +36,9 @@ internal fun userActivityOf(detectedActivityType: Int): UserActivity =
 private const val TRANSITION_WAKE_LOCK_MILLIS = 10_000L
 
 /**
- * The user's activity from the Activity Recognition transitions. Stays [UserActivity.Unknown]
+ * The user's activity from the Activity Recognition transitions. They only report changes, so a
+ * phone that is still when the updates start would get none until it moves: until a transition
+ * comes, Activity Recognition is also asked for its current guess. Stays [UserActivity.Unknown]
  * without the activity recognition permission, so callers behave as if the user were moving.
  */
 class ActivityService(
@@ -49,25 +52,29 @@ class ActivityService(
     // onCollectorAdded, onCollectorRemoved and onPermissionsChanged use it.
     private var activeCollectors = 0
     private var receiver: BroadcastReceiver? = null
+    private var sampling = false
 
     // The CPU may sleep as soon as onReceive returns, before the send loops take the new activity
     // and their own lock for the post: the switch to still would then wait for the still fix 10
-    // minutes later. Nothing knows when they did, so it times out.
+    // minutes later. Nothing knows when they did, so it times out. Taken only when the activity
+    // changes: nothing else wakes the send loops.
     private val transitionWakeLock =
         context
             .getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lockate:activity-transition")
             .apply { setReferenceCounted(false) }
 
-    private val pendingIntent by lazy {
-        // FLAG_MUTABLE: Play Services adds the transition result to the intent
+    private val pendingIntent by lazy { broadcast(TRANSITIONS_REQUEST_CODE) }
+    private val samplesPendingIntent by lazy { broadcast(SAMPLES_REQUEST_CODE) }
+
+    // FLAG_MUTABLE: Play Services adds the result to the intent
+    private fun broadcast(requestCode: Int) =
         PendingIntent.getBroadcast(
             context,
-            0,
+            requestCode,
             Intent(ACTION_TRANSITIONS).setPackage(context.packageName),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
         )
-    }
 
     fun getActivityUpdates(): Flow<UserActivity> = flow {
         onCollectorAdded()
@@ -110,21 +117,7 @@ class ActivityService(
         val receiver =
             object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
-                    val result =
-                        intent?.let { ActivityTransitionResult.extractResult(it) } ?: return
-                    transitionWakeLock.acquire(TRANSITION_WAKE_LOCK_MILLIS)
-                    result.transitionEvents.forEach { event ->
-                        val eventActivity = userActivityOf(event.activityType)
-                        sendLoopLog.log(
-                            "activity transition type=${event.activityType} transition=${event.transitionType}"
-                        )
-                        when (event.transitionType) {
-                            ActivityTransition.ACTIVITY_TRANSITION_ENTER ->
-                                activity.value = eventActivity
-                            ActivityTransition.ACTIVITY_TRANSITION_EXIT ->
-                                activity.compareAndSet(eventActivity, UserActivity.Unknown)
-                        }
-                    }
+                    intent?.let { receive(it) }
                 }
             }
         ContextCompat.registerReceiver(
@@ -156,6 +149,47 @@ class ActivityService(
                 .addOnFailureListener { e ->
                     sendLoopLog.log("activity updates failed ${e::class.simpleName}: ${e.message}")
                 }
+            ActivityRecognition.getClient(context)
+                .requestActivityUpdates(SAMPLE_INTERVAL_MILLIS, samplesPendingIntent)
+            sampling = true
+        } catch (e: SecurityException) {
+            e.printStackTrace()
+        }
+    }
+
+    @Synchronized
+    private fun receive(intent: Intent) {
+        val transitions = ActivityTransitionResult.extractResult(intent)
+        val sample = ActivityRecognitionResult.extractResult(intent)
+        if (transitions == null && sample == null) return
+        val before = activity.value
+        transitions?.transitionEvents?.forEach { event ->
+            val eventActivity = userActivityOf(event.activityType)
+            sendLoopLog.log(
+                "activity transition type=${event.activityType} transition=${event.transitionType}"
+            )
+            when (event.transitionType) {
+                ActivityTransition.ACTIVITY_TRANSITION_ENTER -> activity.value = eventActivity
+                ActivityTransition.ACTIVITY_TRANSITION_EXIT ->
+                    activity.compareAndSet(eventActivity, UserActivity.Unknown)
+            }
+        }
+        sample?.mostProbableActivity?.let { guess ->
+            sendLoopLog.log("activity sample type=${guess.type} confidence=${guess.confidence}")
+            if (!sampling) return@let
+            val guessed = userActivityOf(guess.type)
+            if (guessed != UserActivity.Unknown)
+                activity.compareAndSet(UserActivity.Unknown, guessed)
+        }
+        if (activity.value != before) transitionWakeLock.acquire(TRANSITION_WAKE_LOCK_MILLIS)
+        if (transitions != null || activity.value != UserActivity.Unknown) stopSampling()
+    }
+
+    private fun stopSampling() {
+        if (!sampling) return
+        sampling = false
+        try {
+            ActivityRecognition.getClient(context).removeActivityUpdates(samplesPendingIntent)
         } catch (e: SecurityException) {
             e.printStackTrace()
         }
@@ -163,6 +197,7 @@ class ActivityService(
 
     @Synchronized
     private fun stopActivityUpdates() {
+        stopSampling()
         receiver?.let {
             try {
                 ActivityRecognition.getClient(context)
@@ -177,7 +212,11 @@ class ActivityService(
     }
 
     companion object {
+        // samples come with the same action, so one receiver takes both
         private const val ACTION_TRANSITIONS = "com.peppeosmio.lockate.ACTIVITY_TRANSITIONS"
+        private const val TRANSITIONS_REQUEST_CODE = 0
+        private const val SAMPLES_REQUEST_CODE = 1
+        private const val SAMPLE_INTERVAL_MILLIS = 10_000L
         private val TRACKED_ACTIVITIES =
             listOf(
                 DetectedActivity.STILL,
