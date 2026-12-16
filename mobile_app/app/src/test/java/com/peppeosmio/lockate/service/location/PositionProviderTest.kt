@@ -58,6 +58,7 @@ class PositionProviderTest {
         val activity = MutableStateFlow(UserActivity.Unknown)
         var gpsCollectors = 0
         var stillCollectors = 0
+        var freshFixes = 0
 
         fun provider(scope: TestScope) =
             PositionProvider(
@@ -69,6 +70,7 @@ class PositionProviderTest {
                 },
                 passiveFixes = { passive },
                 activities = { activity },
+                freshFix = { freshFixes++ },
                 scope = scope.backgroundScope,
                 now = { scope.testScheduler.currentTime },
             )
@@ -79,6 +81,34 @@ class PositionProviderTest {
         backgroundScope.launch { flow.collect { positions += it } }
         runCurrent()
         return positions
+    }
+
+    @Test
+    fun `a change between moving activities asks for a fresh fix`() = runTest {
+        val fakes = Fakes()
+        collect(fakes.provider(this).positions())
+
+        fakes.activity.value = UserActivity.OnFoot
+        runCurrent()
+        fakes.activity.value = UserActivity.InVehicle
+        runCurrent()
+
+        assertEquals(2, fakes.freshFixes)
+    }
+
+    @Test
+    fun `starting to share or to move after being still asks for no fresh fix`() = runTest {
+        val fakes = Fakes()
+        collect(fakes.provider(this).positions())
+        fakes.gps.emit(fix(1.0, 5f, 0))
+        runCurrent()
+
+        fakes.activity.value = UserActivity.Still
+        runCurrent()
+        fakes.activity.value = UserActivity.OnFoot
+        runCurrent()
+
+        assertEquals(0, fakes.freshFixes)
     }
 
     @Test

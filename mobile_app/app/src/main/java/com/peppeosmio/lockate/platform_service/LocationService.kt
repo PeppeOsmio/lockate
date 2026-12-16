@@ -5,12 +5,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -28,6 +30,7 @@ import com.peppeosmio.lockate.exceptions.NoPermissionException
 import com.peppeosmio.lockate.service.ConfigSettings
 import com.peppeosmio.lockate.service.PermissionsService
 import com.peppeosmio.lockate.service.dataStore
+import com.peppeosmio.lockate.utils.SendLoopLog
 import kotlin.coroutines.resumeWithException
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.channels.BufferOverflow
@@ -48,10 +51,34 @@ internal suspend fun awaitSignal(signal: Flow<Unit>, condition: suspend () -> Bo
 
 private const val STILL_FIX_WAKE_LOCK_MILLIS = 10_000L
 
+// see docs/architecture/sending.md for why 50 m
+private const val FIX_SPACING_METERS = 50f
+
+// the intervals the moving request takes, so a speed that changes a little doesn't replace it
+private val FIX_INTERVALS_MILLIS = listOf(2, 3, 5, 10, 15, 20, 30, 45, 60).map { it * 1_000L }
+private val MIN_FIX_INTERVAL_MILLIS = FIX_INTERVALS_MILLIS.first()
+
+// a slow fix lengthens the request only after as many slow ones in a row: one slow fix may be a
+// stop at a light
+private const val SLOW_FIXES_TO_LENGTHEN = 3
+
+/**
+ * The interval that puts the next fix about [FIX_SPACING_METERS] away at [speedMetersPerSecond],
+ * rounded down to one of [FIX_INTERVALS_MILLIS]. A fix without speed is taken as indoors, where
+ * Fused has only Wi-Fi and we can't be going far.
+ */
+internal fun fixIntervalMillis(speedMetersPerSecond: Float?): Long {
+    if (speedMetersPerSecond == null || speedMetersPerSecond <= 0f)
+        return FIX_INTERVALS_MILLIS.last()
+    val ideal = FIX_SPACING_METERS / speedMetersPerSecond * 1000
+    return FIX_INTERVALS_MILLIS.lastOrNull { it <= ideal } ?: MIN_FIX_INTERVAL_MILLIS
+}
+
 class LocationService(
     private val context: Context,
     private val fusedLocationClient: FusedLocationProviderClient,
     private val permissionsService: PermissionsService,
+    private val sendLoopLog: SendLoopLog,
 ) {
 
     // A collector that falls behind (the map, on the main thread) gets the newest fix, and doesn't
@@ -65,7 +92,14 @@ class LocationService(
     // The collectors of getLocationUpdates. A plain Int is enough: only the synchronized
     // onCollectorAdded and onCollectorRemoved use it.
     private var activeCollectors = 0
+    private var fastCollectors = 0
     private var locationCallback: LocationCallback? = null
+    private var requestedIntervalMillis = 0L
+
+    // the intervals of the last fixes; the request takes the shortest, so a fast fix counts at once
+    // and slow ones only once they fill it
+    private val recentIntervalsMillis = ArrayDeque<Long>()
+    private var isFreshFixRequested = false
 
     // Fused keeps the CPU on only while it calls us: this lock keeps it on until the send loops
     // take the fix and their own lock for the post. Nothing knows when they did, so it times out.
@@ -149,13 +183,42 @@ class LocationService(
             runCatching { checkPermissionsAndLocationEnabled() }.isFailure
         }
 
+    /**
+     * The fixes of one shared high-accuracy request, spaced by the speed ([fixIntervalMillis]):
+     * every 2 s in a car, every 30 s on foot, every 60 s indoors. [fast] asks for every 2 s
+     * whatever the speed, for the map on screen.
+     */
     @Throws
-    fun getLocationUpdates(): Flow<LocationFix> = flow {
-        onCollectorAdded()
+    fun getLocationUpdates(fast: Boolean = false): Flow<LocationFix> = flow {
+        onCollectorAdded(fast)
         try {
             emitAll(_locationFixes)
         } finally {
-            onCollectorRemoved()
+            onCollectorRemoved(fast)
+        }
+    }
+
+    /**
+     * A new fix at once to the collectors of [getLocationUpdates], for when the activity changes
+     * and the next fix of the request may be a minute away. Its speed sets the interval like any
+     * other fix's.
+     */
+    @Synchronized
+    fun requestFreshFix() {
+        if (isFreshFixRequested) return
+        isFreshFixRequested = true
+        val request =
+            CurrentLocationRequest.Builder()
+                .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
+                .setMaxUpdateAgeMillis(0)
+                .build()
+        try {
+            fusedLocationClient.getCurrentLocation(request, null).addOnCompleteListener { task ->
+                synchronized(this) { isFreshFixRequested = false }
+                if (task.isSuccessful) task.result?.let(::onFix)
+            }
+        } catch (e: SecurityException) {
+            isFreshFixRequested = false
         }
     }
 
@@ -197,48 +260,55 @@ class LocationService(
     }
 
     @Synchronized
-    private fun onCollectorAdded() {
+    private fun onCollectorAdded(fast: Boolean) {
         if (activeCollectors == 0) {
             startLocationUpdates()
         }
         activeCollectors++
+        if (fast) fastCollectors++
+        updateRequest()
     }
 
     @Synchronized
-    private fun onCollectorRemoved() {
+    private fun onCollectorRemoved(fast: Boolean) {
         activeCollectors--
+        if (fast) fastCollectors--
         if (activeCollectors == 0) {
             stopLocationUpdates()
+        } else {
+            updateRequest()
         }
     }
 
+    @Synchronized
+    private fun onFix(loc: Location) {
+        val speed = if (loc.hasSpeed()) loc.speed else null
+        _locationFixes.tryEmit(
+            LocationFix(
+                coordinates = Coordinates(loc.latitude, loc.longitude),
+                accuracyMeters = loc.accuracy,
+                atMillis = loc.time,
+                speedMetersPerSecond = speed,
+            )
+        )
+        // a fresh fix that came after the last collector left
+        if (locationCallback == null) return
+        recentIntervalsMillis.removeFirst()
+        recentIntervalsMillis.addLast(fixIntervalMillis(speed))
+        updateRequest()
+    }
+
+    private fun intervalMillis() =
+        if (fastCollectors > 0) MIN_FIX_INTERVAL_MILLIS else recentIntervalsMillis.min()
+
     @Throws(NoPermissionException::class)
-    private fun startLocationUpdates() {
-        val request =
-            LocationRequest.Builder(
-                    Priority.PRIORITY_HIGH_ACCURACY,
-                    2000L,
-                )
-                .build()
-
-        locationCallback =
-            object : LocationCallback() {
-                override fun onLocationResult(result: LocationResult) {
-                    result.lastLocation?.let { loc ->
-                        _locationFixes.tryEmit(
-                            LocationFix(
-                                coordinates = Coordinates(loc.latitude, loc.longitude),
-                                accuracyMeters = loc.accuracy,
-                                atMillis = loc.time,
-                            )
-                        )
-                    }
-                }
-            }
-
+    private fun requestUpdates(intervalMillis: Long) {
+        requestedIntervalMillis = intervalMillis
+        sendLoopLog.log("gps interval ${intervalMillis / 1000} s")
         try {
+            // on the same callback Fused replaces the request
             fusedLocationClient.requestLocationUpdates(
-                request,
+                LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMillis).build(),
                 locationCallback!!,
                 Looper.getMainLooper(),
             )
@@ -247,11 +317,42 @@ class LocationService(
         }
     }
 
+    private fun updateRequest() {
+        val intervalMillis = intervalMillis()
+        if (intervalMillis == requestedIntervalMillis) return
+        try {
+            requestUpdates(intervalMillis)
+        } catch (e: NoPermissionException) {
+            // the permission was revoked: the old request is dead, and the send loops find out
+            // from awaitLocationDisabled
+        }
+    }
+
+    @Throws(NoPermissionException::class)
+    private fun startLocationUpdates() {
+        // a new start doesn't know how fast we go: 2 s until the fixes say
+        recentIntervalsMillis.clear()
+        repeat(SLOW_FIXES_TO_LENGTHEN) { recentIntervalsMillis.addLast(MIN_FIX_INTERVAL_MILLIS) }
+        locationCallback =
+            object : LocationCallback() {
+                override fun onLocationResult(result: LocationResult) {
+                    result.lastLocation?.let(::onFix)
+                }
+            }
+        try {
+            requestUpdates(MIN_FIX_INTERVAL_MILLIS)
+        } catch (e: NoPermissionException) {
+            locationCallback = null
+            throw e
+        }
+    }
+
     private fun stopLocationUpdates() {
         locationCallback?.let {
             fusedLocationClient.removeLocationUpdates(it)
         }
         locationCallback = null
+        requestedIntervalMillis = 0L
     }
 
     suspend fun getCurrentLocation(): Coordinates? {

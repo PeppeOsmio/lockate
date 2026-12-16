@@ -156,6 +156,10 @@ private const val MAX_PLACE_REFRESHES = 2
 // comes; it must fail while the phone is awake, so the next fix gets a new connection
 private const val POST_TIMEOUT_MILLIS = 15_000L
 
+// While moving, a GPS that stops without an error; past the 60 s a slow fix can be apart. It
+// counts only the time the CPU is awake.
+private const val LOCATION_TIMEOUT_MILLIS = 90_000L
+
 // bounds a send (a post, its place refreshes and their reposts) if it never returns
 private const val POST_WAKE_LOCK_MILLIS = 60_000L
 
@@ -916,8 +920,8 @@ class AnonymousGroupService(
             "Sending AG location agId: ${anonymousGroup.id} agMemberId: ${anonymousGroup.memberId}",
         )
         suspend fun getTimeoutJob() {
-            delay(30000L)
-            Log.e("", "No location obtained in the last 30 s")
+            delay(LOCATION_TIMEOUT_MILLIS)
+            Log.e("", "No location obtained in the last ${LOCATION_TIMEOUT_MILLIS / 1000} s")
             throw LocationTimeoutException()
         }
 
