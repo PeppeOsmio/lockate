@@ -47,10 +47,11 @@ data class Position(val fix: LocationFix, val isFresh: Boolean, val activity: Us
  * GPS stays on until one arrives, or for at most [STILL_ACQUIRE_MILLIS] if any fix came, since
  * indoors an accurate one may never come. When the user moves again the GPS is back, and the last
  * good fix is held until an accurate one arrives (at most [WARM_UP_MILLIS]). A change of activity
- * is sent at once, with the last good fix if the GPS hasn't answered yet; between two moving
- * activities [freshFix] also asks the GPS for a new fix, since its interval follows the speed and
- * may be a minute long. Every group's send loop collects [positions], and they all share one
- * [stillFixes] request, which runs only while one of them is still.
+ * is sent at once, with the last good fix if the GPS hasn't answered yet; between two different
+ * moving activities, even with Unknown in between, [freshFix] also asks the GPS for a new fix,
+ * since its interval follows the speed and may be a minute long. Every group's send loop collects
+ * [positions], and they all share one [stillFixes] request, which runs only while one of them is
+ * still.
  */
 class PositionProvider(
     private val gpsFixes: () -> Flow<LocationFix>,
@@ -74,12 +75,22 @@ class PositionProvider(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun positions(): Flow<Position> = flow {
         var previous: UserActivity? = null
+        // a change arrives as the exit of one activity, as Unknown, then the enter of the next
+        var lastKnown: UserActivity? = null
         emitAll(
             activities().distinctUntilChanged().flatMapLatest { activity ->
                 val resumedFromStill = previous == UserActivity.Still
-                // moving at another pace: the request may be a minute apart
-                if (previous != null && !resumedFromStill && activity != UserActivity.Still) {
-                    freshFix()
+                if (activity != UserActivity.Unknown) {
+                    // moving at another pace: the request may be a minute apart
+                    if (
+                        lastKnown != null &&
+                            lastKnown != UserActivity.Still &&
+                            activity != UserActivity.Still &&
+                            activity != lastKnown
+                    ) {
+                        freshFix()
+                    }
+                    lastKnown = activity
                 }
                 previous = activity
                 if (activity == UserActivity.Still) stillPositions()
