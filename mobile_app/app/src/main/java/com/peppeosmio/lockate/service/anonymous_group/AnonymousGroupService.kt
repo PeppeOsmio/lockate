@@ -944,7 +944,7 @@ class AnonymousGroupService(
         suspend fun send(position: Position): Boolean {
             val nowMillis = Clock.System.now().toEpochMilliseconds()
             val battery = batteryService.read()
-            var transitions = tracker.update(position.fix, nowMillis)
+            var transitions = tracker.update(position.fix, position.activity, nowMillis)
             var delivered = false
             // read on every position, so the setting applies without restarting the sharing
             val sendPlaceEvents =
@@ -1005,7 +1005,7 @@ class AnonymousGroupService(
                     )
                 }
                 if (!refreshed) return delivered
-                transitions = tracker.update(position.fix, nowMillis)
+                transitions = tracker.update(position.fix, position.activity, nowMillis)
                 if (sent && (transitions.isEmpty() || !sendPlaceEvents)) return true
             }
             return delivered

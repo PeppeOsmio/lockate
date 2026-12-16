@@ -32,6 +32,17 @@ tracks only ourselves:
 - it feeds on our own fixes and ignores inaccurate ones; moving fixes are about 50 m apart
   ([Sending positions](sending.md#why-the-interval-follows-the-speed)), so a quick pass by a small
   place may get no fix inside it;
+- one fix doesn't make a crossing: a poor GPS indoors can put a fix far outside the building,
+  and everyone would be told we left. A crossing waits until a fix at least a minute later
+  (`SETTLE_MILLIS`) is still on the new side, so a jump out and back, or a pass through a place
+  in under a minute, is never announced;
+- while Activity Recognition says we are still, fixes cross nothing: we can't have left, and a
+  still phone indoors is where most jumps happen. Turning still settles at once the crossings
+  waiting for their second fix, since we stopped on their side: arriving home and sitting down
+  within the minute is announced with the post sent on stopping, while the next still fix would
+  come 10 minutes later, after the crossing was dropped. A jump outside followed by stopping
+  within the minute is announced, but Activity Recognition takes a while to say still, and
+  meanwhile the moving fixes usually bring the GPS back inside;
 - it starts silently from the first fix; a place added, moved or resized takes the state of the
   last position the server got from us (if under 5 minutes old), so a crossing made since is
   announced but a place created around us isn't, and editing a place notifies nobody;
@@ -53,7 +64,9 @@ A place event only ever comes from a position, so it travels in the same request
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Pending: fix crosses a place
+    [*] --> Waiting: fix crosses a place
+    Waiting --> Pending: a fix a minute later on the same side, or turning still
+    Waiting --> Dropped: a fix back on the old side
     Pending --> Confirmed: post succeeds
     Pending --> Pending: post fails → next fix resends it
     Pending --> Dropped: opposite crossing also pending (cancel out)
@@ -62,6 +75,8 @@ stateDiagram-v2
 
 - A failed post changes nothing, so the next position recomputes and resends the same transitions.
 - An entry and an exit both unconfirmed cancel out and are never sent.
+- The 5 minutes run from the crossing, also while it waits for its second fix: one with no
+  accurate fix after it for 5 minutes is taken as true and never announced.
 - One unconfirmed for 5 minutes is dropped: receivers use the server's time, and a late "arrived
   home" would be wrong.
 - The confirmed state is only in memory: after the process restarts the tracker reseeds silently,
