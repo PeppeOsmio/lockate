@@ -56,7 +56,10 @@ private const val FIX_SPACING_METERS = 50f
 
 // the steps the moving request takes, so a speed that changes a little doesn't replace it
 private val FIX_INTERVALS_MILLIS = listOf(2, 3, 5, 10, 15, 20, 30, 45, 60).map { it * 1_000L }
-const val MIN_FIX_INTERVAL_MILLIS = 2_000L
+private const val MIN_FIX_INTERVAL_MILLIS = 2_000L
+
+// our own position on the map moves smoothly
+private const val MAP_FIX_INTERVAL_MILLIS = 2_000L
 
 /**
  * The interval that puts the next fix about [FIX_SPACING_METERS] away at [speedMetersPerSecond],
@@ -89,6 +92,14 @@ class LocationService(
     // A collector that falls behind (the map, on the main thread) gets the newest fix, and doesn't
     // make tryEmit drop it for the sending loop too
     private val _locationFixes =
+        MutableSharedFlow<LocationFix>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+
+    // The map's fixes, for getPassiveLocationUpdates: never sent, the still mode only remembers
+    // them
+    private val _mapFixes =
         MutableSharedFlow<LocationFix>(
             extraBufferCapacity = 1,
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -187,8 +198,7 @@ class LocationService(
     /**
      * The fixes of one shared high-accuracy request, spaced by the speed ([fixIntervalMillis],
      * [nextFixIntervalMillis]): every 2 to 3 s in a car, every 30 s on foot, every 60 s indoors.
-     * The request is never longer than the [maxIntervalMillis] of any collector: 2 s for the map on
-     * screen.
+     * The request is never longer than the [maxIntervalMillis] of any collector: 30 s in a car.
      */
     @Throws
     fun getLocationUpdates(maxIntervalMillis: Long? = null): Flow<LocationFix> = flow {
@@ -198,6 +208,34 @@ class LocationService(
         } finally {
             onCollectorRemoved(maxIntervalMillis)
         }
+    }
+
+    /**
+     * Our position for the map on screen, every 2 s, from a request of its own: the send loops keep
+     * the pace of [getLocationUpdates], so looking at the map doesn't make us send faster.
+     */
+    fun getMapLocationUpdates(): Flow<LocationFix> = callbackFlow {
+        val callback =
+            object : LocationCallback() {
+                override fun onLocationResult(result: LocationResult) {
+                    result.lastLocation?.let { loc ->
+                        val fix = loc.toFix()
+                        _mapFixes.tryEmit(fix)
+                        trySend(fix)
+                    }
+                }
+            }
+        try {
+            fusedLocationClient.requestLocationUpdates(
+                LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, MAP_FIX_INTERVAL_MILLIS)
+                    .build(),
+                callback,
+                Looper.getMainLooper(),
+            )
+        } catch (e: SecurityException) {
+            throw NoPermissionException("")
+        }
+        awaitClose { fusedLocationClient.removeLocationUpdates(callback) }
     }
 
     /**
@@ -224,8 +262,8 @@ class LocationService(
         }
     }
 
-    /** The fixes requested by the other collectors, without turning the GPS on */
-    fun getPassiveLocationUpdates(): Flow<LocationFix> = _locationFixes
+    /** The fixes requested by the other collectors and the map, without turning the GPS on */
+    fun getPassiveLocationUpdates(): Flow<LocationFix> = merge(_locationFixes, _mapFixes)
 
     /**
      * High-accuracy fixes every [intervalMillis], for when we are still. Fused delivers them in
@@ -236,6 +274,7 @@ class LocationService(
     fun getStillLocationUpdates(intervalMillis: Long): Flow<LocationFix> = callbackFlow {
         val request =
             LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMillis)
+                .setMinUpdateIntervalMillis(intervalMillis)
                 .setMaxUpdateDelayMillis(0)
                 .build()
         val callback =
@@ -243,13 +282,7 @@ class LocationService(
                 override fun onLocationResult(result: LocationResult) {
                     result.lastLocation?.let { loc ->
                         stillFixWakeLock.acquire(STILL_FIX_WAKE_LOCK_MILLIS)
-                        trySend(
-                            LocationFix(
-                                coordinates = Coordinates(loc.latitude, loc.longitude),
-                                accuracyMeters = loc.accuracy,
-                                atMillis = loc.time,
-                            )
-                        )
+                        trySend(loc.toFix().copy(speedMetersPerSecond = null))
                     }
                 }
             }
@@ -282,20 +315,12 @@ class LocationService(
 
     @Synchronized
     private fun onFix(loc: Location) {
-        val speed = if (loc.hasSpeed()) loc.speed else null
-        _locationFixes.tryEmit(
-            LocationFix(
-                coordinates = Coordinates(loc.latitude, loc.longitude),
-                accuracyMeters = loc.accuracy,
-                atMillis = loc.time,
-                speedMetersPerSecond = speed,
-                speedAccuracyMetersPerSecond =
-                    if (loc.hasSpeedAccuracy()) loc.speedAccuracyMetersPerSecond else null,
-            )
-        )
+        val fix = loc.toFix()
+        _locationFixes.tryEmit(fix)
         // a fresh fix that came after the last collector left
         if (locationCallback == null) return
-        stepIntervalMillis = nextFixIntervalMillis(stepIntervalMillis, fixIntervalMillis(speed))
+        stepIntervalMillis =
+            nextFixIntervalMillis(stepIntervalMillis, fixIntervalMillis(fix.speedMetersPerSecond))
         updateRequest()
     }
 
@@ -307,9 +332,12 @@ class LocationService(
         requestedIntervalMillis = intervalMillis
         sendLoopLog.log("gps interval ${intervalMillis / 1000} s")
         try {
-            // on the same callback Fused replaces the request
+            // on the same callback Fused replaces the request. Without the minimum, Fused would
+            // deliver fixes twice as often, or as often as the map's request runs the GPS.
             fusedLocationClient.requestLocationUpdates(
-                LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMillis).build(),
+                LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMillis)
+                    .setMinUpdateIntervalMillis(intervalMillis)
+                    .build(),
                 locationCallback!!,
                 Looper.getMainLooper(),
             )
@@ -397,3 +425,13 @@ class LocationService(
         }
     }
 }
+
+private fun Location.toFix() =
+    LocationFix(
+        coordinates = Coordinates(latitude, longitude),
+        accuracyMeters = accuracy,
+        atMillis = time,
+        speedMetersPerSecond = if (hasSpeed()) speed else null,
+        speedAccuracyMetersPerSecond =
+            if (hasSpeedAccuracy()) speedAccuracyMetersPerSecond else null,
+    )

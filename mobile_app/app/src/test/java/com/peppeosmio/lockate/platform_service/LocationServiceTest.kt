@@ -36,6 +36,8 @@ class LocationServiceTest {
 
     private val registered = Collections.synchronizedSet(mutableSetOf<LocationCallback>())
     private val requests = Collections.synchronizedList(mutableListOf<LocationRequest>())
+    private val requestOf =
+        Collections.synchronizedMap(mutableMapOf<LocationCallback, LocationRequest>())
     private var freshLocation: Location? = null
 
     private val fusedLocationClient =
@@ -52,6 +54,7 @@ class LocationServiceTest {
                     Thread.sleep(1)
                     requests.add(firstArg())
                     registered.add(secondArg())
+                    requestOf[secondArg()] = firstArg()
                     mockk(relaxed = true)
                 }
             every { removeLocationUpdates(any<LocationCallback>()) } answers
@@ -197,18 +200,104 @@ class LocationServiceTest {
         collector.cancel()
     }
 
+    // the send loop's callback: the request that isn't the map's 2 s one
+    private fun sendLoopCallback(map: LocationCallback) = registered.single { it != map }
+
+    private fun mapCallback(before: Set<LocationCallback>) = (registered - before).single()
+
+    private fun LocationCallback.deliver(speed: Float?) =
+        onLocationResult(mockk<LocationResult> { every { lastLocation } returns location(speed) })
+
     @Test
-    fun `while the map collects the request stays at 2 s`() = runBlocking {
+    fun `the map has a request of its own, and its fixes don't reach the send loop`() =
+        runBlocking {
+            val sent = Collections.synchronizedList(mutableListOf<Float?>())
+            val shown = Collections.synchronizedList(mutableListOf<Float?>())
+            val sendLoop =
+                launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+                    service.getLocationUpdates().collect { sent += it.speedMetersPerSecond }
+                }
+            val before = registered.toSet()
+            val map =
+                launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+                    service.getMapLocationUpdates().collect { shown += it.speedMetersPerSecond }
+                }
+            withTimeoutOrNull(1_000) { while (registered.size < 2) delay(5) }
+            val mapCallback = mapCallback(before)
+            assertEquals(2_000L, requestOf[mapCallback]!!.intervalMillis)
+
+            mapCallback.deliver(7f)
+            sendLoopCallback(mapCallback).deliver(1f)
+
+            withTimeoutOrNull(1_000) { while (7f !in shown || 1f !in sent) delay(5) }
+            assertEquals(listOf(7f), shown.toList())
+            assertEquals(listOf(1f), sent.toList())
+            map.cancel()
+            sendLoop.cancel()
+        }
+
+    @Test
+    fun `opening the map leaves the send loop's interval as it was`() = runBlocking {
         val sendLoop = collector()
-        val map = collector(maxIntervalMillis = MIN_FIX_INTERVAL_MILLIS)
-
         deliver(null, null, null, null, null, null, null, null)
-        assertEquals(2_000L, interval())
-
-        map.cancel()
-        withTimeoutOrNull(1_000) { while (interval() == 2_000L) delay(5) }
         assertEquals(60_000L, interval())
+        val sendLoopCallback = registered.single()
+
+        val before = registered.toSet()
+        val map =
+            launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+                service.getMapLocationUpdates().collect {}
+            }
+        withTimeoutOrNull(1_000) { while (registered.size < 2) delay(5) }
+        mapCallback(before).deliver(null)
+
+        assertEquals(60_000L, requestOf[sendLoopCallback]!!.intervalMillis)
+        map.cancel()
+        withTimeoutOrNull(1_000) { while (registered.size > 1) delay(5) }
+        assertEquals(setOf(sendLoopCallback), registered.toSet())
         sendLoop.cancel()
+    }
+
+    @Test
+    fun `the send loop's requests get no fix sooner than their interval`() = runBlocking {
+        // Fused would deliver up to twice as often by default, as fast as the map's GPS runs
+        val sendLoop = collector()
+        deliver(null, null, null)
+        assertTrue(requests.isNotEmpty())
+        requests.toList().forEach { assertEquals(it.intervalMillis, it.minUpdateIntervalMillis) }
+        sendLoop.cancel()
+        withTimeoutOrNull(1_000) { while (registered.isNotEmpty()) delay(5) }
+
+        val still =
+            launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+                service.getStillLocationUpdates(600_000L).collect {}
+            }
+        withTimeoutOrNull(1_000) { while (registered.isEmpty()) delay(5) }
+        val request = requestOf[registered.single()]!!
+        assertEquals(600_000L, request.intervalMillis)
+        assertEquals(600_000L, request.minUpdateIntervalMillis)
+        still.cancel()
+    }
+
+    @Test
+    fun `the map's fixes are passive fixes too, for the still mode to remember`() = runBlocking {
+        val passive = Collections.synchronizedList(mutableListOf<Float?>())
+        val listener =
+            launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+                service.getPassiveLocationUpdates().collect { passive += it.speedMetersPerSecond }
+            }
+        val map =
+            launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+                service.getMapLocationUpdates().collect {}
+            }
+        withTimeoutOrNull(1_000) { while (registered.isEmpty()) delay(5) }
+
+        registered.single().deliver(4f)
+
+        withTimeoutOrNull(1_000) { while (4f !in passive) delay(5) }
+        assertEquals(listOf(4f), passive.toList())
+        map.cancel()
+        listener.cancel()
     }
 
     @Test

@@ -121,9 +121,14 @@ About a minute and six fixes to settle, then a fix every 30 s.
   a few seconds. After a long stop, with Activity Recognition still saying in a car, we are blind
   for at most 30 s when we set off. Above 1.7 m/s the speed already asks for less, so it costs
   only while the car is almost still.
-- **The map on screen, 2 s** whatever the speed (`getLocationUpdates(MIN_FIX_INTERVAL_MILLIS)`).
   Every collector of the shared request gives the longest interval it accepts, and the request
   takes the shortest of them.
+- **The map doesn't change how often we send.** Our own dot on the map moves every 2 s, from a
+  request of its own (`getMapLocationUpdates`). Fused runs the GPS as fast as the fastest request,
+  but gives each request no fix sooner than its minimum interval. The send requests set it to
+  their interval, because by default it is half of it. So looking at the map neither adds posts
+  nor shortens the step the moving request is on. The still mode still keeps the map's fixes as
+  its last good fix, without sending them.
 
 ### The details
 
@@ -151,6 +156,7 @@ About a minute and six fixes to settle, then a fix every 30 s.
 | The average of the last three intervals | It lengthens at the first slow fix and shortens only after three fast ones: the opposite of what we want. |
 | Ignoring fixes under 0.5 m/s | A car crawling in a queue goes faster than that, and lengthened the request as before. |
 | A lower maximum for everyone | Indoors and on foot, where we spend hours, a maximum of 20 s posts three times as often. |
+| The map on the shared request, at 2 s | Opening the map made us post every 2 s, and when it closed the moving request climbed the steps again from 2 s. |
 | Posts every 30 s, every 2 s while someone watches the group | Hides the pace from the server and stops the posts every 2 s on a train or in a car, but the server must tell the phone that someone watches; left for later ([Roadmap](../roadmap.md)). |
 | `setMinUpdateDistanceMeters` | Filters what Fused delivers; the GPS still runs at the interval. |
 | Speed from Activity Recognition | It names the activity, not the speed. |
