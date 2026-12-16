@@ -11,6 +11,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.peppeosmio.lockate.anonymous_group.dto.AGMemberMessageReqDto;
 import com.peppeosmio.lockate.anonymous_group.dto.AGPlaceEventReqDto;
 import com.peppeosmio.lockate.anonymous_group.dto.AGPostLocationReqDto;
@@ -30,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 
 @ExtendWith(MockitoExtension.class)
 class AGMemberMessageServiceTest {
@@ -101,6 +106,30 @@ class AGMemberMessageServiceTest {
     order
         .verify(anonymousGroupService)
         .publishPlaceEvent(groupId, authentication, new AGPlaceEventReqDto(second));
+  }
+
+  @Test
+  void postLocation_logsTheGroupAndTheMemberAtDebug_withoutTheCipherTexts() throws Exception {
+    var logger = (Logger) LoggerFactory.getLogger(AGMemberMessageService.class);
+    var appender = new ListAppender<ILoggingEvent>();
+    appender.start();
+    logger.addAppender(appender);
+    var level = logger.getLevel();
+    logger.setLevel(Level.DEBUG);
+    var dto = post(List.of());
+    try {
+      service.postLocation(groupId, authentication, dto);
+    } finally {
+      logger.detachAppender(appender);
+      logger.setLevel(level);
+    }
+
+    assertThat(appender.list).hasSize(1);
+    var event = appender.list.getFirst();
+    assertThat(event.getLevel()).isEqualTo(Level.DEBUG);
+    assertThat(event.getFormattedMessage())
+        .contains(groupId.toString(), memberId.toString())
+        .doesNotContain(dto.encryptedCoordinates().cipherText());
   }
 
   @Test

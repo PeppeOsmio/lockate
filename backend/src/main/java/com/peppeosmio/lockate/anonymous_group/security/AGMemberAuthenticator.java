@@ -4,12 +4,10 @@ import com.peppeosmio.lockate.anonymous_group.exceptions.AGNotFoundException;
 import com.peppeosmio.lockate.anonymous_group.service.AnonymousGroupService;
 import com.peppeosmio.lockate.common.exceptions.UnauthorizedException;
 import java.util.UUID;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
 @Component
-@Slf4j
 public class AGMemberAuthenticator {
 
   private final AnonymousGroupService anonymousGroupService;
@@ -20,9 +18,6 @@ public class AGMemberAuthenticator {
 
   public Authentication authenticate(UUID anonymousGroupId, String authorizationHeader)
       throws UnauthorizedException, AGNotFoundException {
-
-    log.info("Running AGMemberAuthenticator");
-
     if (authorizationHeader == null || !authorizationHeader.startsWith("AGMember ")) {
       throw new UnauthorizedException();
     }

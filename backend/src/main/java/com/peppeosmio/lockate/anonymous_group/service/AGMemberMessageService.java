@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
  * when it stops sharing.
  */
 @Service
+@Slf4j
 public class AGMemberMessageService {
   static final int MAX_PLACE_EVENTS = 16;
   // the app posts every GPS fix, at most one every 2 s, 30 a minute
@@ -77,6 +79,8 @@ public class AGMemberMessageService {
         new AGMemberMessageReqDto(
             dto.encryptedCoordinates(), dto.encryptedActivity(), dto.encryptedBattery()));
     presenceService.onLocation(anonymousGroupId, memberId);
+    // ids and time only, which the server stores anyway: turned on with LOCATION_LOGGING_LEVEL
+    log.debug("[Location] group={} member={} posted", anonymousGroupId, memberId);
     for (var placeEvent : placeEvents) {
       anonymousGroupService.publishPlaceEvent(
           anonymousGroupId, authentication, new AGPlaceEventReqDto(placeEvent));
