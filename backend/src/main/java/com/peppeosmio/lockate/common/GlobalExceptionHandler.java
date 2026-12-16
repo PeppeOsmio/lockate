@@ -12,6 +12,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @ControllerAdvice
@@ -52,6 +53,13 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ErrorResponseDto> handleUnauthorized(UnauthorizedException e) {
     return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
         .body(new ErrorResponseDto("unauthorized"));
+  }
+
+  // The client went away, usually an app closing its SSE stream: nobody is left to answer, and an
+  // error body can't be written on a text/event-stream response anyway
+  @ExceptionHandler(AsyncRequestNotUsableException.class)
+  public ResponseEntity<Void> handleClientGone(AsyncRequestNotUsableException e) {
+    return null;
   }
 
   @ExceptionHandler(Exception.class)
