@@ -5,6 +5,13 @@ on:
     paths:
       - backend/**
       - .github/workflows/checks-backend.yml
+  # PRs only read the caches saved on main, and a PR's own cache is seen by no other ref: this run
+  # keeps the Maven wrapper and dependencies that PRs restore up to date
+  push:
+    branches: [main]
+    paths:
+      - backend/**
+      - .github/workflows/checks-backend.yml
   workflow_dispatch:
 
 permissions:
@@ -27,6 +34,7 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: maven
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - run: make ci
         env:
           MAVEN_ARGS: -B
