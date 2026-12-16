@@ -23,6 +23,8 @@ internal const val STALE_FIX_MILLIS = 60_000L
 const val STILL_FIX_INTERVAL_MILLIS = 10 * 60_000L
 internal const val WARM_UP_MILLIS = 20_000L
 internal const val STILL_ACQUIRE_MILLIS = 20_000L
+// see docs/architecture/sending.md: a car or a bike sets off fast after a stop
+internal const val VEHICLE_MAX_FIX_INTERVAL_MILLIS = 30_000L
 
 private val LocationFix.isAccurate
     get() = accuracyMeters <= GOOD_ACCURACY_METERS
@@ -49,12 +51,12 @@ data class Position(val fix: LocationFix, val isFresh: Boolean, val activity: Us
  * good fix is held until an accurate one arrives (at most [WARM_UP_MILLIS]). A change of activity
  * is sent at once, with the last good fix if the GPS hasn't answered yet; between two different
  * moving activities, even with Unknown in between, [freshFix] also asks the GPS for a new fix,
- * since its interval follows the speed and may be a minute long. Every group's send loop collects
- * [positions], and they all share one [stillFixes] request, which runs only while one of them is
- * still.
+ * since its interval follows the speed and may be a minute long; in a car or on a bike it is at
+ * most [VEHICLE_MAX_FIX_INTERVAL_MILLIS]. Every group's send loop collects [positions], and they
+ * all share one [stillFixes] request, which runs only while one of them is still.
  */
 class PositionProvider(
-    private val gpsFixes: () -> Flow<LocationFix>,
+    private val gpsFixes: (maxIntervalMillis: Long?) -> Flow<LocationFix>,
     stillFixes: () -> Flow<LocationFix>,
     private val passiveFixes: () -> Flow<LocationFix>,
     private val activities: () -> Flow<UserActivity>,
@@ -111,7 +113,7 @@ class PositionProvider(
         if (!hasRecentAccurateFix()) {
             val giveUpAt = now() + STILL_ACQUIRE_MILLIS
             emitAll(
-                gpsFixes().transformWhile { fix ->
+                gpsFixes(null).transformWhile { fix ->
                     remember(fix)
                     emit(Position(fix, isFresh = true, UserActivity.Still))
                     !fix.isAccurate && now() < giveUpAt
@@ -139,7 +141,13 @@ class PositionProvider(
             (held ?: lastGoodFix?.takeIf { now() - it.atMillis <= STALE_FIX_MILLIS })?.let {
                 send(Position(it, isFresh = false, activity))
             }
-            gpsFixes().collect { fix ->
+            val maxIntervalMillis =
+                when (activity) {
+                    UserActivity.InVehicle,
+                    UserActivity.OnBicycle -> VEHICLE_MAX_FIX_INTERVAL_MILLIS
+                    else -> null
+                }
+            gpsFixes(maxIntervalMillis).collect { fix ->
                 remember(fix)
                 if (fix.isAccurate || now() >= warmUpEnd) held = null
                 send(

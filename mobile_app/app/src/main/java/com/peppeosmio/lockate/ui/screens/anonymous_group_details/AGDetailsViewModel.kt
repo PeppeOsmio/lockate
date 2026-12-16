@@ -19,6 +19,7 @@ import com.peppeosmio.lockate.exceptions.NoPermissionException
 import com.peppeosmio.lockate.platform_service.ConnectivityService
 import com.peppeosmio.lockate.platform_service.DeviceOrientationService
 import com.peppeosmio.lockate.platform_service.LocationService
+import com.peppeosmio.lockate.platform_service.MIN_FIX_INTERVAL_MILLIS
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupEvent
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.utils.ErrorHandler
@@ -401,7 +402,7 @@ class AGDetailsViewModel(
         listenForUserLocationJob = viewModelScope.launch {
             try {
                 Log.d("", "Streaming my position")
-                locationService.getLocationUpdates(fast = true).collect { fix ->
+                locationService.getLocationUpdates(MIN_FIX_INTERVAL_MILLIS).collect { fix ->
                     val coordinates = fix.coordinates
                     if (state.value.myLocationRecordFromGPS == null) {
                         _cameraPositionEvents.trySend(CameraTarget(coordinates))

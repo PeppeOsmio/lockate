@@ -17,13 +17,13 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import java.util.Collections
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import org.junit.After
@@ -135,32 +135,35 @@ class LocationServiceTest {
 
     private fun interval() = requests.last().intervalMillis
 
-    private fun CoroutineScope.collector(fast: Boolean = false) =
-        launch(Dispatchers.IO) { service.getLocationUpdates(fast).collect {} }
+    // undispatched: the collector is counted before launch returns
+    private fun CoroutineScope.collector(maxIntervalMillis: Long? = null) =
+        launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+            service.getLocationUpdates(maxIntervalMillis).collect {}
+        }
 
-    private suspend fun awaitRequest() {
-        withTimeout(1_000) { while (registered.isEmpty()) delay(5) }
+    private fun intervalsOf(vararg speeds: Float?) = speeds.map { speed ->
+        deliver(speed)
+        interval() / 1_000
     }
 
     @Test
-    fun `the request starts every 2 s and slows down only after three slow fixes`() = runBlocking {
+    fun `a slow fix lengthens the request one step at a time`() = runBlocking {
         val collector = collector()
-        awaitRequest()
         assertEquals(2_000L, interval())
 
         // walking, 1.4 m/s: 50 m in 36 s, rounded down to 30 s
-        deliver(1.4f, 1.4f)
-        assertEquals(2_000L, interval())
-        deliver(1.4f)
-        assertEquals(30_000L, interval())
+        assertEquals(
+            listOf(3L, 5L, 10L, 15L, 20L, 30L, 30L),
+            intervalsOf(1.4f, 1.4f, 1.4f, 1.4f, 1.4f, 1.4f, 1.4f),
+        )
         collector.cancel()
     }
 
     @Test
-    fun `a fast fix speeds the request up at once`() = runBlocking {
+    fun `a fast fix shortens the request at once`() = runBlocking {
         val collector = collector()
-        awaitRequest()
-        deliver(1.4f, 1.4f, 1.4f)
+        deliver(null, null, null, null, null, null, null, null)
+        assertEquals(60_000L, interval())
 
         // driving, 15 m/s: 50 m in 3.3 s
         deliver(15f)
@@ -170,24 +173,32 @@ class LocationServiceTest {
     }
 
     @Test
-    fun `fixes without speed count as indoors and slow the request to 60 s`() = runBlocking {
+    fun `fixes without speed count as indoors and lengthen the request up to 60 s`() = runBlocking {
         val collector = collector()
-        awaitRequest()
 
-        deliver(null, null, null)
+        assertEquals(
+            listOf(3L, 5L, 10L, 15L, 20L, 30L, 45L, 60L, 60L),
+            intervalsOf(null, null, null, null, null, null, null, null, null),
+        )
+        collector.cancel()
+    }
 
-        assertEquals(60_000L, interval())
+    @Test
+    fun `a collector's longest interval caps the request`() = runBlocking {
+        val collector = collector(maxIntervalMillis = 30_000L)
+
+        deliver(null, null, null, null, null, null, null, null)
+
+        assertEquals(30_000L, interval())
         collector.cancel()
     }
 
     @Test
     fun `while the map collects the request stays at 2 s`() = runBlocking {
         val sendLoop = collector()
-        val map = collector(fast = true)
-        awaitRequest()
-        delay(50)
+        val map = collector(maxIntervalMillis = MIN_FIX_INTERVAL_MILLIS)
 
-        deliver(null, null, null)
+        deliver(null, null, null, null, null, null, null, null)
         assertEquals(2_000L, interval())
 
         map.cancel()
@@ -200,11 +211,9 @@ class LocationServiceTest {
     fun `a fresh fix reaches the collectors and counts for the interval`() = runBlocking {
         val speeds = Collections.synchronizedList(mutableListOf<Float?>())
         val collector =
-            launch(Dispatchers.IO) {
+            launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
                 service.getLocationUpdates().collect { speeds += it.speedMetersPerSecond }
             }
-        awaitRequest()
-        delay(50)
         deliver(1.4f, 1.4f, 1.4f)
         freshLocation = location(15f)
 
