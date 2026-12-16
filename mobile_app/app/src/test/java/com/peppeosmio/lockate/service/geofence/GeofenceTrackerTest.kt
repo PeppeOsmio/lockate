@@ -386,7 +386,11 @@ class GeofenceTrackerTest {
 
         assertEquals(
             listOf(exit("home")),
-            tracker.update(LocationFix(north(10.0), 80f, now + 1_000), UserActivity.OnFoot, now),
+            tracker.update(
+                LocationFix(north(10.0), 80f, now + 1_000),
+                UserActivity.OnFoot,
+                now + 1_000,
+            ),
         )
     }
 
