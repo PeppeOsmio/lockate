@@ -44,10 +44,10 @@ class GeofenceTracker {
     private val inside = mutableMapOf<String, Boolean>()
     private val confirmed = mutableMapOf<String, Boolean>()
     private val divergedAt = mutableMapOf<String, Long>()
-    // the time of the fix that put us on the side we are on, and the places where a later fix or
-    // stopping confirmed that side
-    private val sideSince = mutableMapOf<String, Long>()
-    private val settled = mutableSetOf<String>()
+    // the crossings waiting for a fix SETTLE_MILLIS later on the same side, with the time of the
+    // fix that crossed: the fixes' own times, so a late fix can't settle one, while divergedAt and
+    // confirmedAt are the times of the updates
+    private val unsettledSince = mutableMapOf<String, Long>()
 
     @Synchronized
     fun replacePlaces(newPlaces: List<Place>) {
@@ -69,8 +69,7 @@ class GeofenceTracker {
         inside.remove(placeId)
         confirmed.remove(placeId)
         divergedAt.remove(placeId)
-        sideSince.remove(placeId)
-        settled.remove(placeId)
+        unsettledSince.remove(placeId)
     }
 
     /** Makes the next fix seed the state silently, for when we haven't been tracked for a while. */
@@ -81,13 +80,13 @@ class GeofenceTracker {
         inside.clear()
         confirmed.clear()
         divergedAt.clear()
-        sideSince.clear()
-        settled.clear()
+        unsettledSince.clear()
     }
 
     /**
      * The transitions the server hasn't confirmed yet, after taking [fix] into account. While
-     * [activity] is still, [fix] only sets the state when there is none yet.
+     * [activity] is still, [fix] only sets the state when there is none yet, and the crossings
+     * waiting for their second fix are settled at once.
      */
     @Synchronized
     fun update(fix: LocationFix, activity: UserActivity, nowMillis: Long): List<PlaceTransition> {
@@ -95,7 +94,7 @@ class GeofenceTracker {
         if (fix.accuracyMeters <= MAX_ACCURACY_METERS && (!isStill || position == null)) {
             see(fix, nowMillis)
         }
-        if (isStill) settled.addAll(places.keys)
+        if (isStill) unsettledSince.clear()
         return pending(nowMillis)
     }
 
@@ -132,13 +131,12 @@ class GeofenceTracker {
                 }
             if (isInside != wasInside) {
                 inside[place.id] = isInside
-                sideSince[place.id] = fix.atMillis
-                settled.remove(place.id)
+                unsettledSince[place.id] = fix.atMillis
                 track(place.id, nowMillis)
             } else if (
-                place.id !in settled && fix.atMillis - sideSince.getValue(place.id) >= SETTLE_MILLIS
+                unsettledSince[place.id]?.let { fix.atMillis - it >= SETTLE_MILLIS } == true
             ) {
-                settled.add(place.id)
+                unsettledSince.remove(place.id)
             }
         }
     }
@@ -151,7 +149,7 @@ class GeofenceTracker {
             }
         }
         return divergedAt.keys
-            .filter { it in settled }
+            .filter { it !in unsettledSince }
             .map { id ->
                 PlaceTransition(
                     id,
@@ -164,8 +162,7 @@ class GeofenceTracker {
         inside[placeId] = isInside
         confirmed[placeId] = isInside
         divergedAt.remove(placeId)
-        sideSince.remove(placeId)
-        settled.add(placeId)
+        unsettledSince.remove(placeId)
     }
 
     private fun track(placeId: String, nowMillis: Long) {
