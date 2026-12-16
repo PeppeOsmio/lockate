@@ -149,8 +149,10 @@ About a minute and six fixes to settle, then a fix every 30 s.
   is posted, and the server marks us offline after 30 minutes ([Sharing](sharing.md)).
 - Every fix is still posted as it comes, so the server can tell roughly how fast a moving member
   goes from the time between posts ([What the server learns](encryption.md#what-the-server-learns)).
-- A place smaller than the distance between fixes can be crossed without a fix inside it: a quick
-  pass by a place is missed, a stay in it is not.
+- A place smaller than the distance between fixes can be crossed without a fix inside it, and a
+  crossing is announced only once a fix a minute later confirms it
+  ([Places](places.md#geofencing-on-the-senders-phone)): a quick pass by a place is missed, a stay
+  in it is not.
 
 | Considered | Dropped because |
 |---|---|

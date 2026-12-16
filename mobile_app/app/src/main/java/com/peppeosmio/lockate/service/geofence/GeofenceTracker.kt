@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.service.geofence
 
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.LocationFix
+import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.domain.anonymous_group.PlaceTransition
 import com.peppeosmio.lockate.domain.anonymous_group.TransitionKind
@@ -11,13 +12,22 @@ import kotlin.math.min
  * Tells when we enter or leave the places of a group, from our own fixes. Entering needs to get
  * [HYSTERESIS_MAX_METERS] (at most a fifth of the radius) inside the place and leaving that far
  * outside, so a GPS jittering on the edge doesn't produce a burst of events, and fixes less
- * accurate than [MAX_ACCURACY_METERS] are ignored. The first fix takes the state of our position
- * without announcing anything, so nobody is told about an arrival that happened hours ago. A place
- * that is new, moved or resized takes the state of the last position the server got from us (the
- * last [confirm]), if that is less than [MAX_PENDING_MILLIS] old, else of our position: updating
- * again then announces a crossing made since, also while the posts failed, while a place created
- * around us stays silent. The send loop learns of a changed place only from a post's answer (see
- * `docs/architecture/sending.md`).
+ * accurate than [MAX_ACCURACY_METERS] are ignored.
+ *
+ * A poor GPS indoors can put a fix far outside the building, so one fix isn't enough: a crossing is
+ * announced once a fix at least [SETTLE_MILLIS] later is still on the new side, and a jump out and
+ * back or a quick pass by a place announces nothing. While Activity Recognition says we are still,
+ * fixes cross nothing, since we can't have left: a still phone indoors is where most jumps happen.
+ * Turning still settles the crossings waiting for their second fix instead, because we stopped on
+ * their side: arriving home and sitting down within the minute is announced, while the next still
+ * fix would come too late.
+ *
+ * The first fix takes the state of our position without announcing anything, so nobody is told
+ * about an arrival that happened hours ago. A place that is new, moved or resized takes the state
+ * of the last position the server got from us (the last [confirm]), if that is less than
+ * [MAX_PENDING_MILLIS] old, else of our position: updating again then announces a crossing made
+ * since, also while the posts failed, while a place created around us stays silent. The send loop
+ * learns of a changed place only from a post's answer (see `docs/architecture/sending.md`).
  *
  * The transitions are computed against the state the server confirmed, not the last one seen: they
  * are returned by every [update] until [confirm] is called with them, so a post that failed is
@@ -34,6 +44,10 @@ class GeofenceTracker {
     private val inside = mutableMapOf<String, Boolean>()
     private val confirmed = mutableMapOf<String, Boolean>()
     private val divergedAt = mutableMapOf<String, Long>()
+    // the time of the fix that put us on the side we are on, and the places where a later fix or
+    // stopping confirmed that side
+    private val sideSince = mutableMapOf<String, Long>()
+    private val settled = mutableSetOf<String>()
 
     @Synchronized
     fun replacePlaces(newPlaces: List<Place>) {
@@ -55,6 +69,8 @@ class GeofenceTracker {
         inside.remove(placeId)
         confirmed.remove(placeId)
         divergedAt.remove(placeId)
+        sideSince.remove(placeId)
+        settled.remove(placeId)
     }
 
     /** Makes the next fix seed the state silently, for when we haven't been tracked for a while. */
@@ -65,14 +81,21 @@ class GeofenceTracker {
         inside.clear()
         confirmed.clear()
         divergedAt.clear()
+        sideSince.clear()
+        settled.clear()
     }
 
-    /** The transitions the server hasn't confirmed yet, after taking [fix] into account. */
+    /**
+     * The transitions the server hasn't confirmed yet, after taking [fix] into account. While
+     * [activity] is still, [fix] only sets the state when there is none yet.
+     */
     @Synchronized
-    fun update(fix: LocationFix, nowMillis: Long): List<PlaceTransition> {
-        if (fix.accuracyMeters <= MAX_ACCURACY_METERS) {
-            see(fix.coordinates, nowMillis)
+    fun update(fix: LocationFix, activity: UserActivity, nowMillis: Long): List<PlaceTransition> {
+        val isStill = activity == UserActivity.Still
+        if (fix.accuracyMeters <= MAX_ACCURACY_METERS && (!isStill || position == null)) {
+            see(fix, nowMillis)
         }
+        if (isStill) settled.addAll(places.keys)
         return pending(nowMillis)
     }
 
@@ -89,7 +112,8 @@ class GeofenceTracker {
             }
     }
 
-    private fun see(coordinates: Coordinates, nowMillis: Long) {
+    private fun see(fix: LocationFix, nowMillis: Long) {
+        val coordinates = fix.coordinates
         if (position == null) {
             position = coordinates
             places.values.forEach { seed(it.id, it.contains(coordinates)) }
@@ -108,7 +132,13 @@ class GeofenceTracker {
                 }
             if (isInside != wasInside) {
                 inside[place.id] = isInside
+                sideSince[place.id] = fix.atMillis
+                settled.remove(place.id)
                 track(place.id, nowMillis)
+            } else if (
+                place.id !in settled && fix.atMillis - sideSince.getValue(place.id) >= SETTLE_MILLIS
+            ) {
+                settled.add(place.id)
             }
         }
     }
@@ -120,18 +150,22 @@ class GeofenceTracker {
                 if (stale) confirmed[id] = inside.getValue(id)
             }
         }
-        return divergedAt.keys.map { id ->
-            PlaceTransition(
-                id,
-                if (inside.getValue(id)) TransitionKind.Enter else TransitionKind.Exit,
-            )
-        }
+        return divergedAt.keys
+            .filter { it in settled }
+            .map { id ->
+                PlaceTransition(
+                    id,
+                    if (inside.getValue(id)) TransitionKind.Enter else TransitionKind.Exit,
+                )
+            }
     }
 
     private fun seed(placeId: String, isInside: Boolean) {
         inside[placeId] = isInside
         confirmed[placeId] = isInside
         divergedAt.remove(placeId)
+        sideSince.remove(placeId)
+        settled.add(placeId)
     }
 
     private fun track(placeId: String, nowMillis: Long) {
@@ -149,5 +183,6 @@ class GeofenceTracker {
         private const val HYSTERESIS_MAX_METERS = 20.0
         const val MAX_ACCURACY_METERS = 50f
         const val MAX_PENDING_MILLIS = 5 * 60_000L
+        const val SETTLE_MILLIS = 60_000L
     }
 }

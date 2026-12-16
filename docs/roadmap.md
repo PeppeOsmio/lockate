@@ -31,4 +31,6 @@ accept for now.
 - A still position can be up to 10 min old, and a movement Activity Recognition misses is reported
   up to 10 min late.
 - The server can tell roughly how fast a moving member goes, from the time between its posts.
-- A place crossed without stopping can be missed: moving fixes are about 50 m apart.
+- A place crossed without stopping can be missed: moving fixes are about 50 m apart, and a
+  crossing is announced only after a minute on the new side, about a minute late.
+- A GPS jump outside a place, followed by stopping within the minute, is announced as a crossing.

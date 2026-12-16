@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.service.geofence
 
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.LocationFix
+import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.domain.anonymous_group.PlaceTransition
 import com.peppeosmio.lockate.domain.anonymous_group.TransitionKind
@@ -19,6 +20,11 @@ class GeofenceTrackerTest {
             radiusMeters = 100.0,
         )
 
+    private val work = home.copy(id = "work", center = north(1_000.0))
+
+    // the time of the last fix
+    private var now = 0L
+
     // meters north of the center of home
     private fun north(meters: Double) =
         Coordinates(home.center.latitude + meters / 111_195.0, home.center.longitude)
@@ -28,15 +34,29 @@ class GeofenceTrackerTest {
             it.replacePlaces(places.toList())
         }
 
-    // a fix whose transitions the server gets at once
+    // a fix, by default a second after the last one, whose transitions the server gets at once
     private fun GeofenceTracker.update(
         position: Coordinates,
         accuracy: Float = 10f,
-        nowMillis: Long = 0,
-    ) = update(LocationFix(position, accuracy, 0), nowMillis).also { confirm(it, nowMillis) }
+        at: Long = now + 1_000,
+        activity: UserActivity = UserActivity.OnFoot,
+    ) =
+        update(LocationFix(position, accuracy, at), activity, at).also {
+            now = at
+            confirm(it, at)
+        }
 
-    private fun GeofenceTracker.unsent(position: Coordinates, nowMillis: Long = 0) =
-        update(LocationFix(position, 10f, 0), nowMillis)
+    private fun GeofenceTracker.unsent(
+        position: Coordinates,
+        at: Long = now + 1_000,
+        activity: UserActivity = UserActivity.OnFoot,
+    ) = update(LocationFix(position, 10f, at), activity, at).also { now = at }
+
+    // a fix at [position] and another one there a minute later, which settles a crossing
+    private fun GeofenceTracker.settle(position: Coordinates): List<PlaceTransition> {
+        update(position)
+        return update(position, at = now + GeofenceTracker.SETTLE_MILLIS)
+    }
 
     private fun enter(place: String) = PlaceTransition(place, TransitionKind.Enter)
 
@@ -47,7 +67,7 @@ class GeofenceTrackerTest {
         val tracker = tracker(home)
 
         assertTrue(tracker.update(north(10.0)).isEmpty())
-        assertEquals(listOf(exit("home")), tracker.update(north(300.0)))
+        assertEquals(listOf(exit("home")), tracker.settle(north(300.0)))
     }
 
     @Test
@@ -55,7 +75,95 @@ class GeofenceTrackerTest {
         val tracker = tracker(home)
 
         assertTrue(tracker.update(north(500.0)).isEmpty())
-        assertEquals(listOf(enter("home")), tracker.update(north(50.0)))
+        assertEquals(listOf(enter("home")), tracker.settle(north(50.0)))
+    }
+
+    @Test
+    fun `a crossing is announced once a fix a minute later is on the same side`() {
+        val tracker = tracker(home)
+        tracker.update(north(10.0))
+        val crossedAt = now + 1_000
+
+        assertTrue(tracker.unsent(north(300.0), at = crossedAt).isEmpty())
+        assertTrue(
+            tracker
+                .unsent(north(310.0), at = crossedAt + GeofenceTracker.SETTLE_MILLIS - 1)
+                .isEmpty()
+        )
+        assertEquals(
+            listOf(exit("home")),
+            tracker.unsent(north(320.0), at = crossedAt + GeofenceTracker.SETTLE_MILLIS),
+        )
+    }
+
+    @Test
+    fun `a jump out and back within a minute is never announced`() {
+        val tracker = tracker(home)
+        tracker.update(north(10.0))
+
+        assertTrue(tracker.update(north(300.0)).isEmpty())
+        assertTrue(tracker.update(north(10.0), at = now + 30_000).isEmpty())
+        assertTrue(tracker.update(north(10.0), at = now + GeofenceTracker.SETTLE_MILLIS).isEmpty())
+    }
+
+    @Test
+    fun `a quick pass through a place is never announced`() {
+        val tracker = tracker(home)
+        tracker.update(north(500.0))
+
+        assertTrue(tracker.update(north(0.0)).isEmpty())
+        assertTrue(tracker.update(north(-500.0), at = now + 30_000).isEmpty())
+        assertTrue(
+            tracker.update(north(-600.0), at = now + GeofenceTracker.SETTLE_MILLIS).isEmpty()
+        )
+    }
+
+    @Test
+    fun `an inaccurate fix doesn't settle a crossing`() {
+        val tracker = tracker(home)
+        tracker.update(north(10.0))
+        tracker.unsent(north(300.0))
+
+        assertTrue(
+            tracker
+                .update(north(300.0), accuracy = 80f, at = now + GeofenceTracker.SETTLE_MILLIS)
+                .isEmpty()
+        )
+        assertEquals(listOf(exit("home")), tracker.update(north(300.0)))
+    }
+
+    @Test
+    fun `while still a fix across the edge crosses nothing`() {
+        val tracker = tracker(home)
+        tracker.update(north(10.0))
+
+        assertTrue(tracker.update(north(300.0), activity = UserActivity.Still).isEmpty())
+        assertTrue(
+            tracker
+                .update(north(300.0), at = now + 10 * 60_000, activity = UserActivity.Still)
+                .isEmpty()
+        )
+        assertTrue(tracker.settle(north(10.0)).isEmpty())
+    }
+
+    @Test
+    fun `turning still announces the pending crossings at once`() {
+        val tracker = tracker(home, work)
+        tracker.update(north(10.0))
+        tracker.unsent(work.center)
+
+        assertEquals(
+            setOf(exit("home"), enter("work")),
+            tracker.unsent(work.center, activity = UserActivity.Still).toSet(),
+        )
+    }
+
+    @Test
+    fun `the first position seeds the state also while still`() {
+        val tracker = tracker(home)
+
+        assertTrue(tracker.update(north(10.0), activity = UserActivity.Still).isEmpty())
+        assertEquals(listOf(exit("home")), tracker.settle(north(300.0)))
     }
 
     @Test
@@ -63,7 +171,7 @@ class GeofenceTrackerTest {
         val tracker = tracker(home)
         tracker.update(north(500.0))
 
-        assertEquals(listOf(enter("home")), tracker.update(north(50.0)))
+        assertEquals(listOf(enter("home")), tracker.settle(north(50.0)))
         assertTrue(tracker.update(north(40.0)).isEmpty())
     }
 
@@ -72,7 +180,7 @@ class GeofenceTrackerTest {
         val tracker = tracker(home)
         tracker.update(north(10.0))
 
-        assertEquals(listOf(exit("home")), tracker.update(north(300.0)))
+        assertEquals(listOf(exit("home")), tracker.settle(north(300.0)))
         assertTrue(tracker.update(north(400.0)).isEmpty())
     }
 
@@ -83,7 +191,13 @@ class GeofenceTrackerTest {
 
         val fixes = listOf(95.0, 105.0, 98.0, 110.0, 99.0, 101.0)
 
-        assertTrue(fixes.flatMap { tracker.update(north(it)) }.isEmpty())
+        assertTrue(
+            fixes
+                .flatMap {
+                    tracker.update(north(it), at = now + GeofenceTracker.SETTLE_MILLIS)
+                }
+                .isEmpty()
+        )
     }
 
     @Test
@@ -93,7 +207,7 @@ class GeofenceTrackerTest {
         tracker.update(north(10.0))
 
         // 30 m radius: margin is 6 m, so 37 m is outside
-        assertEquals(listOf(exit("small")), tracker.update(north(37.0)))
+        assertEquals(listOf(exit("small")), tracker.settle(north(37.0)))
     }
 
     @Test
@@ -104,31 +218,39 @@ class GeofenceTrackerTest {
         tracker.upsertPlace(home)
 
         assertTrue(tracker.update(north(10.0)).isEmpty())
-        assertEquals(listOf(exit("home")), tracker.update(north(300.0)))
+        assertEquals(listOf(exit("home")), tracker.settle(north(300.0)))
     }
 
     @Test
-    fun `a place learned after the fix that crossed it announces the crossing on that fix`() {
+    fun `a place learned after the fix that crossed it announces the crossing once settled`() {
         val tracker = tracker()
         tracker.update(north(500.0))
         tracker.unsent(north(50.0))
 
         tracker.upsertPlace(home)
 
-        assertEquals(listOf(enter("home")), tracker.unsent(north(50.0)))
+        assertTrue(tracker.unsent(north(50.0)).isEmpty())
+        assertEquals(
+            listOf(enter("home")),
+            tracker.unsent(north(50.0), at = now + GeofenceTracker.SETTLE_MILLIS),
+        )
     }
 
     @Test
     fun `a place crossed while the posts failed is announced when we learn of it`() {
         val tracker = tracker()
-        tracker.update(north(500.0), nowMillis = 0)
-        tracker.unsent(north(300.0), nowMillis = 1_000)
-        tracker.unsent(north(50.0), nowMillis = 2_000)
-        tracker.unsent(north(40.0), nowMillis = 3_000)
+        tracker.update(north(500.0))
+        tracker.unsent(north(300.0))
+        tracker.unsent(north(50.0))
+        tracker.unsent(north(40.0))
 
         tracker.upsertPlace(home)
 
-        assertEquals(listOf(enter("home")), tracker.unsent(north(40.0), nowMillis = 4_000))
+        tracker.unsent(north(40.0))
+        assertEquals(
+            listOf(enter("home")),
+            tracker.unsent(north(40.0), at = now + GeofenceTracker.SETTLE_MILLIS),
+        )
     }
 
     @Test
@@ -140,19 +262,20 @@ class GeofenceTrackerTest {
         tracker.upsertPlace(home)
 
         assertTrue(tracker.unsent(north(10.0)).isEmpty())
+        assertTrue(tracker.unsent(north(10.0), at = now + GeofenceTracker.SETTLE_MILLIS).isEmpty())
     }
 
     @Test
     fun `a crossing older than the pending limit isn't announced`() {
         val tracker = tracker()
-        tracker.update(north(500.0), nowMillis = 0)
-        tracker.unsent(north(50.0), nowMillis = GeofenceTracker.MAX_PENDING_MILLIS)
+        tracker.update(north(500.0))
+        val confirmedAt = now
+        tracker.unsent(north(50.0), at = confirmedAt + GeofenceTracker.MAX_PENDING_MILLIS)
 
         tracker.upsertPlace(home)
 
-        assertTrue(
-            tracker.unsent(north(50.0), nowMillis = GeofenceTracker.MAX_PENDING_MILLIS).isEmpty()
-        )
+        assertTrue(tracker.unsent(north(50.0)).isEmpty())
+        assertTrue(tracker.unsent(north(50.0), at = now + GeofenceTracker.SETTLE_MILLIS).isEmpty())
     }
 
     @Test
@@ -163,7 +286,7 @@ class GeofenceTrackerTest {
         tracker.upsertPlace(home.copy(center = north(1_000.0)))
 
         assertTrue(tracker.update(north(1_010.0)).isEmpty())
-        assertEquals(listOf(exit("home")), tracker.update(north(1_500.0)))
+        assertEquals(listOf(exit("home")), tracker.settle(north(1_500.0)))
     }
 
     @Test
@@ -176,18 +299,17 @@ class GeofenceTrackerTest {
         tracker.upsertPlace(home.copy(name = "Casa"))
 
         assertTrue(tracker.update(north(110.0)).isEmpty())
-        assertEquals(listOf(exit("home")), tracker.update(north(300.0)))
+        assertEquals(listOf(exit("home")), tracker.settle(north(300.0)))
     }
 
     @Test
     fun `a replaced place list drops the missing places`() {
-        val work = home.copy(id = "work", center = north(1_000.0))
         val tracker = tracker(home, work)
         tracker.update(north(10.0))
 
         tracker.replacePlaces(listOf(work))
 
-        assertEquals(listOf(enter("work")), tracker.update(work.center))
+        assertEquals(listOf(enter("work")), tracker.settle(work.center))
     }
 
     @Test
@@ -197,16 +319,15 @@ class GeofenceTrackerTest {
 
         tracker.removePlace("home")
 
-        assertTrue(tracker.update(north(300.0)).isEmpty())
+        assertTrue(tracker.settle(north(300.0)).isEmpty())
     }
 
     @Test
     fun `several places report their own transitions`() {
-        val work = home.copy(id = "work", center = north(1_000.0))
         val tracker = tracker(home, work)
         tracker.update(north(10.0))
 
-        assertEquals(setOf(exit("home"), enter("work")), tracker.update(work.center).toSet())
+        assertEquals(setOf(exit("home"), enter("work")), tracker.settle(work.center).toSet())
     }
 
     @Test
@@ -215,7 +336,12 @@ class GeofenceTrackerTest {
         tracker.update(north(10.0))
 
         assertTrue(tracker.update(north(300.0), accuracy = 80f).isEmpty())
-        assertEquals(listOf(exit("home")), tracker.update(north(300.0)))
+        assertTrue(
+            tracker
+                .update(north(300.0), accuracy = 80f, at = now + GeofenceTracker.SETTLE_MILLIS)
+                .isEmpty()
+        )
+        assertEquals(listOf(exit("home")), tracker.settle(north(300.0)))
     }
 
     @Test
@@ -224,7 +350,7 @@ class GeofenceTrackerTest {
         tracker.update(north(10.0), accuracy = 80f)
 
         assertTrue(tracker.update(north(300.0)).isEmpty())
-        assertEquals(listOf(enter("home")), tracker.update(north(10.0)))
+        assertEquals(listOf(enter("home")), tracker.settle(north(10.0)))
     }
 
     @Test
@@ -235,16 +361,20 @@ class GeofenceTrackerTest {
         tracker.forgetPosition()
 
         assertTrue(tracker.update(north(300.0)).isEmpty())
-        assertEquals(listOf(enter("home")), tracker.update(north(10.0)))
+        assertEquals(listOf(enter("home")), tracker.settle(north(10.0)))
     }
 
     @Test
     fun `an unconfirmed transition comes back with the next fix`() {
         val tracker = tracker(home)
         tracker.update(north(10.0))
+        tracker.unsent(north(300.0))
 
-        assertEquals(listOf(exit("home")), tracker.unsent(north(300.0)))
-        assertEquals(listOf(exit("home")), tracker.unsent(north(310.0), nowMillis = 2_000))
+        assertEquals(
+            listOf(exit("home")),
+            tracker.unsent(north(300.0), at = now + GeofenceTracker.SETTLE_MILLIS),
+        )
+        assertEquals(listOf(exit("home")), tracker.unsent(north(310.0)))
     }
 
     @Test
@@ -252,10 +382,11 @@ class GeofenceTrackerTest {
         val tracker = tracker(home)
         tracker.update(north(10.0))
         tracker.unsent(north(300.0))
+        tracker.unsent(north(300.0), at = now + GeofenceTracker.SETTLE_MILLIS)
 
         assertEquals(
             listOf(exit("home")),
-            tracker.update(LocationFix(north(10.0), 80f, 0), nowMillis = 1_000),
+            tracker.update(LocationFix(north(10.0), 80f, now + 1_000), UserActivity.OnFoot, now),
         )
     }
 
@@ -264,22 +395,28 @@ class GeofenceTrackerTest {
         val tracker = tracker(home)
         tracker.update(north(10.0))
         tracker.unsent(north(300.0))
+        tracker.unsent(north(300.0), at = now + GeofenceTracker.SETTLE_MILLIS)
 
-        assertTrue(tracker.unsent(north(10.0), nowMillis = 1_000).isEmpty())
+        assertTrue(tracker.unsent(north(10.0)).isEmpty())
     }
 
     @Test
     fun `a transition unconfirmed for too long is dropped`() {
         val tracker = tracker(home)
         tracker.update(north(10.0))
-        tracker.unsent(north(300.0), nowMillis = 0)
+        val crossedAt = now + 1_000
+        tracker.unsent(north(300.0), at = crossedAt)
+        tracker.unsent(north(300.0), at = crossedAt + GeofenceTracker.SETTLE_MILLIS)
 
         assertTrue(
-            tracker.unsent(north(310.0), nowMillis = GeofenceTracker.MAX_PENDING_MILLIS).isEmpty()
+            tracker
+                .unsent(north(310.0), at = crossedAt + GeofenceTracker.MAX_PENDING_MILLIS)
+                .isEmpty()
         )
+        tracker.unsent(north(10.0))
         assertEquals(
             listOf(enter("home")),
-            tracker.unsent(north(10.0), nowMillis = GeofenceTracker.MAX_PENDING_MILLIS + 1),
+            tracker.unsent(north(10.0), at = now + GeofenceTracker.SETTLE_MILLIS),
         )
     }
 
@@ -287,23 +424,29 @@ class GeofenceTrackerTest {
     fun `a confirmation that a later fix overtook leaves the new transition pending`() {
         val tracker = tracker(home)
         tracker.update(north(10.0))
-        val sent = tracker.unsent(north(300.0))
-        tracker.unsent(north(10.0), nowMillis = 1_000)
+        tracker.unsent(north(300.0))
+        val sent = tracker.unsent(north(300.0), at = now + GeofenceTracker.SETTLE_MILLIS)
+        tracker.unsent(north(10.0))
 
-        tracker.confirm(sent, nowMillis = 2_000)
+        tracker.confirm(sent, nowMillis = now)
 
-        assertEquals(listOf(enter("home")), tracker.unsent(north(10.0), nowMillis = 3_000))
+        assertTrue(tracker.unsent(north(10.0)).isEmpty())
+        assertEquals(
+            listOf(enter("home")),
+            tracker.unsent(north(10.0), at = now + GeofenceTracker.SETTLE_MILLIS),
+        )
     }
 
     @Test
     fun `confirming a removed place does nothing`() {
         val tracker = tracker(home)
         tracker.update(north(10.0))
-        val sent = tracker.unsent(north(300.0))
+        tracker.unsent(north(300.0))
+        val sent = tracker.unsent(north(300.0), at = now + GeofenceTracker.SETTLE_MILLIS)
         tracker.removePlace("home")
 
-        tracker.confirm(sent, nowMillis = 1_000)
+        tracker.confirm(sent, nowMillis = now)
 
-        assertTrue(tracker.unsent(north(10.0), nowMillis = 2_000).isEmpty())
+        assertTrue(tracker.settle(north(10.0)).isEmpty())
     }
 }
