@@ -25,6 +25,8 @@ logging:
   level:
     com.peppeosmio.lockate: INFO
     org.springframework.web.filter.CommonsRequestLoggingFilter: ${REQUEST_LOGGING_LEVEL:DEBUG}
+    # DEBUG logs every location post: group, member and time
+    com.peppeosmio.lockate.anonymous_group.service.AGMemberMessageService: ${LOCATION_LOGGING_LEVEL:INFO}
 
 lockate:
   # The release version (set by the release image), answered by GET /api/version
