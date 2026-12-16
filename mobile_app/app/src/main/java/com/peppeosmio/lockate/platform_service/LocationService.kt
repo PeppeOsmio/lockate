@@ -62,6 +62,16 @@ private const val MIN_FIX_INTERVAL_MILLIS = 2_000L
 private const val MAP_FIX_INTERVAL_MILLIS = 2_000L
 
 /**
+ * The fastest a send request may get fixes: 90% of its [intervalMillis]. Fused hands every request
+ * the fixes of the GPS whoever turns it on, our map or another app, as soon as the request's
+ * minimum has passed: by default half the interval, so we would post twice as often. A minimum
+ * equal to the interval might instead drop a fix that comes a moment early and wait a whole
+ * interval more, past the send loop's 90 s timeout on the 60 s step. Fused doesn't say whether it
+ * allows for that, so we leave 10%.
+ */
+private fun minFixIntervalMillis(intervalMillis: Long) = intervalMillis * 9 / 10
+
+/**
  * The interval that puts the next fix about [FIX_SPACING_METERS] away at [speedMetersPerSecond],
  * rounded down to one of [FIX_INTERVALS_MILLIS]. A fix without speed is taken as indoors, where
  * Fused has only Wi-Fi and we can't be going far.
@@ -89,17 +99,18 @@ class LocationService(
     private val sendLoopLog: SendLoopLog,
 ) {
 
-    // A collector that falls behind (the map, on the main thread) gets the newest fix, and doesn't
-    // make tryEmit drop it for the sending loop too
+    // A collector that falls behind gets the newest fix, and doesn't make tryEmit drop it for the
+    // other send loops too
     private val _locationFixes =
         MutableSharedFlow<LocationFix>(
             extraBufferCapacity = 1,
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
         )
 
-    // The map's fixes, for getPassiveLocationUpdates: never sent, the still mode only remembers
-    // them
-    private val _mapFixes =
+    // The fixes of the send loops' request and of the map, for getPassiveLocationUpdates: the still
+    // mode only remembers them. One flow, not a merge of two: a collector started undispatched is
+    // subscribed when launch returns, so it misses no fix that comes right after.
+    private val _passiveFixes =
         MutableSharedFlow<LocationFix>(
             extraBufferCapacity = 1,
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -220,7 +231,7 @@ class LocationService(
                 override fun onLocationResult(result: LocationResult) {
                     result.lastLocation?.let { loc ->
                         val fix = loc.toFix()
-                        _mapFixes.tryEmit(fix)
+                        _passiveFixes.tryEmit(fix)
                         trySend(fix)
                     }
                 }
@@ -263,7 +274,7 @@ class LocationService(
     }
 
     /** The fixes requested by the other collectors and the map, without turning the GPS on */
-    fun getPassiveLocationUpdates(): Flow<LocationFix> = merge(_locationFixes, _mapFixes)
+    fun getPassiveLocationUpdates(): Flow<LocationFix> = _passiveFixes
 
     /**
      * High-accuracy fixes every [intervalMillis], for when we are still. Fused delivers them in
@@ -274,7 +285,7 @@ class LocationService(
     fun getStillLocationUpdates(intervalMillis: Long): Flow<LocationFix> = callbackFlow {
         val request =
             LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMillis)
-                .setMinUpdateIntervalMillis(intervalMillis)
+                .setMinUpdateIntervalMillis(minFixIntervalMillis(intervalMillis))
                 .setMaxUpdateDelayMillis(0)
                 .build()
         val callback =
@@ -317,6 +328,7 @@ class LocationService(
     private fun onFix(loc: Location) {
         val fix = loc.toFix()
         _locationFixes.tryEmit(fix)
+        _passiveFixes.tryEmit(fix)
         // a fresh fix that came after the last collector left
         if (locationCallback == null) return
         stepIntervalMillis =
@@ -332,11 +344,10 @@ class LocationService(
         requestedIntervalMillis = intervalMillis
         sendLoopLog.log("gps interval ${intervalMillis / 1000} s")
         try {
-            // on the same callback Fused replaces the request. Without the minimum, Fused would
-            // deliver fixes twice as often, or as often as the map's request runs the GPS.
+            // on the same callback Fused replaces the request
             fusedLocationClient.requestLocationUpdates(
                 LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMillis)
-                    .setMinUpdateIntervalMillis(intervalMillis)
+                    .setMinUpdateIntervalMillis(minFixIntervalMillis(intervalMillis))
                     .build(),
                 locationCallback!!,
                 Looper.getMainLooper(),

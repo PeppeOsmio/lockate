@@ -12,6 +12,7 @@ import com.google.android.gms.location.LocationResult
 import com.google.android.gms.tasks.OnCompleteListener
 import com.google.android.gms.tasks.Task
 import com.peppeosmio.lockate.domain.LocationFix
+import com.peppeosmio.lockate.exceptions.NoPermissionException
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -259,12 +260,14 @@ class LocationServiceTest {
     }
 
     @Test
-    fun `the send loop's requests get no fix sooner than their interval`() = runBlocking {
+    fun `the send loop's requests get no fix much sooner than their interval`() = runBlocking {
         // Fused would deliver up to twice as often by default, as fast as the map's GPS runs
         val sendLoop = collector()
         deliver(null, null, null)
         assertTrue(requests.isNotEmpty())
-        requests.toList().forEach { assertEquals(it.intervalMillis, it.minUpdateIntervalMillis) }
+        requests.toList().forEach {
+            assertEquals(it.intervalMillis * 9 / 10, it.minUpdateIntervalMillis)
+        }
         sendLoop.cancel()
         withTimeoutOrNull(1_000) { while (registered.isNotEmpty()) delay(5) }
 
@@ -275,7 +278,7 @@ class LocationServiceTest {
         withTimeoutOrNull(1_000) { while (registered.isEmpty()) delay(5) }
         val request = requestOf[registered.single()]!!
         assertEquals(600_000L, request.intervalMillis)
-        assertEquals(600_000L, request.minUpdateIntervalMillis)
+        assertEquals(540_000L, request.minUpdateIntervalMillis)
         still.cancel()
     }
 
@@ -298,6 +301,21 @@ class LocationServiceTest {
         assertEquals(listOf(4f), passive.toList())
         map.cancel()
         listener.cancel()
+    }
+
+    @Test
+    fun `the map without the location permission fails with NoPermissionException`() = runBlocking {
+        every {
+            fusedLocationClient.requestLocationUpdates(
+                any<LocationRequest>(),
+                any<LocationCallback>(),
+                any<Looper>(),
+            )
+        } throws SecurityException()
+
+        val error = runCatching { service.getMapLocationUpdates().first() }.exceptionOrNull()
+
+        assertTrue(error is NoPermissionException)
     }
 
     @Test
