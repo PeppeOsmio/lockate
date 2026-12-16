@@ -88,25 +88,36 @@ class PositionProviderTest {
         val fakes = Fakes()
         collect(fakes.provider(this).positions())
 
-        fakes.activity.value = UserActivity.OnFoot
-        runCurrent()
-        fakes.activity.value = UserActivity.InVehicle
-        runCurrent()
+        // Activity Recognition sends the exit of one activity before the enter of the next
+        for (activity in
+            listOf(UserActivity.OnFoot, UserActivity.Unknown, UserActivity.InVehicle)) {
+            fakes.activity.value = activity
+            runCurrent()
+        }
 
-        assertEquals(2, fakes.freshFixes)
+        assertEquals(1, fakes.freshFixes)
     }
 
     @Test
-    fun `starting to share or to move after being still asks for no fresh fix`() = runTest {
+    fun `starting, stopping or keeping the same activity asks for no fresh fix`() = runTest {
         val fakes = Fakes()
         collect(fakes.provider(this).positions())
         fakes.gps.emit(fix(1.0, 5f, 0))
         runCurrent()
 
-        fakes.activity.value = UserActivity.Still
-        runCurrent()
-        fakes.activity.value = UserActivity.OnFoot
-        runCurrent()
+        for (activity in
+            listOf(
+                UserActivity.OnFoot,
+                UserActivity.Unknown,
+                UserActivity.OnFoot,
+                UserActivity.Unknown,
+                UserActivity.Still,
+                UserActivity.Unknown,
+                UserActivity.OnFoot,
+            )) {
+            fakes.activity.value = activity
+            runCurrent()
+        }
 
         assertEquals(0, fakes.freshFixes)
     }

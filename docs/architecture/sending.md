@@ -70,7 +70,9 @@ room 60 s.
   once (`requestFreshFix`), which sets the interval like any other fix; otherwise the next fix of a
   60 s request could come a kilometre later. Making the request again would replace it, but Fused
   doesn't say it then delivers a first fix at once; a one-shot request with no cached age does. A
-  change from still needs none: the moving request starts at 2 s.
+  change from still needs none: the moving request starts at 2 s. Activity Recognition sends a
+  change as the exit of one activity and then the enter of the next, which reach us as Unknown in
+  between, so the change is judged against the last activity that wasn't Unknown.
 - The send loop's location timeout, which restarts it when no fix comes while moving, is 90 s, past
   the longest interval. Like every coroutine timeout it counts only the time the CPU is awake, so a
   GPS that stops while the phone sleeps is noticed only when something wakes it; meanwhile nothing
