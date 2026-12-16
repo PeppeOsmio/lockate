@@ -397,7 +397,7 @@ class AGDetailsViewModel(
         listenForUserLocationJob = viewModelScope.launch {
             try {
                 Log.d("", "Streaming my position")
-                locationService.getLocationUpdates().collect { fix ->
+                locationService.getLocationUpdates(fast = true).collect { fix ->
                     val coordinates = fix.coordinates
                     if (state.value.myLocationRecordFromGPS == null) {
                         _cameraPositionEvents.trySend(CameraTarget(coordinates))

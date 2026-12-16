@@ -29,7 +29,9 @@ Crossings are computed by the member who crosses, never by the server (it can't 
 or by the receivers (they'd need our positions continuously). `GeofenceTracker`, one per group,
 tracks only ourselves:
 
-- it feeds on our own fixes and ignores inaccurate ones;
+- it feeds on our own fixes and ignores inaccurate ones; moving fixes are about 50 m apart
+  ([Sending positions](sending.md#why-the-interval-follows-the-speed)), so a quick pass by a small
+  place may get no fix inside it;
 - it starts silently from the first fix; a place added, moved or resized takes the state of the
   last position the server got from us (if under 5 minutes old), so a crossing made since is
   announced but a place created around us isn't, and editing a place notifies nobody;

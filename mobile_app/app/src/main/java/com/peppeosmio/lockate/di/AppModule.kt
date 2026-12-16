@@ -167,6 +167,7 @@ val appModule = module {
             context = androidContext(),
             fusedLocationClient = LocationServices.getFusedLocationProviderClient(androidContext()),
             permissionsService = get<PermissionsService>(),
+            sendLoopLog = get<SendLoopLog>(),
         )
     }
 
@@ -186,6 +187,7 @@ val appModule = module {
             stillFixes = { locationService.getStillLocationUpdates(STILL_FIX_INTERVAL_MILLIS) },
             passiveFixes = locationService::getPassiveLocationUpdates,
             activities = activityService::getActivityUpdates,
+            freshFix = locationService::requestFreshFix,
         )
     }
 

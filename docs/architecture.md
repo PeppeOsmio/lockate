@@ -52,7 +52,7 @@ A phone can be in groups on several servers at once; each server knows only its 
 
 | Situation | Transport |
 |---|---|
-| Moving | GPS every ~2 s, each position posted over REST on a reused connection. |
+| Moving | GPS every 2 to 60 s, more often the faster we go; each position posted over REST on a reused connection. |
 | Still | High-accuracy fix every 10 min, posted over REST. |
 | Place crossing | Inside the same request as the position that caused it. |
 | Watching a group | SSE stream of the group on screen: positions and group changes. |

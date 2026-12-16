@@ -1,36 +1,47 @@
 package com.peppeosmio.lockate.platform_service
 
 import android.content.Context
+import android.location.Location
 import android.os.Looper
 import android.os.PowerManager
+import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.tasks.OnCompleteListener
+import com.google.android.gms.tasks.Task
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import java.util.Collections
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocationServiceTest {
 
     private val registered = Collections.synchronizedSet(mutableSetOf<LocationCallback>())
+    private val requests = Collections.synchronizedList(mutableListOf<LocationRequest>())
+    private var freshLocation: Location? = null
 
     private val fusedLocationClient =
         mockk<FusedLocationProviderClient> {
             every {
                 requestLocationUpdates(
-                    any<com.google.android.gms.location.LocationRequest>(),
+                    any<LocationRequest>(),
                     any<LocationCallback>(),
                     any<Looper>(),
                 )
@@ -38,6 +49,7 @@ class LocationServiceTest {
                 {
                     // a call into Play Services, which takes a while
                     Thread.sleep(1)
+                    requests.add(firstArg())
                     registered.add(secondArg())
                     mockk(relaxed = true)
                 }
@@ -45,6 +57,20 @@ class LocationServiceTest {
                 {
                     registered.remove(firstArg())
                     mockk(relaxed = true)
+                }
+            every { getCurrentLocation(any<CurrentLocationRequest>(), any()) } answers
+                {
+                    val task = mockk<Task<Location>>()
+                    every { task.isSuccessful } returns true
+                    every { task.result } returns freshLocation
+                    every {
+                        task.addOnCompleteListener(any<OnCompleteListener<Location>>())
+                    } answers
+                        {
+                            firstArg<OnCompleteListener<Location>>().onComplete(task)
+                            task
+                        }
+                    task
                 }
         }
 
@@ -56,7 +82,8 @@ class LocationServiceTest {
                 }
         }
 
-    private val service = LocationService(context, fusedLocationClient, mockk(relaxed = true))
+    private val service =
+        LocationService(context, fusedLocationClient, mockk(relaxed = true), mockk(relaxed = true))
 
     init {
         mockkStatic(Looper::class)
@@ -85,6 +112,107 @@ class LocationServiceTest {
         val collector = launch(Dispatchers.IO) { service.getLocationUpdates().collect {} }
         delay(200)
         assertEquals(1, registered.size)
+        collector.cancel()
+    }
+
+    private fun location(speed: Float?) =
+        mockk<Location> {
+            every { latitude } returns 45.0
+            every { longitude } returns 9.0
+            every { accuracy } returns 5f
+            every { time } returns 0L
+            every { hasSpeed() } returns (speed != null)
+            every { getSpeed() } returns (speed ?: 0f)
+        }
+
+    private fun deliver(vararg speeds: Float?) = speeds.forEach { speed ->
+        registered
+            .single()
+            .onLocationResult(
+                mockk<LocationResult> { every { lastLocation } returns location(speed) }
+            )
+    }
+
+    private fun interval() = requests.last().intervalMillis
+
+    private fun CoroutineScope.collector(fast: Boolean = false) =
+        launch(Dispatchers.IO) { service.getLocationUpdates(fast).collect {} }
+
+    private suspend fun awaitRequest() {
+        withTimeout(1_000) { while (registered.isEmpty()) delay(5) }
+    }
+
+    @Test
+    fun `the request starts every 2 s and slows down only after three slow fixes`() = runBlocking {
+        val collector = collector()
+        awaitRequest()
+        assertEquals(2_000L, interval())
+
+        // walking, 1.4 m/s: 50 m in 36 s, rounded down to 30 s
+        deliver(1.4f, 1.4f)
+        assertEquals(2_000L, interval())
+        deliver(1.4f)
+        assertEquals(30_000L, interval())
+        collector.cancel()
+    }
+
+    @Test
+    fun `a fast fix speeds the request up at once`() = runBlocking {
+        val collector = collector()
+        awaitRequest()
+        deliver(1.4f, 1.4f, 1.4f)
+
+        // driving, 15 m/s: 50 m in 3.3 s
+        deliver(15f)
+
+        assertEquals(3_000L, interval())
+        collector.cancel()
+    }
+
+    @Test
+    fun `fixes without speed count as indoors and slow the request to 60 s`() = runBlocking {
+        val collector = collector()
+        awaitRequest()
+
+        deliver(null, null, null)
+
+        assertEquals(60_000L, interval())
+        collector.cancel()
+    }
+
+    @Test
+    fun `while the map collects the request stays at 2 s`() = runBlocking {
+        val sendLoop = collector()
+        val map = collector(fast = true)
+        awaitRequest()
+        delay(50)
+
+        deliver(null, null, null)
+        assertEquals(2_000L, interval())
+
+        map.cancel()
+        withTimeoutOrNull(1_000) { while (interval() == 2_000L) delay(5) }
+        assertEquals(60_000L, interval())
+        sendLoop.cancel()
+    }
+
+    @Test
+    fun `a fresh fix reaches the collectors and counts for the interval`() = runBlocking {
+        val speeds = Collections.synchronizedList(mutableListOf<Float?>())
+        val collector =
+            launch(Dispatchers.IO) {
+                service.getLocationUpdates().collect { speeds += it.speedMetersPerSecond }
+            }
+        awaitRequest()
+        delay(50)
+        deliver(1.4f, 1.4f, 1.4f)
+        freshLocation = location(15f)
+
+        service.requestFreshFix()
+
+        withTimeoutOrNull(1_000) { while (15f !in speeds) delay(5) }
+        assertTrue(15f in speeds)
+        assertEquals(3_000L, interval())
         collector.cancel()
     }
 }

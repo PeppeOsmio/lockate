@@ -9,24 +9,25 @@ service runs only while some group is shared.
 
 ```mermaid
 stateDiagram-v2
-    Moving: Moving<br/>GPS every 2 s, each fix posted
+    Moving: Moving<br/>GPS every 2 to 60 s by speed, each fix posted
     Still: Still<br/>last good fix at once, then Fused high accuracy every 10 min
     Moving --> Still: Activity Recognition says still
     Still --> Moving: activity changes (sent at once)
 ```
 
-**Moving.** Each GPS fix is posted at once, at the pace of the GPS (every 2 s), with nothing
-dropped: a change of activity or a place crossing goes out with the fix that brings it. Posts go
+**Moving.** Each GPS fix is posted at once, at the pace of the GPS, with nothing dropped; the GPS
+runs every 2 to 60 s, faster the faster we go ([Why the interval follows the
+speed](#why-the-interval-follows-the-speed)): a change of activity or a place crossing goes out with the fix that brings it. Posts go
 one at a time, so they reach the server in order. OkHttp keeps the
 connection open between posts (HTTP/2 over TLS when the server or its proxy offers it, HTTP/1.1
 keep-alive otherwise; the reverse proxy must allow it), so a post costs about as much as a socket
 frame. In a tunnel nothing is
-posted, and there is no connection state to clean up. All the groups' send loops share one 2 s
+posted, and there is no connection state to clean up. All the groups' send loops share one
 GPS request and one Activity Recognition request, each made when the first loop needs it and
 removed when the last one stops; the count and the request change under one lock, since the loops
 start and switch mode at once on different threads.
 
-**Still.** `PositionProvider` releases the 2 s GPS request, posts the last good fix at once, then
+**Still.** `PositionProvider` releases the moving GPS request, posts the last good fix at once, then
 one on every fix of a high-accuracy Fused request every 10 minutes (`STILL_FIX_INTERVAL_MILLIS`).
 Every group's send loop collects the positions, and they share that one request, which runs only
 while one of them is still, so the phone gets one callback and takes one wake lock for all the
@@ -37,8 +38,8 @@ groups. `pickGoodFix` keeps an inaccurate indoor fix from replacing the last goo
 
 **Starting.** The activity starts unknown, which counts as moving, and the Activity Recognition
 transitions only report changes: a phone already still when the request is made (sharing turned
-on, the service restarted at night) got none until it moved, and kept the GPS and the posts every
-2 s meanwhile. So `ActivityService` also asks Activity Recognition for its current guess every
+on, the service restarted at night) got none until it moved, and kept the moving GPS request and
+its posts meanwhile. So `ActivityService` also asks Activity Recognition for its current guess every
 10 s (at the fastest rate Google warns of excessive wake locks), until a sure guess names an
 activity, a transition comes, or 5 minutes pass, and then stops asking. A still guess counts from a
 confidence of 75, since a wrong one turns the GPS off while moving (a car at a light); a moving one
@@ -47,6 +48,44 @@ costs what the unknown activity costs. A guess never replaces the activity of a 
 Google warns that on phones with a significant-motion sensor the guesses may stop while the phone
 stays still for long; a still phone that gets no first guess stays moving until it moves, as
 before.
+
+## Why the interval follows the speed
+
+Moving, the phone spends most on the radio, not on the GPS: after each post the modem stays on for
+about 10 s, so a post every 2 s never lets it sleep. A fix every 2 s is right in a car and wasted
+on foot, where the phone moves 3 m between fixes. So `LocationService` asks for the next fix about
+50 m away: the interval is 50 m over the speed of the last fix, between 2 and 60 s, rounded down to
+2, 3, 5, 10, 15, 20, 30, 45 or 60 s, so a speed that changes a little doesn't replace the request on
+every fix. On foot that is a fix every 30 s, on a bike 10 s, in a car 2 or 3 s, walking around a
+room 60 s.
+
+- A faster fix shortens the request at once; a slower one lengthens it only after three slow fixes
+  in a row, since one may be a stop at a light. A new request starts at 2 s, until its fixes say
+  how fast we go.
+- A fix without speed counts as indoors, 60 s: indoors Fused often has only Wi-Fi fixes, which
+  carry no speed, and we can't be going far.
+- The map on screen asks for a fix every 2 s whatever the speed (`getLocationUpdates(fast =
+  true)`), and the shared request follows it while it is open.
+- A change between two moving activities (on foot, then in a car) asks Fused for a fresh fix at
+  once (`requestFreshFix`), which sets the interval like any other fix; otherwise the next fix of a
+  60 s request could come a kilometre later. Making the request again would replace it, but Fused
+  doesn't say it then delivers a first fix at once; a one-shot request with no cached age does. A
+  change from still needs none: the moving request starts at 2 s.
+- The send loop's location timeout, which restarts it when no fix comes while moving, is 90 s, past
+  the longest interval. Like every coroutine timeout it counts only the time the CPU is awake, so a
+  GPS that stops while the phone sleeps is noticed only when something wakes it; meanwhile nothing
+  is posted, and the server marks us offline after 30 minutes ([Sharing](sharing.md)).
+- Every fix is still posted as it comes, so the server can tell roughly how fast a moving member
+  goes from the time between posts ([What the server learns](encryption.md#what-the-server-learns)).
+- A place smaller than the distance between fixes can be crossed without a fix inside it: a quick
+  pass by a place is missed, a stay in it is not.
+
+| Considered | Dropped because |
+|---|---|
+| Posts every 30 s, every 2 s while someone watches the group | Hides the pace from the server and stops the posts every 2 s on a train or in a car, but the server must tell the phone that someone watches; left for later ([Roadmap](../roadmap.md)). |
+| `setMinUpdateDistanceMeters` | Filters what Fused delivers; the GPS still runs at the interval. |
+| Speed from Activity Recognition | It names the activity, not the speed. |
+| Up to 10 minutes between fixes | After a stop at a light the GPS would be blind for minutes. |
 
 ## Why the location request is the timer
 
@@ -69,9 +108,9 @@ An Activity Recognition transition wakes the phone the same way, and the system 
 only while `onReceive` runs, so `ActivityService` takes the same 10 s wake lock there, when the
 transition or the guess changes the activity (one that changes nothing wakes no send loop). Without it
 the CPU could sleep before the send loops reached their post: the switch to still, which posts the
-last good fix without waiting for a new one and turns the 2 s GPS off, then waited for the next
+last good fix without waiting for a new one and turns the moving GPS off, then waited for the next
 still fix, 10 minutes later, and the switch to moving waited for any wake-up if the CPU slept
-before the 2 s request was made. Neither lock is released by hand: nothing knows when every
+before the moving request was made. Neither lock is released by hand: nothing knows when every
 group's send loop has taken its own, so they time out.
 
 | Considered | Dropped because |
@@ -84,7 +123,7 @@ group's send loop has taken its own, so they time out.
 **Why 10 minutes.** It halves the GPS wake-ups and requests of a 5-minute interval, the main cost
 while still. The price: a still position up to 10 min old, and when Activity Recognition misses a
 movement (a train, a smooth car), positions and place events up to 10 min late; once it sees the
-movement the GPS runs every 2 s again. It is one constant. The map colours are built around it
+movement the moving request runs again. It is one constant. The map colours are built around it
 ([Sharing](sharing.md)).
 
 ## The endpoint
