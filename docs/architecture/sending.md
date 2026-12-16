@@ -35,6 +35,16 @@ groups. `pickGoodFix` keeps an inaccurate indoor fix from replacing the last goo
 **Moving again.** The GPS comes back and the last good fix is held until an accurate one arrives
 (at most 20 s), so a poor first fix can't fake a departure.
 
+**Starting.** The activity starts unknown, which counts as moving, and the Activity Recognition
+transitions only report changes: a phone already still when the request is made (sharing turned
+on, the service restarted at night) got none until it moved, and kept the GPS and the posts every
+2 s meanwhile. So `ActivityService` also asks Activity Recognition for its current guess every
+10 s (at the fastest rate Google warns of excessive wake locks), until a guess names an activity or
+a transition comes, and then stops asking. A guess never replaces the activity of a transition.
+Google warns that on phones with a significant-motion sensor the guesses may stop while the phone
+stays still for long; a still phone that gets no first guess stays moving until it moves, as
+before.
+
 ## Why the location request is the timer
 
 A still phone must keep saying it is sharing. Timing that on the phone with a coroutine `delay`
@@ -53,7 +63,8 @@ more at once on a new connection (only when the network is there; the server may
 first one, so a place event can reach the others twice), instead of waiting for the next fix.
 
 An Activity Recognition transition wakes the phone the same way, and the system keeps the CPU on
-only while `onReceive` runs, so `ActivityService` takes the same 10 s wake lock there. Without it
+only while `onReceive` runs, so `ActivityService` takes the same 10 s wake lock there, when the
+transition or the guess changes the activity (one that changes nothing wakes no send loop). Without it
 the CPU could sleep before the send loops reached their post: the switch to still, which posts the
 last good fix without waiting for a new one and turns the 2 s GPS off, then waited for the next
 still fix, 10 minutes later, and the switch to moving waited for any wake-up if the CPU slept
