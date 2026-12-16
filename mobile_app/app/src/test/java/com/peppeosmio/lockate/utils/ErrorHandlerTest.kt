@@ -18,7 +18,6 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import io.ktor.serialization.JsonConvertException
 import io.ktor.serialization.kotlinx.json.json
 import java.net.ConnectException
 import java.net.NoRouteToHostException
@@ -130,19 +129,21 @@ class ErrorHandlerTest {
         }
 
     @Test
-    fun `handleUnauthorized with a malformed body throws JsonConvertException, not UnauthorizedException`() {
-        // NB: response.body<T>() wraps a malformed body in Ktor's JsonConvertException, which
-        // does NOT extend kotlinx.serialization.SerializationException - so handleUnauthorized's
-        // `catch (e: SerializationException)` never catches it and it propagates uncaught. This
-        // documents current behavior; it is likely an unintended gap, not something this test
-        // suite fixes.
-        assertThrows(JsonConvertException::class.java) {
-            runTest {
-                val response = mockResponse("not json", HttpStatusCode.Unauthorized)
-                ErrorHandler.handleUnauthorized(response)
+    fun `handleUnauthorized with a body that isn't an error code throws UnauthorizedException`() =
+        runTest {
+            val bodies =
+                listOf(
+                    mockResponse("not json", HttpStatusCode.Unauthorized),
+                    mockResponse("{}", HttpStatusCode.Unauthorized),
+                    mockResponse("Unauthorized", HttpStatusCode.Unauthorized, "text/plain"),
+                )
+
+            bodies.forEach { response ->
+                assertThrows(UnauthorizedException::class.java) {
+                    kotlinx.coroutines.runBlocking { ErrorHandler.handleUnauthorized(response) }
+                }
             }
         }
-    }
 
     // handleGeneric
 
@@ -161,16 +162,27 @@ class ErrorHandlerTest {
         }
 
     @Test
-    fun `handleGeneric with a malformed body throws JsonConvertException, not APIException`() {
-        // Same gap as handleUnauthorized above: JsonConvertException isn't a
-        // SerializationException.
-        assertThrows(JsonConvertException::class.java) {
-            runTest {
-                val response = mockResponse("not json", HttpStatusCode.InternalServerError)
-                ErrorHandler.handleGeneric(response)
+    fun `handleGeneric with a body that isn't an error code throws APIException with the text`() =
+        runTest {
+            val bodies =
+                listOf(
+                    """{"error":null}""" to "application/json",
+                    "{}" to "application/json",
+                    "not json" to "application/json",
+                    "Bad Gateway" to "text/plain",
+                )
+
+            bodies.forEach { (body, contentType) ->
+                val response = mockResponse(body, HttpStatusCode.BadGateway, contentType)
+                try {
+                    ErrorHandler.handleGeneric(response)
+                    fail("Expected APIException for $body")
+                } catch (e: APIException) {
+                    assertEquals(502, e.statusCode)
+                    assertEquals(body, e.body)
+                }
             }
         }
-    }
 
     // runAndHandleException
 
