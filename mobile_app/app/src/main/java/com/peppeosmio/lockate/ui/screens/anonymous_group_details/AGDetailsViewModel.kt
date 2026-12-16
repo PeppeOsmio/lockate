@@ -71,12 +71,12 @@ class AGDetailsViewModel(
         viewModelScope.launch {
             collectAGEvents()
         }
-        startMyLocation()
     }
 
     private var startMyLocationJob: Job? = null
 
-    fun startMyLocation() {
+    // only from resumeMyLocation: the map may be created behind the lock screen and never started
+    private fun startMyLocation() {
         startMyLocationJob = viewModelScope.launch {
             runCatching { getAndMoveToMyLocation(moveCamera = true) }
         }
@@ -86,14 +86,18 @@ class AGDetailsViewModel(
 
     /** Releases the GPS and the compass while the map isn't visible */
     fun pauseMyLocation() {
-        if (listenForUserLocationJob?.isActive != true) return
+        // the start job follows our location once it has the first fix
+        if (startMyLocationJob?.isActive != true && listenForUserLocationJob?.isActive != true)
+            return
+        startMyLocationJob?.cancel()
         listenForUserLocationJob?.cancel()
         listenForDeviceOrientationJob?.cancel()
         isMyLocationPaused = true
     }
 
     fun resumeMyLocation() {
-        // never started, e.g. the location permission came on in the Permissions screen
+        // never started: the map's first start, or the location permission came on in the
+        // Permissions screen
         if (!isMyLocationPaused) {
             if (
                 startMyLocationJob?.isActive != true && listenForUserLocationJob?.isActive != true
