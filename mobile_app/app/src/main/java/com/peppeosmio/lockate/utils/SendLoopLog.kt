@@ -3,7 +3,8 @@ package com.peppeosmio.lockate.utils
 import java.io.File
 import java.time.Instant
 
-class SendLoopLog(private val file: File, private val maxBytes: Long = 512 * 1024) {
+// a post every 2 s in a car fills 2 MB in about 8 hours
+class SendLoopLog(private val file: File, private val maxBytes: Long = 2 * 1024 * 1024) {
 
     @Synchronized
     fun log(message: String) {
