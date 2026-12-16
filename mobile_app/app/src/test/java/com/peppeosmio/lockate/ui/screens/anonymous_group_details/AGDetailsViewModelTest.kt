@@ -38,7 +38,7 @@ class AGDetailsViewModelTest {
     private val locationService =
         mockk<LocationService> {
             coEvery { getCurrentLocation() } coAnswers { currentLocation.await() }
-            every { getLocationUpdates(any()) } returns
+            every { getMapLocationUpdates() } returns
                 flow {
                     gpsCollectors++
                     try {
