@@ -51,21 +51,84 @@ before.
 
 ## Why the interval follows the speed
 
+**In short:** the faster we go, the more often the GPS gives a fix, so that fixes come about 50 m
+apart: every 2 to 3 s in a car, every 30 s on foot, every 60 s indoors. When we speed up the GPS
+follows at once; when we slow down it relaxes a little at a time, so a stop at a light doesn't
+leave it asleep when we set off.
+
 Moving, the phone spends most on the radio, not on the GPS: after each post the modem stays on for
 about 10 s, so a post every 2 s never lets it sleep. A fix every 2 s is right in a car and wasted
-on foot, where the phone moves 3 m between fixes. So `LocationService` asks for the next fix about
-50 m away: the interval is 50 m over the speed of the last fix, between 2 and 60 s, rounded down to
-2, 3, 5, 10, 15, 20, 30, 45 or 60 s, so a speed that changes a little doesn't replace the request on
-every fix. On foot that is a fix every 30 s, on a bike 10 s, in a car 2 or 3 s, walking around a
-room 60 s.
+on foot, where the phone moves 3 m between fixes.
 
-- A faster fix shortens the request at once; a slower one lengthens it only after three slow fixes
-  in a row, since one may be a stop at a light. A new request starts at 2 s, until its fixes say
-  how fast we go.
+### How the interval is chosen
+
+The interval is always one of these steps:
+
+| 2 s | 3 s | 5 s | 10 s | 15 s | 20 s | 30 s | 45 s | 60 s |
+|---|---|---|---|---|---|---|---|---|
+
+On every fix `LocationService` does two things:
+
+1. **The ideal interval**: 50 m over the speed of the fix, rounded down to a step
+   (`fixIntervalMillis`). A fix without speed, or at 0 m/s, gives 60 s.
+2. **The next interval** (`nextFixIntervalMillis`):
+   - ideal **shorter** than now: go to it at once;
+   - ideal **longer** than now: go up **one step** only.
+
+| Speed | 50 m ÷ speed | Ideal |
+|---|---|---|
+| 15 m/s, car | 3.3 s | 3 s |
+| 5 m/s, bike | 10 s | 10 s |
+| 1.4 m/s, on foot | 36 s | 30 s |
+| 0.5 m/s, around a room | 100 s | 60 s |
+| 0 m/s or no speed | — | 60 s |
+
+Each step lasts longer than the one before, so going up takes time but few fixes: the interval
+stays shorter than the time we have been slow. A short stop lengthens it a little, a long one a
+lot, and the first fast fix brings it straight back down.
+
+**Example: a red light.** We drive with fixes every 3 s and stop:
+
+| Stopped for | Ideal | Interval |
+|---|---|---|
+| 0 s | 60 s | 3 → 5 s |
+| 5 s | 60 s | 5 → 10 s |
+| 15 s | 60 s | 10 → 15 s |
+| 30 s | 60 s | 15 → 20 s |
+| 50 s | 60 s | 20 → 30 s, the most in a car |
+
+If the light turns green after 20 s, the next fix comes at 30 s: at 15 m/s its ideal is 3 s, and
+the interval goes back to 3 s at once. We were blind for 10 s, not for a minute.
+
+**Example: we start walking.** A new request starts at 2 s, until its fixes say how fast we go;
+at 1.4 m/s the ideal is 30 s:
+
+| After | Interval |
+|---|---|
+| 2 s | 2 → 3 s |
+| 5 s | 3 → 5 s |
+| 10 s | 5 → 10 s |
+| 20 s | 10 → 15 s |
+| 35 s | 15 → 20 s |
+| 55 s | 20 → 30 s |
+
+About a minute and six fixes to settle, then a fix every 30 s.
+
+### The limits
+
+- **In a car or on a bike, at most 30 s** (`VEHICLE_MAX_FIX_INTERVAL_MILLIS` in
+  `PositionProvider`). On foot the speed changes little; a car or a bike goes from 0 to 15 m/s in
+  a few seconds. After a long stop, with Activity Recognition still saying in a car, we are blind
+  for at most 30 s when we set off. Above 1.7 m/s the speed already asks for less, so it costs
+  only while the car is almost still.
+- **The map on screen, 2 s** whatever the speed (`getLocationUpdates(MIN_FIX_INTERVAL_MILLIS)`).
+  Every collector of the shared request gives the longest interval it accepts, and the request
+  takes the shortest of them.
+
+### The details
+
 - A fix without speed counts as indoors, 60 s: indoors Fused often has only Wi-Fi fixes, which
   carry no speed, and we can't be going far.
-- The map on screen asks for a fix every 2 s whatever the speed (`getLocationUpdates(fast =
-  true)`), and the shared request follows it while it is open.
 - A change between two moving activities (on foot, then in a car) asks Fused for a fresh fix at
   once (`requestFreshFix`), which sets the interval like any other fix; otherwise the next fix of a
   60 s request could come a kilometre later. Making the request again would replace it, but Fused
@@ -84,6 +147,10 @@ room 60 s.
 
 | Considered | Dropped because |
 |---|---|
+| The shortest of the last three intervals | Three fixes at 2 s are 6 s: a red light lengthened the request to 60 s, and we were blind for a minute when it turned green. |
+| The average of the last three intervals | It lengthens at the first slow fix and shortens only after three fast ones: the opposite of what we want. |
+| Ignoring fixes under 0.5 m/s | A car crawling in a queue goes faster than that, and lengthened the request as before. |
+| A lower maximum for everyone | Indoors and on foot, where we spend hours, a maximum of 20 s posts three times as often. |
 | Posts every 30 s, every 2 s while someone watches the group | Hides the pace from the server and stops the posts every 2 s on a train or in a car, but the server must tell the phone that someone watches; left for later ([Roadmap](../roadmap.md)). |
 | `setMinUpdateDistanceMeters` | Filters what Fused delivers; the GPS still runs at the interval. |
 | Speed from Activity Recognition | It names the activity, not the speed. |

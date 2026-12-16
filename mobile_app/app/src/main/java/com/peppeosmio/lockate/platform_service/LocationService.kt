@@ -54,13 +54,9 @@ private const val STILL_FIX_WAKE_LOCK_MILLIS = 10_000L
 // see docs/architecture/sending.md for why 50 m
 private const val FIX_SPACING_METERS = 50f
 
-// the intervals the moving request takes, so a speed that changes a little doesn't replace it
+// the steps the moving request takes, so a speed that changes a little doesn't replace it
 private val FIX_INTERVALS_MILLIS = listOf(2, 3, 5, 10, 15, 20, 30, 45, 60).map { it * 1_000L }
-private val MIN_FIX_INTERVAL_MILLIS = FIX_INTERVALS_MILLIS.first()
-
-// a slow fix lengthens the request only after as many slow ones in a row: one slow fix may be a
-// stop at a light
-private const val SLOW_FIXES_TO_LENGTHEN = 3
+const val MIN_FIX_INTERVAL_MILLIS = 2_000L
 
 /**
  * The interval that puts the next fix about [FIX_SPACING_METERS] away at [speedMetersPerSecond],
@@ -73,6 +69,15 @@ internal fun fixIntervalMillis(speedMetersPerSecond: Float?): Long {
     val ideal = FIX_SPACING_METERS / speedMetersPerSecond * 1000
     return FIX_INTERVALS_MILLIS.lastOrNull { it <= ideal } ?: MIN_FIX_INTERVAL_MILLIS
 }
+
+/**
+ * The step after [currentMillis] for a fix whose speed asks for [idealMillis]: down to it at once,
+ * up only one step. Each step lasts longer than the one before, so the interval stays shorter than
+ * the time we have been slow, and a stop at a light doesn't leave us blind when it ends.
+ */
+internal fun nextFixIntervalMillis(currentMillis: Long, idealMillis: Long): Long =
+    if (idealMillis <= currentMillis) idealMillis
+    else FIX_INTERVALS_MILLIS.first { it > currentMillis }
 
 class LocationService(
     private val context: Context,
@@ -89,16 +94,12 @@ class LocationService(
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
         )
 
-    // The collectors of getLocationUpdates. A plain Int is enough: only the synchronized
-    // onCollectorAdded and onCollectorRemoved use it.
-    private var activeCollectors = 0
-    private var fastCollectors = 0
+    // The longest interval each collector of getLocationUpdates accepts, null for any. A plain
+    // list is enough: only the synchronized onCollectorAdded and onCollectorRemoved change it.
+    private val collectorMaxIntervals = mutableListOf<Long?>()
     private var locationCallback: LocationCallback? = null
     private var requestedIntervalMillis = 0L
-
-    // the intervals of the last fixes; the request takes the shortest, so a fast fix counts at once
-    // and slow ones only once they fill it
-    private val recentIntervalsMillis = ArrayDeque<Long>()
+    private var stepIntervalMillis = MIN_FIX_INTERVAL_MILLIS
     private var isFreshFixRequested = false
 
     // Fused keeps the CPU on only while it calls us: this lock keeps it on until the send loops
@@ -184,17 +185,18 @@ class LocationService(
         }
 
     /**
-     * The fixes of one shared high-accuracy request, spaced by the speed ([fixIntervalMillis]):
-     * every 2 s in a car, every 30 s on foot, every 60 s indoors. [fast] asks for every 2 s
-     * whatever the speed, for the map on screen.
+     * The fixes of one shared high-accuracy request, spaced by the speed ([fixIntervalMillis],
+     * [nextFixIntervalMillis]): every 2 to 3 s in a car, every 30 s on foot, every 60 s indoors.
+     * The request is never longer than the [maxIntervalMillis] of any collector: 2 s for the map on
+     * screen.
      */
     @Throws
-    fun getLocationUpdates(fast: Boolean = false): Flow<LocationFix> = flow {
-        onCollectorAdded(fast)
+    fun getLocationUpdates(maxIntervalMillis: Long? = null): Flow<LocationFix> = flow {
+        onCollectorAdded(maxIntervalMillis)
         try {
             emitAll(_locationFixes)
         } finally {
-            onCollectorRemoved(fast)
+            onCollectorRemoved(maxIntervalMillis)
         }
     }
 
@@ -260,20 +262,18 @@ class LocationService(
     }
 
     @Synchronized
-    private fun onCollectorAdded(fast: Boolean) {
-        if (activeCollectors == 0) {
+    private fun onCollectorAdded(maxIntervalMillis: Long?) {
+        if (collectorMaxIntervals.isEmpty()) {
             startLocationUpdates()
         }
-        activeCollectors++
-        if (fast) fastCollectors++
+        collectorMaxIntervals += maxIntervalMillis
         updateRequest()
     }
 
     @Synchronized
-    private fun onCollectorRemoved(fast: Boolean) {
-        activeCollectors--
-        if (fast) fastCollectors--
-        if (activeCollectors == 0) {
+    private fun onCollectorRemoved(maxIntervalMillis: Long?) {
+        collectorMaxIntervals.remove(maxIntervalMillis)
+        if (collectorMaxIntervals.isEmpty()) {
             stopLocationUpdates()
         } else {
             updateRequest()
@@ -293,13 +293,12 @@ class LocationService(
         )
         // a fresh fix that came after the last collector left
         if (locationCallback == null) return
-        recentIntervalsMillis.removeFirst()
-        recentIntervalsMillis.addLast(fixIntervalMillis(speed))
+        stepIntervalMillis = nextFixIntervalMillis(stepIntervalMillis, fixIntervalMillis(speed))
         updateRequest()
     }
 
     private fun intervalMillis() =
-        if (fastCollectors > 0) MIN_FIX_INTERVAL_MILLIS else recentIntervalsMillis.min()
+        collectorMaxIntervals.filterNotNull().fold(stepIntervalMillis, ::minOf)
 
     @Throws(NoPermissionException::class)
     private fun requestUpdates(intervalMillis: Long) {
@@ -331,8 +330,7 @@ class LocationService(
     @Throws(NoPermissionException::class)
     private fun startLocationUpdates() {
         // a new start doesn't know how fast we go: 2 s until the fixes say
-        recentIntervalsMillis.clear()
-        repeat(SLOW_FIXES_TO_LENGTHEN) { recentIntervalsMillis.addLast(MIN_FIX_INTERVAL_MILLIS) }
+        stepIntervalMillis = MIN_FIX_INTERVAL_MILLIS
         locationCallback =
             object : LocationCallback() {
                 override fun onLocationResult(result: LocationResult) {

@@ -59,10 +59,12 @@ class PositionProviderTest {
         var gpsCollectors = 0
         var stillCollectors = 0
         var freshFixes = 0
+        val gpsMaxIntervals = mutableListOf<Long?>()
 
         fun provider(scope: TestScope) =
             PositionProvider(
-                gpsFixes = {
+                gpsFixes = { maxIntervalMillis ->
+                    gpsMaxIntervals += maxIntervalMillis
                     gps.onStart { gpsCollectors++ }.onCompletion { gpsCollectors-- }
                 },
                 stillFixes = {
@@ -120,6 +122,20 @@ class PositionProviderTest {
         }
 
         assertEquals(0, fakes.freshFixes)
+    }
+
+    @Test
+    fun `in a car or on a bike the GPS request is at most 30 s apart`() = runTest {
+        val fakes = Fakes()
+        collect(fakes.provider(this).positions())
+
+        for (activity in
+            listOf(UserActivity.OnFoot, UserActivity.InVehicle, UserActivity.OnBicycle)) {
+            fakes.activity.value = activity
+            runCurrent()
+        }
+
+        assertEquals(listOf(null, null, 30_000L, 30_000L), fakes.gpsMaxIntervals)
     }
 
     @Test
