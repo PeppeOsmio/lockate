@@ -289,6 +289,8 @@ class LocationService(
                 accuracyMeters = loc.accuracy,
                 atMillis = loc.time,
                 speedMetersPerSecond = speed,
+                speedAccuracyMetersPerSecond =
+                    if (loc.hasSpeedAccuracy()) loc.speedAccuracyMetersPerSecond else null,
             )
         )
         // a fresh fix that came after the last collector left

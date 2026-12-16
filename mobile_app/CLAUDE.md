@@ -33,4 +33,4 @@ Two flavors, `prod` (`com.peppeosmio.lockate`) and `staging` (`.staging`, named 
 
 Emulators can't show Activity Recognition (it never reports there) or the CPU sleeping, so still mode and wake-lock bugs need a real phone. The send loop writes `send-loop.log` in the app's external files directory (`Android/data/<package>/files/`): activity transitions, the mode of each send loop and the interval of the moving GPS request.
 
-Every post that got through is a line of that log too: `post locations <group id> 200 fix=<the fix's time> activity=… fresh=… placeEvents=…`, so it shows when each group got our position and how long after the fix. The log keeps 2 MB, then one older file.
+Every post that got through is a line of that log too: `post locations <group id> 200 fix=<the fix's time> activity=… fresh=… placeEvents=… speed=3.0 speedAcc=2.8`, so it shows when each group got our position, how long after the fix, and how fast the fix said we went and how far off that speed may be (`-` when the fix has none: still fixes never have a speed). The log keeps 2 MB, then one older file.

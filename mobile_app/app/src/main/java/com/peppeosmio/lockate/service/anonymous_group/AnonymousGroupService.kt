@@ -985,7 +985,8 @@ class AnonymousGroupService(
                         "post locations ${anonymousGroup.id} 200" +
                             " fix=${java.time.Instant.ofEpochMilli(position.fix.atMillis)}" +
                             " activity=${position.activity} fresh=${position.isFresh}" +
-                            " placeEvents=${if (sendPlaceEvents) transitions.size else 0}"
+                            " placeEvents=${if (sendPlaceEvents) transitions.size else 0}" +
+                            " ${position.fix.speedForLog()}"
                     )
                     tracker.confirm(transitions, nowMillis)
                     _events.tryEmit(
