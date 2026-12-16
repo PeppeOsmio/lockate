@@ -104,12 +104,17 @@ class ActivityServiceTest {
         return registered.single()
     }
 
-    private fun BroadcastReceiver.sample(activityType: Int) {
+    private var nowMillis = 0L
+
+    private fun service() =
+        ActivityService(context, permissionsService, mockk(relaxed = true), now = { nowMillis })
+
+    private fun BroadcastReceiver.sample(activityType: Int, confidence: Int = 90) {
         val intent = mockk<Intent>()
         val activity =
             mockk<DetectedActivity> {
                 every { type } returns activityType
-                every { confidence } returns 90
+                every { this@mockk.confidence } returns confidence
             }
         every { ActivityRecognitionResult.extractResult(intent) } returns
             mockk { every { mostProbableActivity } returns activity }
@@ -130,7 +135,7 @@ class ActivityServiceTest {
 
     @Test
     fun `a phone that is already still learns it when the updates start`() = runBlocking {
-        val service = ActivityService(context, permissionsService, mockk(relaxed = true))
+        val service = service()
         val listening = launch(Dispatchers.Default) { service.getActivityUpdates().collect {} }
         val receiver = receiver()
         receiver.sample(DetectedActivity.TILTING)
@@ -145,7 +150,7 @@ class ActivityServiceTest {
 
     @Test
     fun `a transition stops the samples and a late one doesn't replace it`() = runBlocking {
-        val service = ActivityService(context, permissionsService, mockk(relaxed = true))
+        val service = service()
         val listening = launch(Dispatchers.Default) { service.getActivityUpdates().collect {} }
         val receiver = receiver()
         receiver.enter(DetectedActivity.IN_VEHICLE)
@@ -157,8 +162,67 @@ class ActivityServiceTest {
     }
 
     @Test
+    fun `a guess counts only when it is sure enough`() = runBlocking {
+        val service = service()
+        val listening = launch(Dispatchers.Default) { service.getActivityUpdates().collect {} }
+        val receiver = receiver()
+        receiver.sample(DetectedActivity.STILL, confidence = 74)
+        receiver.sample(DetectedActivity.WALKING, confidence = 50)
+        assertEquals(UserActivity.Unknown, service.getActivityUpdates().first())
+        verify(exactly = 0) { client.removeActivityUpdates(any<PendingIntent>()) }
+        receiver.sample(DetectedActivity.STILL, confidence = 75)
+        assertEquals(UserActivity.Still, service.getActivityUpdates().first())
+        verify(exactly = 1) { client.removeActivityUpdates(any<PendingIntent>()) }
+        listening.cancelAndJoin()
+    }
+
+    @Test
+    fun `a moving guess needs more than half the confidence`() = runBlocking {
+        val service = service()
+        val listening = launch(Dispatchers.Default) { service.getActivityUpdates().collect {} }
+        receiver().sample(DetectedActivity.IN_VEHICLE, confidence = 51)
+        assertEquals(UserActivity.InVehicle, service.getActivityUpdates().first())
+        listening.cancelAndJoin()
+    }
+
+    @Test
+    fun `the samples stop after five minutes without a sure guess`() = runBlocking {
+        val service = service()
+        val listening = launch(Dispatchers.Default) { service.getActivityUpdates().collect {} }
+        val receiver = receiver()
+        // waits for the updates to have started
+        receiver.sample(DetectedActivity.STILL, confidence = 40)
+        nowMillis = 5 * 60_000L - 1
+        receiver.sample(DetectedActivity.STILL, confidence = 40)
+        verify(exactly = 0) { client.removeActivityUpdates(any<PendingIntent>()) }
+        nowMillis = 5 * 60_000L
+        receiver.sample(DetectedActivity.STILL, confidence = 40)
+        verify(exactly = 1) { client.removeActivityUpdates(any<PendingIntent>()) }
+        receiver.sample(DetectedActivity.STILL, confidence = 90)
+        assertEquals(UserActivity.Unknown, service.getActivityUpdates().first())
+        listening.cancelAndJoin()
+    }
+
+    @Test
+    fun `a restart asks for the activity again`() = runBlocking {
+        val service = service()
+        var listening = launch(Dispatchers.Default) { service.getActivityUpdates().collect {} }
+        receiver().sample(DetectedActivity.STILL)
+        assertEquals(UserActivity.Still, service.getActivityUpdates().first())
+        listening.cancelAndJoin()
+        listening = launch(Dispatchers.Default) { service.getActivityUpdates().collect {} }
+        val receiver = receiver()
+        assertEquals(UserActivity.Unknown, service.getActivityUpdates().first())
+        receiver.sample(DetectedActivity.STILL)
+        assertEquals(UserActivity.Still, service.getActivityUpdates().first())
+        verify(exactly = 2) { client.requestActivityUpdates(any<Long>(), any<PendingIntent>()) }
+        verify(exactly = 2) { client.removeActivityUpdates(any<PendingIntent>()) }
+        listening.cancelAndJoin()
+    }
+
+    @Test
     fun `only a change of activity keeps the phone awake`() = runBlocking {
-        val service = ActivityService(context, permissionsService, mockk(relaxed = true))
+        val service = service()
         val listening = launch(Dispatchers.Default) { service.getActivityUpdates().collect {} }
         val receiver = receiver()
         receiver.sample(DetectedActivity.TILTING)
@@ -174,7 +238,7 @@ class ActivityServiceTest {
 
     @Test
     fun `stopping before the activity is known stops the samples`() = runBlocking {
-        val service = ActivityService(context, permissionsService, mockk(relaxed = true))
+        val service = service()
         val listening = launch(Dispatchers.Default) { service.getActivityUpdates().collect {} }
         receiver()
         listening.cancelAndJoin()
@@ -184,7 +248,7 @@ class ActivityServiceTest {
 
     @Test
     fun `while a send loop listens the activity updates are on`() = runBlocking {
-        val service = ActivityService(context, permissionsService, mockk(relaxed = true))
+        val service = service()
         val listeningWithoutUpdates = AtomicInteger()
         // the send loops of four groups starting and stopping again and again, on the IO threads
         List(4) {

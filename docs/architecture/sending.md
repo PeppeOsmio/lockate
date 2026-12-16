@@ -39,8 +39,11 @@ groups. `pickGoodFix` keeps an inaccurate indoor fix from replacing the last goo
 transitions only report changes: a phone already still when the request is made (sharing turned
 on, the service restarted at night) got none until it moved, and kept the GPS and the posts every
 2 s meanwhile. So `ActivityService` also asks Activity Recognition for its current guess every
-10 s (at the fastest rate Google warns of excessive wake locks), until a guess names an activity or
-a transition comes, and then stops asking. A guess never replaces the activity of a transition.
+10 s (at the fastest rate Google warns of excessive wake locks), until a sure guess names an
+activity, a transition comes, or 5 minutes pass, and then stops asking. A still guess counts from a
+confidence of 75, since a wrong one turns the GPS off while moving (a car at a light); a moving one
+from 51, since at 50 or less Google says another activity may be as likely, and a wrong one only
+costs what the unknown activity costs. A guess never replaces the activity of a transition.
 Google warns that on phones with a significant-motion sensor the guesses may stop while the phone
 stays still for long; a still phone that gets no first guess stays moving until it moves, as
 before.

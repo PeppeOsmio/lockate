@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.ActivityRecognition
 import com.google.android.gms.location.ActivityRecognitionResult
@@ -45,6 +46,7 @@ class ActivityService(
     private val context: Context,
     private val permissionsService: PermissionsService,
     private val sendLoopLog: SendLoopLog,
+    private val now: () -> Long = SystemClock::elapsedRealtime,
 ) {
     private val activity = MutableStateFlow(UserActivity.Unknown)
 
@@ -53,6 +55,7 @@ class ActivityService(
     private var activeCollectors = 0
     private var receiver: BroadcastReceiver? = null
     private var sampling = false
+    private var samplingSince = 0L
 
     // The CPU may sleep as soon as onReceive returns, before the send loops take the new activity
     // and their own lock for the post: the switch to still would then wait for the still fix 10
@@ -151,7 +154,11 @@ class ActivityService(
                 }
             ActivityRecognition.getClient(context)
                 .requestActivityUpdates(SAMPLE_INTERVAL_MILLIS, samplesPendingIntent)
+                .addOnFailureListener { e ->
+                    sendLoopLog.log("activity samples failed ${e::class.simpleName}: ${e.message}")
+                }
             sampling = true
+            samplingSince = now()
         } catch (e: SecurityException) {
             e.printStackTrace()
         }
@@ -178,12 +185,21 @@ class ActivityService(
             sendLoopLog.log("activity sample type=${guess.type} confidence=${guess.confidence}")
             if (!sampling) return@let
             val guessed = userActivityOf(guess.type)
-            if (guessed != UserActivity.Unknown)
+            if (guessed != UserActivity.Unknown && guess.confidence >= minConfidence(guessed))
                 activity.compareAndSet(UserActivity.Unknown, guessed)
         }
         if (activity.value != before) transitionWakeLock.acquire(TRANSITION_WAKE_LOCK_MILLIS)
-        if (transitions != null || activity.value != UserActivity.Unknown) stopSampling()
+        if (
+            transitions != null ||
+                activity.value != UserActivity.Unknown ||
+                now() - samplingSince >= MAX_SAMPLING_MILLIS
+        )
+            stopSampling()
     }
+
+    // a wrong still turns the GPS off while moving, a wrong moving only costs battery as Unknown
+    private fun minConfidence(guessed: UserActivity) =
+        if (guessed == UserActivity.Still) STILL_MIN_CONFIDENCE else MOVING_MIN_CONFIDENCE
 
     private fun stopSampling() {
         if (!sampling) return
@@ -217,6 +233,10 @@ class ActivityService(
         private const val TRANSITIONS_REQUEST_CODE = 0
         private const val SAMPLES_REQUEST_CODE = 1
         private const val SAMPLE_INTERVAL_MILLIS = 10_000L
+        private const val MAX_SAMPLING_MILLIS = 5 * 60_000L
+        private const val STILL_MIN_CONFIDENCE = 75
+        // at 50 or less another activity may be as likely
+        private const val MOVING_MIN_CONFIDENCE = 51
         private val TRACKED_ACTIVITIES =
             listOf(
                 DetectedActivity.STILL,
