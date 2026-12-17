@@ -152,7 +152,7 @@ than the pin every map app uses.
 | `DayChips` | One elevated filter chip per day of the 7 days of history, so they read on a map and on the list; the selected one has a check, as in the mockups, which widens it |
 | `InfoCard` | Tonal box with an icon, for a note about what a screen does |
 | `CollapsibleSheetScaffold` | The sheets of the map, the place's page and the place editor: collapsed, only the drag handle and the optional `peekContent` show (the map keeps a member's header there). The handle is `BottomSheetDefaults.DragHandle`, with its 22 dp above and below: with less, the collapsed handle sat so close to the gesture bar that a drag on it could start the system gesture |
-| `ServerUnreachableBanner` | The pill under the top bar while the server can't be reached |
+| `MapNoticeCard` | A notice under the top bar of the map with an icon, a title, a text and one button; title and text wrap, so no language gets them cut |
 | `CheckSwitch` | Material 3's switch with a check in its thumb when on, as in the mockups; every switch in the app is one |
 | `SectionTitle` | The primary-coloured title over a group of rows on a settings page, 16 dp above and 8 dp below |
 
@@ -227,8 +227,13 @@ from the groups and the group on screen:
   ([Sharing](sharing.md)). It reads "Places and sharing", not "online": the server only knows
   when positions arrive, so "stopped sharing" is all it can tell.
 - **Times** read as people say them: "Today at 13:25", "Joined yesterday", "3 Nov at 18:40".
-- **Can't connect**: while the server can't be reached, a pill under the top bar says positions
-  may be old, with Retry.
+- **Notices under the top bar**, one at a time, for as long as their problem lasts and with no
+  way to close them: "You aren't sharing" (permissions are missing to send your location, with
+  Allow) while some group on any server shares and a permission sharing needs is missing, and
+  "Can't reach the server" (positions may be old, with Retry). Missing permissions come first:
+  until they are on nothing is sent, whatever the server does. A group that doesn't share asks
+  for nothing, so a member who only watches never sees the first. Each has a title and a line
+  under it, both wrapping: the one-line pill they replace cut the Italian text.
 - **Members are balloons**, like Life360: their avatar in a white balloon whose tip is the exact
   position, the name under the tip on a white label. A 36 dp avatar in a 44 dp balloon, small
   enough that two people a street apart don't overlap; the selected member grows to 44 dp in a
@@ -329,7 +334,7 @@ names the server. The pencil on a row opens the server screen, which has three m
   the newest API key.
 - **Removing a server** leaves its groups (or drops them, if the server can't be reached) after
   a dialog: "You'll leave all its groups."
-- There is no "unreachable" mark in the drawer: the "Can't connect" pill on the map says it for
+- There is no "unreachable" mark in the drawer: the "Can't reach the server" notice on the map says it for
   the server in use.
 
 ## Groups
@@ -375,7 +380,8 @@ names the server. The pencil on a row opens the server screen, which has three m
   back to where it was opened from, the map or the group's settings. "Not now" goes back without changing anything. From Settings → Permissions it
   only shows and asks.
 - While the group shares and a required permission is missing, Share my location in the group's
-  settings says "Waiting for permissions".
+  settings says "Waiting for permissions", and the map shows "You aren't sharing" with Allow,
+  which opens this screen: "Not now" would otherwise leave nothing on the map saying so.
 - **The sending service starts only with the location and physical activity permissions**: the
   app and the boot receiver check them before starting it, because Android kills an app whose
   foreground service doesn't go to the foreground in time, and a location service can't without

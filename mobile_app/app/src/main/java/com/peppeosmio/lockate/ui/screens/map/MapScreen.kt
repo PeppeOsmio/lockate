@@ -58,7 +58,7 @@ import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.ui.composables.CollapsibleSheetScaffold
 import com.peppeosmio.lockate.ui.composables.ErrorDialog
-import com.peppeosmio.lockate.ui.composables.ServerUnreachableBanner
+import com.peppeosmio.lockate.ui.composables.MapNoticeCard
 import com.peppeosmio.lockate.ui.routes.ConnectionSettingsRoute
 import com.peppeosmio.lockate.ui.routes.ServerScreenMode
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.AGDetailsViewModel
@@ -314,6 +314,7 @@ fun MapScreen(
         }
 
         LaunchedEffect(selectedGroup?.internalId, selectedGroup?.sendLocation) {
+            viewModel.refreshPermissions()
             if (viewModel.shouldPromptPermissions())
                 navigateToPermissions(selectedGroup!!.internalId)
         }
@@ -598,14 +599,39 @@ fun MapScreen(
                                 }
                             },
                         )
-                        if (!state.isGroupPickerOpen && isOffline) {
-                            ServerUnreachableBanner(
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                                onRetry = {
-                                    viewModel.retryServer()
-                                    detailsViewModel.remoteOperations()
-                                },
+                        val notice =
+                            mapNotice(
+                                canShare = state.canShare,
+                                anyGroupShares = state.anyGroupShares,
+                                isOffline = isOffline,
                             )
+                        if (!state.isGroupPickerOpen && notice != null) {
+                            when (notice) {
+                                MapNotice.PermissionsMissing ->
+                                    MapNoticeCard(
+                                        icon = R.drawable.outline_location_disabled_24,
+                                        title =
+                                            stringResource(R.string.map_notice_permissions_title),
+                                        text = stringResource(R.string.map_notice_permissions_text),
+                                        actionLabel =
+                                            stringResource(R.string.map_notice_permissions_allow),
+                                        onAction = { navigateToPermissions(null) },
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                    )
+                                MapNotice.ServerUnreachable ->
+                                    MapNoticeCard(
+                                        icon = R.drawable.outline_cloud_off_24,
+                                        title =
+                                            stringResource(R.string.map_notice_unreachable_title),
+                                        text = stringResource(R.string.map_notice_unreachable_text),
+                                        actionLabel = stringResource(R.string.map_notice_retry),
+                                        onAction = {
+                                            viewModel.retryServer()
+                                            detailsViewModel.remoteOperations()
+                                        },
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                    )
+                            }
                         }
                     }
 

@@ -122,8 +122,12 @@
     <string name="map_error_not_admin_anymore">You are no longer an admin of this group</string>
     <string name="map_error_make_admin">Can\'t make member admin</string>
     <!-- Shared composables -->
-    <string name="map_banner_unreachable">Can\'t connect · positions may be old</string>
-    <string name="map_banner_retry">Retry</string>
+    <string name="map_notice_unreachable_title">Can\'t reach the server</string>
+    <string name="map_notice_unreachable_text">Positions may be old</string>
+    <string name="map_notice_retry">Retry</string>
+    <string name="map_notice_permissions_title">You aren\'t sharing</string>
+    <string name="map_notice_permissions_text">Permissions are missing to send your location</string>
+    <string name="map_notice_permissions_allow">Allow</string>
     <string name="map_form_hide_field">Hide %1$s</string>
     <string name="map_form_show_field">Show %1$s</string>
     <plurals name="map_group_label_others">

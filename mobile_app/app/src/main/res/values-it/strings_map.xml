@@ -125,8 +125,12 @@
     <string name="map_error_not_admin_anymore">Non sei più admin di questo gruppo</string>
     <string name="map_error_make_admin">Impossibile rendere admin il membro</string>
     <!-- Shared composables -->
-    <string name="map_banner_unreachable">Impossibile connettersi · posizioni non aggiornate</string>
-    <string name="map_banner_retry">Riprova</string>
+    <string name="map_notice_unreachable_title">Server non raggiungibile</string>
+    <string name="map_notice_unreachable_text">Le posizioni potrebbero non essere aggiornate</string>
+    <string name="map_notice_retry">Riprova</string>
+    <string name="map_notice_permissions_title">Non stai condividendo</string>
+    <string name="map_notice_permissions_text">Mancano dei permessi per inviare la tua posizione</string>
+    <string name="map_notice_permissions_allow">Consenti</string>
     <string name="map_form_hide_field">Nascondi %1$s</string>
     <string name="map_form_show_field">Mostra %1$s</string>
     <plurals name="map_group_label_others">
