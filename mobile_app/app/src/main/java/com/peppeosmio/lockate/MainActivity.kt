@@ -58,11 +58,15 @@ class MainActivity : ComponentActivity() {
                 onInviteLinkHandled = { pendingInviteLink = null },
                 startLocationService = start@{
                         // a foreground service must call startForeground, which a location service
-                        // can't do without the permission: Android would kill the app
+                        // can't do without the permission: Android would kill the app. Sharing
+                        // also needs physical activity, which the service checks too.
                         if (
                             permissionsService.isPermissionDenied(
                                 Manifest.permission.ACCESS_COARSE_LOCATION
-                            )
+                            ) ||
+                                permissionsService.isPermissionDenied(
+                                    Manifest.permission.ACTIVITY_RECOGNITION
+                                )
                         ) {
                             return@start
                         }

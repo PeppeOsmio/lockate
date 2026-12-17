@@ -4,8 +4,8 @@ import android.Manifest
 import android.os.Build
 
 /**
- * What Lockate asks for, in the order the Permissions screen shows it. Sharing needs the two
- * location permissions; the others are up to the user.
+ * What Lockate asks for, in the order the Permissions screen shows it. Sharing needs all of them
+ * but notifications, which are up to the user.
  */
 enum class LockatePermission(val manifestPermissions: List<String>, val neededToShare: Boolean) {
     PreciseLocation(
@@ -20,7 +20,7 @@ enum class LockatePermission(val manifestPermissions: List<String>, val neededTo
         neededToShare = true,
     ),
     Notifications(listOf(Manifest.permission.POST_NOTIFICATIONS), neededToShare = false),
-    PhysicalActivity(listOf(Manifest.permission.ACTIVITY_RECOGNITION), neededToShare = false);
+    PhysicalActivity(listOf(Manifest.permission.ACTIVITY_RECOGNITION), neededToShare = true);
 
     companion object {
         /** Notifications need asking only from Android 13 on */

@@ -36,7 +36,7 @@ class PermissionsViewModel(
     private var groupInternalId: Long? = null
     private var isDone = false
 
-    /** [groupInternalId]: the group whose sharing turns on once both location permissions are on */
+    /** [groupInternalId]: the group whose sharing turns on once every permission it needs is on */
     fun start(groupInternalId: Long?) {
         this.groupInternalId = groupInternalId
         refresh()

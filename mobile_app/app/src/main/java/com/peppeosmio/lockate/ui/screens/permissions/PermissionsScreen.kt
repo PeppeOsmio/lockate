@@ -59,8 +59,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * What Lockate needs and why, one card each. With a [groupInternalId] the screen was opened to
- * share with that group: sharing turns on and the screen closes as soon as both location
- * permissions are on.
+ * share with that group: sharing turns on and the screen closes as soon as every permission sharing
+ * needs is on.
  */
 @Composable
 fun PermissionsScreen(

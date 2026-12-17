@@ -66,8 +66,9 @@ class AndroidSendLocationService : Service() {
     )
     private fun start() {
         // startForeground with type location throws SecurityException when the
-        // location permission isn't active, so refuse to start without it.
-        if (!hasLocationPermission()) {
+        // location permission isn't active, so refuse to start without it. Sharing also needs
+        // physical activity: without it the GPS would stay on while still.
+        if (!hasLocationPermission() || !hasActivityPermission()) {
             stop()
             return
         }
@@ -160,6 +161,10 @@ class AndroidSendLocationService : Service() {
             checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED
     }
+
+    private fun hasActivityPermission(): Boolean =
+        checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) ==
+            PackageManager.PERMISSION_GRANTED
 
     private fun hasBackgroundLocationPermission(): Boolean {
         return hasLocationPermission() &&
