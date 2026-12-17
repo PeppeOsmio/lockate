@@ -73,7 +73,7 @@
     <!-- Group settings -->
     <string name="groups_settings_title">Impostazioni del gruppo</string>
     <string name="groups_settings_share_location">Condividi la mia posizione</string>
-    <string name="groups_settings_share_waiting">In attesa del permesso di posizione</string>
+    <string name="groups_settings_share_waiting">In attesa dei permessi</string>
     <string name="groups_settings_share_everyone">Tutti in %1$s vedono dove sei</string>
     <string name="groups_settings_place_events">Avvisa gli altri dei miei luoghi</string>
     <string name="groups_settings_place_events_body">Ricevono una notifica quando arrivi in un luogo o ne esci</string>

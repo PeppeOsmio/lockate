@@ -71,7 +71,7 @@
     <!-- Group settings -->
     <string name="groups_settings_title">Group settings</string>
     <string name="groups_settings_share_location">Share my location</string>
-    <string name="groups_settings_share_waiting">Waiting for location permission</string>
+    <string name="groups_settings_share_waiting">Waiting for permissions</string>
     <string name="groups_settings_share_everyone">Everyone in %1$s sees where you are</string>
     <string name="groups_settings_place_events">Tell others about my places</string>
     <string name="groups_settings_place_events_body">They\'re notified when you arrive at or leave a place</string>

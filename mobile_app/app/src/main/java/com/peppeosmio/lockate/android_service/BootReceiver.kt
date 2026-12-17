@@ -30,7 +30,13 @@ class BootReceiver : BroadcastReceiver() {
                 context,
                 Manifest.permission.ACCESS_BACKGROUND_LOCATION,
             ) == PackageManager.PERMISSION_GRANTED
-        if (!hasForegroundLocation || !hasBackgroundLocation) return
+        // sharing also needs physical activity, and the service would stop without it
+        val hasActivity =
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACTIVITY_RECOGNITION,
+            ) == PackageManager.PERMISSION_GRANTED
+        if (!hasForegroundLocation || !hasBackgroundLocation || !hasActivity) return
 
         val serviceIntent =
             Intent(context, AndroidSendLocationService::class.java).apply {

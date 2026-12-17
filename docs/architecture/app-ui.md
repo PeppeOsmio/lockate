@@ -356,28 +356,33 @@ names the server. The pencil on a row opens the server screen, which has three m
   (`LockatePermission`): precise location, location all the time, notifications (only from
   Android 13, which is when it needs asking) and physical activity. Each says what it is used
   for; the next one still off is outlined and has the filled button.
-- **Sharing needs the two location permissions**; notifications and physical activity are up to
-  the user. Without physical activity the GPS stays on while still and members show no activity
-  ([Sending](sending.md)).
+- **Sharing needs every permission but notifications**: precise location, location all the time
+  and physical activity. Physical activity is required because without it the GPS stays on while
+  still and members show no activity ([Sending](sending.md)); were it optional, the screen would
+  close on the first launch before the user ever saw it. Notifications are up to the user.
 - **Location all the time can't be asked with a dialog** since Android 11: its button opens the
   system page where the user picks "Allow all the time" (on Android 10 Android shows its own
   dialog with that choice instead). It appears only once precise location
   is on, because Android grants it only after that. Android also stops showing a permission's
   dialog after two refusals, so a second tap on a refused permission opens the app's page in
   the system settings.
-- **When it opens**: turning on Share my location in the group's settings while a location
+- **When it opens**: turning on Share my location in the group's settings while a required
   permission is missing, and once per
   launch when the group on the map shares but the permissions are missing (a group just created
   or joined on a new phone), and from "Center on me" while they are missing (the map's own
-  position uses the same check as sending, so it needs both too). It reads the permissions again every time it comes back to the
-  front; as soon as both location permissions are on it turns sharing on for that group and goes
+  position uses the same check as sending, so it needs them too). It reads the permissions again every time it comes back to the
+  front; as soon as every required permission is on it turns sharing on for that group and goes
   back to where it was opened from, the map or the group's settings. "Not now" goes back without changing anything. From Settings → Permissions it
   only shows and asks.
-- While the group shares and a location permission is missing, Share my location in the group's
-  settings says "Waiting for location permission".
-- **The sending service starts only with the location permission**: Android kills an app whose
+- While the group shares and a required permission is missing, Share my location in the group's
+  settings says "Waiting for permissions".
+- **The sending service starts only with the location and physical activity permissions**: the
+  app and the boot receiver check them before starting it, because Android kills an app whose
   foreground service doesn't go to the foreground in time, and a location service can't without
-  it. The map starts it again when the permissions come on.
+  location. The service checks them again and stops without them, which covers the system
+  restarting it after a permission was taken away. Without physical activity nothing is sent,
+  rather than a position sent with the GPS on while still. The map starts it again when the
+  permissions come on.
 
 ## Settings
 
