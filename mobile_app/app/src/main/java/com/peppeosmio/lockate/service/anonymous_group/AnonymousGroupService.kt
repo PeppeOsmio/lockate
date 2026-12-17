@@ -195,6 +195,10 @@ class AnonymousGroupService(
             }
         }
 
+    /** Whether the sending service has a group to share, the same ones [holdAllSharing] starts */
+    suspend fun isAnyGroupSharing(): Boolean =
+        withContext(Dispatchers.IO) { anonymousGroupDao.listAGsToShare().isNotEmpty() }
+
     /** How many members each group has, as last known on this phone, by group */
     suspend fun countMembers(): Map<Long, Int> =
         withContext(Dispatchers.IO) {

@@ -319,8 +319,13 @@ class MapViewModel(
 
     private var hasPromptedPermissions = false
 
+    /** Reads the permissions again, and whether any group on any server shares */
     fun refreshPermissions() {
         _state.update { it.copy(canShare = permissionsService.canShare()) }
+        viewModelScope.launch {
+            val anyGroupShares = anonymousGroupService.isAnyGroupSharing()
+            _state.update { it.copy(anyGroupShares = anyGroupShares) }
+        }
     }
 
     /**
