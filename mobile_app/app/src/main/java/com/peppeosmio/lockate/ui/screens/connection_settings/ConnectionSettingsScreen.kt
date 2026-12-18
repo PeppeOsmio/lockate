@@ -55,7 +55,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
@@ -251,41 +250,20 @@ private fun FirstLaunchIntro() {
 
 @Composable
 private fun Fields(state: ConnectionSettingsState, viewModel: ConnectionSettingsViewModel) {
-    val address =
-        @Composable {
-            FormField(
-                value = state.url,
-                onValueChange = viewModel::onUrlChanged,
-                label = stringResource(R.string.settings_server_address),
-                supportingText =
-                    if (state.mode == ServerScreenMode.FirstLaunch) {
-                        stringResource(R.string.settings_server_address_hint)
-                    } else null,
-                enabled = !state.isWorking,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            )
-        }
-    val name =
-        @Composable {
-            FormField(
-                value = state.name,
-                onValueChange = viewModel::onNameChanged,
-                label = stringResource(R.string.settings_server_name),
-                supportingText = stringResource(R.string.settings_server_name_hint),
-                enabled = !state.isWorking,
-            )
-        }
-    when (state.mode) {
-        ServerScreenMode.FirstLaunch -> address()
-        ServerScreenMode.Add -> {
-            address()
-            name()
-        }
-        ServerScreenMode.Edit -> {
-            name()
-            address()
-        }
-    }
+    FormField(
+        value = state.name,
+        onValueChange = viewModel::onNameChanged,
+        label = stringResource(R.string.settings_server_name),
+        supportingText = stringResource(R.string.settings_server_name_hint),
+        enabled = !state.isWorking,
+    )
+    FormField(
+        value = state.url,
+        onValueChange = viewModel::onUrlChanged,
+        label = stringResource(R.string.settings_server_address),
+        enabled = !state.isWorking,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+    )
     FormField(
         value = state.apiKey,
         onValueChange = viewModel::onApiKeyChanged,
@@ -360,9 +338,6 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
                 Text(stringResource(R.string.settings_server_remove))
             }
         }
-        if (state.mode == ServerScreenMode.FirstLaunch) {
-            Hint(stringResource(R.string.settings_server_first_launch_hint))
-        }
         if (state.mode != ServerScreenMode.Edit) {
             Button(
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -381,16 +356,6 @@ private fun Footer(state: ConnectionSettingsState, onConnect: () -> Unit, onRemo
             }
         }
     }
-}
-
-@Composable
-private fun Hint(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
 }
 
 @Composable
