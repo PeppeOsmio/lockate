@@ -13,8 +13,6 @@ import com.peppeosmio.lockate.service.MapStyleService
 import com.peppeosmio.lockate.service.PermissionsService
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupEvent
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
-import com.peppeosmio.lockate.ui.routes.ConnectionSettingsRoute
-import com.peppeosmio.lockate.ui.routes.ServerScreenMode
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
 import com.peppeosmio.lockate.utils.UiText
@@ -39,12 +37,11 @@ class MapViewModel(
     val state: StateFlow<MapState> = _state.asStateFlow()
     private val _snackbarEvents = Channel<SnackbarErrorMessage>(Channel.BUFFERED)
     val snackbarEvents = _snackbarEvents.receiveAsFlow()
-    private val _navigateToConnectionSettingsEvents =
-        Channel<ConnectionSettingsRoute>(Channel.BUFFERED)
-    val navigateToConnectionSettingsEvents = _navigateToConnectionSettingsEvents.receiveAsFlow()
+    // this phone has no server left, or never had one
+    private val _noServerEvents = Channel<Unit>(Channel.BUFFERED)
+    val noServerEvents = _noServerEvents.receiveAsFlow()
     private var loadGroupsJob: Job? = null
     private var verifyJob: Job? = null
-    private val noConnectionsRoute = ConnectionSettingsRoute(ServerScreenMode.FirstLaunch)
 
     init {
         viewModelScope.launch { loadConnections() }
@@ -60,7 +57,7 @@ class MapViewModel(
     private suspend fun loadConnections() {
         val connections = connectionService.listConnectionSettings()
         if (connections.isEmpty()) {
-            _navigateToConnectionSettingsEvents.send(noConnectionsRoute)
+            _noServerEvents.send(Unit)
             return
         }
         val selectedConnectionId =
@@ -95,7 +92,7 @@ class MapViewModel(
                         it.copy(connections = newConnections)
                     }
                     if (newConnections.isEmpty()) {
-                        _navigateToConnectionSettingsEvents.send(noConnectionsRoute)
+                        _noServerEvents.send(Unit)
                     } else if (event.connectionId == currentState.selectedConnectionId) {
                         selectConnection(newConnections.keys.first(), force = true)
                     }

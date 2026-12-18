@@ -96,6 +96,7 @@ fun MapScreen(
     memberToShow: String?,
     onMemberShown: () -> Unit,
     navigateToConnectionSettings: (route: ConnectionSettingsRoute) -> Unit,
+    navigateToOnboarding: () -> Unit,
     navigateToCreateAG: (connectionSettingsId: Long) -> Unit,
     navigateToJoinAG: () -> Unit,
     navigateToInvite: (anonymousGroupInternalId: Long) -> Unit,
@@ -205,9 +206,7 @@ fun MapScreen(
             }
         }
         LaunchedEffect(true) {
-            viewModel.navigateToConnectionSettingsEvents.collect {
-                navigateToConnectionSettings(it)
-            }
+            viewModel.noServerEvents.collect { navigateToOnboarding() }
         }
 
         // rememberMapState owns the base style, so switching theme or style setting updates it on

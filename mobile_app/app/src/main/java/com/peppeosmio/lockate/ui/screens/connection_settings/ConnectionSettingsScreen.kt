@@ -1,6 +1,5 @@
 package com.peppeosmio.lockate.ui.screens.connection_settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,15 +14,12 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -49,7 +45,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -71,7 +66,7 @@ import org.koin.compose.viewmodel.koinViewModel
 // long enough to read "Already added" before the map opens on that server
 private val NOTICE_BEFORE_NAVIGATING = 1200.milliseconds
 
-/** Connecting the first server, adding another, or editing one: the same fields, three framings */
+/** Adding a server or editing one: the same fields, two framings */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConnectionSettingsScreen(
@@ -85,36 +80,15 @@ fun ConnectionSettingsScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(mode, connectionId) { viewModel.load(mode, connectionId, invite) }
-    LaunchedEffect(true) {
-        viewModel.navigateToJoinEvents.collect { navigateToJoin(it) }
-    }
-    LaunchedEffect(true) {
-        viewModel.navigateHomeEvents.collect { notice ->
-            if (notice != null) {
-                val text = notice.resolve(context)
-                coroutineScope.launch { snackbarHostState.showSnackbar(text) }
-                delay(NOTICE_BEFORE_NAVIGATING)
-            }
-            navigateToHome()
-        }
-    }
-    LaunchedEffect(true) { viewModel.navigateBackEvents.collect { navigateBack() } }
-    LaunchedEffect(true) {
-        viewModel.snackbarEvents.collect { message ->
-            if (message.errorInfo != null) {
-                viewModel.showErrorDialog(message)
-            } else {
-                snackbarHostState.showSnackbar(
-                    message = message.text.resolve(context),
-                    withDismissAction = true,
-                )
-            }
-        }
-    }
+    ServerEvents(
+        viewModel = viewModel,
+        snackbarHostState = snackbarHostState,
+        navigateToHome = navigateToHome,
+        navigateToJoin = navigateToJoin,
+        navigateBack = navigateBack,
+    )
 
     state.dialogError?.let { ErrorDialog(it, onDismiss = viewModel::hideErrorDialog) }
     if (state.showRemoveDialog) {
@@ -127,11 +101,7 @@ fun ConnectionSettingsScreen(
     }
 
     Scaffold(
-        topBar = {
-            if (mode != ServerScreenMode.FirstLaunch) {
-                ServerTopBar(state, navigateBack = navigateBack, onSave = viewModel::connect)
-            }
-        },
+        topBar = { ServerTopBar(state, navigateBack = navigateBack, onSave = viewModel::connect) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         if (state.isLoading) {
@@ -157,21 +127,12 @@ fun ConnectionSettingsScreen(
                     // the scaffold already pads for the navigation bar, which the keyboard covers
                     .consumeWindowInsets(padding)
                     .imePadding()
-                    .then(
-                        if (mode == ServerScreenMode.FirstLaunch) Modifier.statusBarsPadding()
-                        else Modifier
-                    )
         ) {
             Column(
                 modifier =
-                    Modifier.fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .padding(
-                            horizontal = if (mode == ServerScreenMode.FirstLaunch) 24.dp else 16.dp
-                        ),
+                    Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (mode == ServerScreenMode.FirstLaunch) FirstLaunchIntro()
                 if (state.inviteLink != null) {
                     Text(
                         stringResource(R.string.settings_server_invite_notice),
@@ -179,7 +140,7 @@ fun ConnectionSettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Fields(state, viewModel)
+                ServerFields(state, viewModel)
                 if (mode == ServerScreenMode.Edit) EditExtras(state)
                 Footer(state, onConnect = viewModel::connect, onRemove = viewModel::askToRemove)
             }
@@ -219,37 +180,49 @@ private fun ServerTopBar(
     )
 }
 
+/**
+ * What the server screen's view model asks the screen to do: go on after connecting, or show what
+ * went wrong
+ */
 @Composable
-private fun FirstLaunchIntro() {
-    Spacer(Modifier.size(48.dp))
-    Box(
-        modifier =
-            Modifier.size(56.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            Icons.Default.LocationOn,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
+fun ServerEvents(
+    viewModel: ConnectionSettingsViewModel,
+    snackbarHostState: SnackbarHostState,
+    navigateToHome: () -> Unit,
+    navigateToJoin: (link: String) -> Unit,
+    navigateBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    LaunchedEffect(true) { viewModel.navigateToJoinEvents.collect { navigateToJoin(it) } }
+    LaunchedEffect(true) {
+        viewModel.navigateHomeEvents.collect { notice ->
+            if (notice != null) {
+                val text = notice.resolve(context)
+                coroutineScope.launch { snackbarHostState.showSnackbar(text) }
+                delay(NOTICE_BEFORE_NAVIGATING)
+            }
+            navigateToHome()
+        }
     }
-    Spacer(Modifier.size(16.dp))
-    Text(
-        stringResource(R.string.settings_server_intro_title),
-        style = MaterialTheme.typography.headlineMedium,
-    )
-    Text(
-        stringResource(R.string.settings_server_intro),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer(Modifier.size(16.dp))
+    LaunchedEffect(true) { viewModel.navigateBackEvents.collect { navigateBack() } }
+    LaunchedEffect(true) {
+        viewModel.snackbarEvents.collect { message ->
+            if (message.errorInfo != null) {
+                viewModel.showErrorDialog(message)
+            } else {
+                snackbarHostState.showSnackbar(
+                    message = message.text.resolve(context),
+                    withDismissAction = true,
+                )
+            }
+        }
+    }
 }
 
+/** Name, address and API key */
 @Composable
-private fun Fields(state: ConnectionSettingsState, viewModel: ConnectionSettingsViewModel) {
+fun ServerFields(state: ConnectionSettingsState, viewModel: ConnectionSettingsViewModel) {
     FormField(
         value = state.name,
         onValueChange = viewModel::onNameChanged,

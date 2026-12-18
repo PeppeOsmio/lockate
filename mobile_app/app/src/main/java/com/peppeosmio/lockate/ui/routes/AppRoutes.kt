@@ -6,10 +6,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object LoadingRoute : Route
 
-/** The server screen: connecting the first one, adding one, or editing [connectionId] */
+/** The server screen: adding one, or editing [connectionId] */
 @Serializable
 enum class ServerScreenMode {
-    FirstLaunch,
     Add,
     Edit,
 }
@@ -25,6 +24,9 @@ data class ConnectionSettingsRoute(
     val inviteServer: String? = null,
     val inviteLink: String? = null,
 ) : Route
+
+/** Welcome, permissions and the first server, while this phone has no server */
+@Serializable data object OnboardingRoute : Route
 
 @Serializable data object HomeRoute : Route
 

@@ -28,6 +28,7 @@ import com.peppeosmio.lockate.ui.routes.InviteRoute
 import com.peppeosmio.lockate.ui.routes.JoinAnonymousGroupRoute
 import com.peppeosmio.lockate.ui.routes.LoadingRoute
 import com.peppeosmio.lockate.ui.routes.MemberHistoryRoute
+import com.peppeosmio.lockate.ui.routes.OnboardingRoute
 import com.peppeosmio.lockate.ui.routes.PermissionsRoute
 import com.peppeosmio.lockate.ui.routes.PlaceDetailRoute
 import com.peppeosmio.lockate.ui.routes.PlaceEditorRoute
@@ -45,6 +46,7 @@ import com.peppeosmio.lockate.ui.screens.join_anonymous_group.JoinAnonymousGroup
 import com.peppeosmio.lockate.ui.screens.join_anonymous_group.NewServerInvite
 import com.peppeosmio.lockate.ui.screens.loading.LoadingScreen
 import com.peppeosmio.lockate.ui.screens.map.MapScreen
+import com.peppeosmio.lockate.ui.screens.onboarding.OnboardingScreen
 import com.peppeosmio.lockate.ui.screens.permissions.PermissionsScreen
 import com.peppeosmio.lockate.ui.screens.places.PlaceDetailScreen
 import com.peppeosmio.lockate.ui.screens.places.PlaceEditorScreen
@@ -130,16 +132,14 @@ fun LockateApp(
                                 inclusive = true
                             }
                         }
-                    },
-                    navigateToConnectionSettings = {
-                        appNavController.navigate(
-                            ConnectionSettingsRoute(ServerScreenMode.FirstLaunch)
-                        ) {
-                            popUpTo<LoadingRoute>() {
-                                inclusive = true
-                            }
-                        }
-                    },
+                    }
+                )
+            }
+            composable<OnboardingRoute> {
+                OnboardingScreen(
+                    navigateToHome = {
+                        appNavController.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
+                    }
                 )
             }
             composable<HomeRoute> { navBackStackEntry ->
@@ -151,6 +151,11 @@ fun LockateApp(
                     memberToShow = memberToShow,
                     onMemberShown = { navBackStackEntry.savedStateHandle[SHOW_MEMBER_KEY] = null },
                     navigateToConnectionSettings = { route -> appNavController.navigate(route) },
+                    navigateToOnboarding = {
+                        appNavController.navigate(OnboardingRoute) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    },
                     navigateToCreateAG = { connectionSettingsId ->
                         if (!navBackStackEntry.isOnTop()) return@MapScreen
                         appNavController.navigate(CreateAnonymousGroupRoute(connectionSettingsId))

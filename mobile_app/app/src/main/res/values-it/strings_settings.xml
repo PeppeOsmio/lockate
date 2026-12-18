@@ -75,8 +75,6 @@
     <string name="settings_permission_notifications_off">notifiche disattivate</string>
 
     <string name="settings_server_add_title">Aggiungi server</string>
-    <string name="settings_server_intro_title">Connettiti a un server</string>
-    <string name="settings_server_intro">È il server che usi per condividere la tua posizione con gli altri.</string>
     <string name="settings_server_invite_notice">Questo invito è su un server che non hai ancora. Aggiungilo per unirti.</string>
     <string name="settings_server_address">Indirizzo del server</string>
     <string name="settings_server_name">Nome</string>
