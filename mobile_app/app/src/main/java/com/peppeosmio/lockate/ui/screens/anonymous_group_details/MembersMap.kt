@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
@@ -644,4 +645,20 @@ fun MembersMap(
             //                  ))
         }
     }
+}
+
+/** [content] at the screen point of [coordinates], following the camera */
+@Composable
+fun ProjectedAt(
+    mapState: MapState,
+    coordinates: Coordinates,
+    content: @Composable (DpOffset) -> Unit,
+) {
+    val projection by
+        remember(mapState.cameraPosition, coordinates) {
+            derivedStateOf {
+                mapState.screenLocationFromPosition(coordinates.toMapLibreComposePosition())
+            }
+        }
+    projection?.let { content(it) }
 }
