@@ -26,6 +26,9 @@ class SettingsViewModel(
     val state: StateFlow<SettingsState> = _state.asStateFlow()
 
     init {
+        // read now, not only once the screen is resumed: the Permissions row would say "All
+        // allowed" while the screen slides in
+        refresh()
         viewModelScope.launch {
             appearanceService.appearance.collect { appearance ->
                 _state.update { it.copy(appearance = appearance) }

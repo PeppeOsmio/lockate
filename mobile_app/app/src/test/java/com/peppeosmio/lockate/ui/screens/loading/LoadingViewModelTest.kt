@@ -48,7 +48,9 @@ class LoadingViewModelTest {
     fun `a phone with a server starts on the map`() =
         runTest(dispatcher) {
             val viewModel =
-                viewModel(listOf(Connection(id = 1, name = "Home", url = "https://a.b", apiKey = null)))
+                viewModel(
+                    listOf(Connection(id = 1, name = "Home", url = "https://a.b", apiKey = null))
+                )
             runCurrent()
             assertEquals(StartScreen.Map, viewModel.startScreen.value)
         }

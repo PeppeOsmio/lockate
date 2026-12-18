@@ -333,7 +333,12 @@ The name always comes first. In `Add` it follows the address's host until it is 
   a made-up group under a sheet saying what Lockate is; Permissions has the same cards as the
   Permissions screen, which can wait (sharing asks again); Add a server has the server screen's
   fields and Connect. Back goes to the page before. Lockate offers no server of its own: the
-  address always comes from the user.
+  address always comes from the user. The start-up screen picks it or the map, so an invite link
+  opened on a phone without servers can't be lost under it: the link fills Add a server with the
+  invite's address and notice, the button reads Connect and join, and connecting opens Join over
+  the map with the new server. A link opened during the onboarding does the same without moving
+  the pages. Removing the last server goes back to the onboarding, but only from the map in front
+  and once there is really no server left. Its welcome map uses the phone's own map styles.
 
 - **One server per address.** `ServerUrl.normalize` is the one form an address is saved in
   (scheme and host in lower case, no default port, no trailing slash), and Room keeps it unique.
