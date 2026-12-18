@@ -80,7 +80,6 @@
     <string name="settings_server_intro">È il server che usi per condividere la tua posizione con gli altri.</string>
     <string name="settings_server_invite_notice">Questo invito è su un server che non hai ancora. Aggiungilo per unirti.</string>
     <string name="settings_server_address">Indirizzo del server</string>
-    <string name="settings_server_address_hint">Da chi gestisce il server, o il tuo</string>
     <string name="settings_server_name">Nome</string>
     <string name="settings_server_name_hint">Un nome a tua scelta</string>
     <string name="settings_server_api_key">Chiave API</string>
@@ -97,7 +96,6 @@
         <item quantity="many">%1$d membri · non condivide</item>
         <item quantity="other">%1$d membri · non condivide</item>
     </plurals>
-    <string name="settings_server_first_launch_hint">Potrai aggiungere altri server più tardi dal menu</string>
     <string name="settings_server_remove">Rimuovi da questo telefono</string>
     <string name="settings_server_connecting">Connessione…</string>
     <string name="settings_server_connect_join">Connetti e unisciti</string>

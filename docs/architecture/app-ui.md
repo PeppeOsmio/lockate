@@ -162,9 +162,8 @@ than the pin every map app uses.
   never pinned to the bottom of the screen with empty space above it, so it stays next to what it
   confirms.
 - **A line that explains the main button sits above it**, between the last field and the button,
-  so it is read before the tap: "You can add more servers later from the menu" on the first
-  launch. Only what follows an action that a dialog confirms first may sit under its button, like
-  the groups a server's removal leaves.
+  so it is read before the tap. Only what follows an action that a dialog confirms first may sit
+  under its button, like the groups a server's removal leaves.
 - **A long editor puts Save in its top bar**, where it doesn't scroll away: the place editor has it
   in its sheet's header.
 - **Bottom sheets and dialogs keep their actions at their bottom**, which is the end of their
@@ -323,9 +322,12 @@ names the server. The pencil on a row opens the server screen, which has three m
 
 | Mode | When | What |
 |---|---|---|
-| `FirstLaunch` | No server yet | Address and API key; the name is the host |
-| `Add` | Add server, from the drawer | Address, a name that follows the host until edited, API key |
+| `FirstLaunch` | No server yet | Name, address and API key |
+| `Add` | Add server, from the drawer | Name, address and API key |
 | `Edit` | The pencil | Name, address, API key, the groups on it, its version, and Remove from this phone |
+
+The name always comes first. In `FirstLaunch` and `Add` it follows the address's host until it is
+edited.
 
 - **One server per address.** `ServerUrl.normalize` is the one form an address is saved in
   (scheme and host in lower case, no default port, no trailing slash), and Room keeps it unique.

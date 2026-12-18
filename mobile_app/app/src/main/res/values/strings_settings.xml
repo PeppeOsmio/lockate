@@ -84,7 +84,6 @@
     <string name="settings_server_intro">This is the server you use to share your location with others.</string>
     <string name="settings_server_invite_notice">This invite is on a server you don\'t have yet. Add it to join.</string>
     <string name="settings_server_address">Server address</string>
-    <string name="settings_server_address_hint">From whoever runs the server, or your own</string>
     <string name="settings_server_name">Name</string>
     <string name="settings_server_name_hint">Any name you like</string>
     <string name="settings_server_api_key">API key</string>
@@ -99,7 +98,6 @@
         <item quantity="one">%1$d member · not sharing</item>
         <item quantity="other">%1$d members · not sharing</item>
     </plurals>
-    <string name="settings_server_first_launch_hint">You can add more servers later from the menu</string>
     <string name="settings_server_remove">Remove from this phone</string>
     <string name="settings_server_connecting">Connecting…</string>
     <string name="settings_server_connect_join">Connect and join</string>
