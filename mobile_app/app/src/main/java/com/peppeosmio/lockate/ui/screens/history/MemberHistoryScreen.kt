@@ -80,6 +80,7 @@ import com.peppeosmio.lockate.ui.composables.badgeIcon
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlacePin
+import com.peppeosmio.lockate.ui.screens.anonymous_group_details.ProjectedAt
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.LockateTheme
 import com.peppeosmio.lockate.utils.UiText

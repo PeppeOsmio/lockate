@@ -39,7 +39,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -58,14 +57,12 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.peppeosmio.lockate.R
-import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.Place
@@ -79,6 +76,7 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MyMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlaceOverlay
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlaceStyle
+import com.peppeosmio.lockate.ui.screens.anonymous_group_details.ProjectedAt
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.dotColor
 import com.peppeosmio.lockate.ui.screens.map.memberFreshness
 import com.peppeosmio.lockate.ui.screens.map.memberStatus
@@ -96,7 +94,6 @@ import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.material3.AttributionLinks
@@ -299,33 +296,18 @@ private fun PlaceMap(
         }
         PlaceOverlay(mapState, place, PlaceStyle.Outline)
         me?.lastLocationRecord?.let { record ->
-            MarkerAt(mapState, record.coordinates) {
+            ProjectedAt(mapState, record.coordinates) {
                 MyMarker(center = it, orientation = null, isOld = false)
             }
         }
         others.forEach { member ->
             key(member.id) {
-                MarkerAt(mapState, member.coordinates) {
+                ProjectedAt(mapState, member.coordinates) {
                     MemberMarker(tip = it, member = member, onClick = { onTapMember(member.id) })
                 }
             }
         }
     }
-}
-
-@Composable
-private fun MarkerAt(
-    mapState: MapState,
-    coordinates: Coordinates,
-    content: @Composable (DpOffset) -> Unit,
-) {
-    val projection by
-        remember(mapState.cameraPosition, coordinates) {
-            derivedStateOf {
-                mapState.screenLocationFromPosition(coordinates.toMapLibreComposePosition())
-            }
-        }
-    projection?.let { content(it) }
 }
 
 @OptIn(ExperimentalTime::class)
