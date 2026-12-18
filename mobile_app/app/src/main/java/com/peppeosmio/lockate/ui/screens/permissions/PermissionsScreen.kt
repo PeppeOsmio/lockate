@@ -20,11 +20,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,7 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -69,23 +70,32 @@ fun PermissionsScreen(
     viewModel: PermissionsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    val context = LocalContext.current
 
     LaunchedEffect(groupInternalId) { viewModel.start(groupInternalId) }
     LaunchedEffect(true) { viewModel.doneEvents.collect { navigateBack() } }
+    val request = rememberPermissionRequest(viewModel)
+
+    PermissionsContent(state = state, onRequest = request, onBack = navigateBack)
+}
+
+/**
+ * Asks for a permission with the system dialog, or opens the app's page in the system settings once
+ * the dialog was shown. The permissions are read again whenever the screen comes back to the front.
+ */
+@Composable
+fun rememberPermissionRequest(viewModel: PermissionsViewModel): (LockatePermission) -> Unit {
+    val context = LocalContext.current
     // back from the system settings, or from the system dialog
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose {}
     }
-
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             viewModel.refresh()
         }
-
-    fun request(permission: LockatePermission) {
-        if (permission in state.asked) {
+    return { permission ->
+        if (permission in viewModel.state.value.asked) {
             context.startActivity(
                 Intent(
                     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -97,71 +107,79 @@ fun PermissionsScreen(
             launcher.launch(permission.manifestPermissions.toTypedArray())
         }
     }
-
-    PermissionsContent(
-        state = state,
-        sharingWaits = groupInternalId != null,
-        onRequest = ::request,
-        onClose = navigateBack,
-    )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PermissionsContent(
     state: PermissionsState,
-    sharingWaits: Boolean,
     onRequest: (LockatePermission) -> Unit,
-    onClose: () -> Unit,
+    onBack: () -> Unit,
 ) {
-    Scaffold { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            IconButton(onClick = onClose, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-                Icon(
-                    Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.common_close),
-                )
-            }
-            Column(
-                modifier =
-                    Modifier.weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    stringResource(R.string.settings_permissions),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(start = 8.dp, top = 8.dp),
-                )
-                Text(
-                    stringResource(R.string.settings_permissions_intro),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-                )
-                val precise = state.granted[LockatePermission.PreciseLocation] == true
-                for (permission in LockatePermission.asked) {
-                    PermissionCard(
-                        permission = permission,
-                        granted = state.granted[permission] == true,
-                        highlighted = state.next == permission,
-                        // Android asks for location all the time only once precise location is on
-                        canRequest = permission != LockatePermission.LocationAllTheTime || precise,
-                        asked = permission in state.asked,
-                        onRequest = { onRequest(permission) },
-                    )
-                }
-            }
-            if (sharingWaits) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    TextButton(onClick = onClose) {
-                        Text(stringResource(R.string.settings_permissions_not_now))
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back),
+                        )
                     }
-                }
-            }
+                },
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier =
+                Modifier.fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
+        ) {
+            PermissionsIntro()
+            PermissionCards(state, onRequest, Modifier.padding(top = 16.dp))
+        }
+    }
+}
+
+/** The title and why Lockate asks, above [PermissionCards] */
+@Composable
+fun PermissionsIntro(modifier: Modifier = Modifier) {
+    Column(modifier = modifier.padding(horizontal = 8.dp)) {
+        Text(
+            stringResource(R.string.settings_permissions),
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        Text(
+            stringResource(R.string.settings_permissions_intro),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+    }
+}
+
+/** A card for each permission Lockate asks for; the next one still off is highlighted */
+@Composable
+fun PermissionCards(
+    state: PermissionsState,
+    onRequest: (LockatePermission) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val precise = state.granted[LockatePermission.PreciseLocation] == true
+        for (permission in LockatePermission.asked) {
+            PermissionCard(
+                permission = permission,
+                granted = state.granted[permission] == true,
+                highlighted = state.next == permission,
+                // Android asks for location all the time only once precise location is on
+                canRequest = permission != LockatePermission.LocationAllTheTime || precise,
+                asked = permission in state.asked,
+                onRequest = { onRequest(permission) },
+            )
         }
     }
 }
@@ -306,9 +324,8 @@ private fun PermissionsPreview() {
                             LockatePermission.PhysicalActivity to true,
                         )
                 ),
-            sharingWaits = true,
             onRequest = {},
-            onClose = {},
+            onBack = {},
         )
     }
 }
