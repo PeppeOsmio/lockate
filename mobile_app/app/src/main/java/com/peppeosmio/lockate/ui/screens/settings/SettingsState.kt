@@ -47,27 +47,12 @@ fun urlSummary(url: SettingsUrl, saved: String?): UiText =
             }
         )
 
-/** The Permissions row: "Location all the time · notifications on" */
-fun permissionsSummary(granted: Map<LockatePermission, Boolean>): UiText {
-    val location =
-        UiText.Res(
-            when {
-                granted[LockatePermission.LocationAllTheTime] == true ->
-                    R.string.settings_permission_always
-                granted[LockatePermission.PreciseLocation] == true ->
-                    R.string.settings_permission_while_open
-                else -> R.string.settings_permission_none
-            }
-        )
-    val notifications =
-        granted[LockatePermission.Notifications]?.let {
-            UiText.Res(
-                if (it) R.string.settings_permission_notifications_on
-                else R.string.settings_permission_notifications_off
-            )
-        }
-    return joinSummary(location, notifications)
-}
+/** The Permissions row: whether every permission Lockate asks for is on */
+fun permissionsSummary(granted: Map<LockatePermission, Boolean>): UiText =
+    UiText.Res(
+        if (granted.values.all { it }) R.string.settings_permissions_all_allowed
+        else R.string.settings_permissions_some_missing
+    )
 
 /** The Appearance row: "System theme · Orange" */
 fun appearanceSummary(appearance: Appearance): UiText {

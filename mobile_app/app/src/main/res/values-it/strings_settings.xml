@@ -59,6 +59,8 @@
     <string name="settings_permissions_intro">Lockate ha bisogno di questi permessi per condividere la tua posizione. Li usa solo mentre la condivisione è attiva in un gruppo.</string>
     <string name="settings_permissions_on">Attivo</string>
     <string name="settings_permissions_open_settings">Apri impostazioni</string>
+    <string name="settings_permissions_all_allowed">Tutti concessi</string>
+    <string name="settings_permissions_some_missing">Ne manca qualcuno</string>
     <string name="settings_permissions_allow">Consenti</string>
     <string name="settings_permission_precise">Posizione precisa</string>
     <string name="settings_permission_precise_description">Così il gruppo vede dove sei, non solo la zona</string>
@@ -69,10 +71,6 @@
     <string name="settings_permission_notifications_description">Un avviso discreto mentre condividi e gli arrivi nei luoghi che segui</string>
     <string name="settings_permission_activity">Attività fisica</string>
     <string name="settings_permission_activity_description">Spegne il GPS quando sei fermo e mostra se vai a piedi, in bici o in auto</string>
-    <string name="settings_permission_while_open">Posizione solo con l\'app aperta</string>
-    <string name="settings_permission_none">Nessuna posizione</string>
-    <string name="settings_permission_notifications_on">notifiche attive</string>
-    <string name="settings_permission_notifications_off">notifiche disattivate</string>
 
     <string name="settings_server_add_title">Aggiungi server</string>
     <string name="settings_server_invite_notice">Questo invito è su un server che non hai ancora. Aggiungilo per unirti.</string>
