@@ -12,7 +12,6 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun LoadingScreen(
     navigateToHome: () -> Unit,
-    navigateToConnectionSettings: () -> Unit,
     viewModel: LoadingViewModel = koinViewModel(),
 ) {
     LaunchedEffect(true) {

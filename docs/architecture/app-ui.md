@@ -160,7 +160,8 @@ than the pin every map app uses.
 
 - **The main button sits right under the content** of a short screen (a form, a confirmation),
   never pinned to the bottom of the screen with empty space above it, so it stays next to what it
-  confirms.
+  confirms. The first launch is the exception: its pages slide under one pinned button and the
+  dots, which stay where the thumb is from page to page.
 - **A line that explains the main button sits above it**, between the last field and the button,
   so it is read before the tap. Only what follows an action that a dialog confirms first may sit
   under its button, like the groups a server's removal leaves.
@@ -317,17 +318,22 @@ editor is open over it.
 
 A server is a context: the drawer lists the servers, each with its address and how many groups
 this phone has there, and switching shows only that server's groups. Nothing else in the app
-names the server. The pencil on a row opens the server screen, which has three modes
+names the server. The pencil on a row opens the server screen, which has two modes
 (`ConnectionSettingsRoute.mode`):
 
 | Mode | When | What |
 |---|---|---|
-| `FirstLaunch` | No server yet | Name, address and API key |
 | `Add` | Add server, from the drawer | Name, address and API key |
 | `Edit` | The pencil | Name, address, API key, the groups on it, its version, and Remove from this phone |
 
-The name always comes first. In `FirstLaunch` and `Add` it follows the address's host until it is
-edited.
+The name always comes first. In `Add` it follows the address's host until it is edited.
+
+- **The first launch** (`OnboardingScreen`), whenever this phone has no server: three pages
+  that slide, with dots and the main button pinned at the bottom. Welcome shows a still map of
+  a made-up group under a sheet saying what Lockate is; Permissions has the same cards as the
+  Permissions screen, which can wait (sharing asks again); Add a server has the server screen's
+  fields and Connect. Back goes to the page before. Lockate offers no server of its own: the
+  address always comes from the user.
 
 - **One server per address.** `ServerUrl.normalize` is the one form an address is saved in
   (scheme and host in lower case, no default port, no trailing slash), and Room keeps it unique.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_title">Welcome to Lockate</string>
+    <string name="onboarding_welcome_text">An end-to-end encrypted location sharing app where the server never sees your data, no sign-up required</string>
+    <string name="onboarding_demo_place">Home</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_server_title">Add a server</string>
+    <string name="onboarding_server_text">The groups you create or join live on this server</string>
+</resources>

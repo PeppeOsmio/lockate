@@ -6,7 +6,7 @@ import com.peppeosmio.lockate.utils.SnackbarErrorMessage
 import com.peppeosmio.lockate.utils.UiText
 
 data class ConnectionSettingsState(
-    val mode: ServerScreenMode = ServerScreenMode.FirstLaunch,
+    val mode: ServerScreenMode = ServerScreenMode.Add,
     val isLoading: Boolean = true,
     val isWorking: Boolean = false,
     // the name shown as the title while editing, before any change to the field
