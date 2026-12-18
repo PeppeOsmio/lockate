@@ -50,17 +50,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
+import com.peppeosmio.lockate.service.MapStyleService
+import com.peppeosmio.lockate.service.MapStyleUrls
+import com.peppeosmio.lockate.service.invite.InviteLink
 import com.peppeosmio.lockate.ui.composables.ErrorDialog
 import com.peppeosmio.lockate.ui.routes.ServerScreenMode
 import com.peppeosmio.lockate.ui.screens.connection_settings.ConnectionSettingsState
 import com.peppeosmio.lockate.ui.screens.connection_settings.ConnectionSettingsViewModel
 import com.peppeosmio.lockate.ui.screens.connection_settings.ServerEvents
 import com.peppeosmio.lockate.ui.screens.connection_settings.ServerFields
+import com.peppeosmio.lockate.ui.screens.join_anonymous_group.NewServerInvite
 import com.peppeosmio.lockate.ui.screens.permissions.PermissionCards
 import com.peppeosmio.lockate.ui.screens.permissions.PermissionsIntro
 import com.peppeosmio.lockate.ui.screens.permissions.PermissionsViewModel
 import com.peppeosmio.lockate.ui.screens.permissions.rememberPermissionRequest
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 private const val PAGES = 3
@@ -70,16 +75,22 @@ private const val SERVER_PAGE = 2
 /**
  * The first launch, while this phone has no server: what Lockate is, the permissions it needs, and
  * the first server. The dots and the main button stay at the bottom while the pages slide; the
- * permissions can wait, since sharing asks for them again.
+ * permissions can wait, since sharing asks for them again. With an [inviteLink] the server page is
+ * the invite's, and connecting goes on to join.
  */
 @Composable
 fun OnboardingScreen(
+    inviteLink: String?,
     navigateToHome: () -> Unit,
+    navigateToJoin: (link: String) -> Unit,
     permissionsViewModel: PermissionsViewModel = koinViewModel(),
     serverViewModel: ConnectionSettingsViewModel = koinViewModel(),
+    mapStyleService: MapStyleService = koinInject(),
 ) {
     val permissionsState by permissionsViewModel.state.collectAsState()
     val serverState by serverViewModel.state.collectAsState()
+    // null until read, so the map never asks the default style of a phone that set its own
+    val mapStyleUrls by mapStyleService.mapStyleUrls.collectAsState(initial = null)
     val pagerState = rememberPagerState { PAGES }
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -90,13 +101,17 @@ fun OnboardingScreen(
         permissionsViewModel.start(null)
         serverViewModel.load(ServerScreenMode.Add, connectionId = null)
     }
+    // a link that isn't an invite leaves the server page as it is
+    LaunchedEffect(inviteLink) {
+        val invite = inviteLink?.let(InviteLink::parse) ?: return@LaunchedEffect
+        serverViewModel.applyInvite(NewServerInvite(invite.server, inviteLink))
+    }
     val requestPermission = rememberPermissionRequest(permissionsViewModel)
     ServerEvents(
         viewModel = serverViewModel,
         snackbarHostState = snackbarHostState,
         navigateToHome = navigateToHome,
-        // no invite is pending on the first launch: a link opens the join screen over this one
-        navigateToJoin = {},
+        navigateToJoin = navigateToJoin,
         navigateBack = {},
     )
     serverState.dialogError?.let { ErrorDialog(it, onDismiss = serverViewModel::hideErrorDialog) }
@@ -106,12 +121,15 @@ fun OnboardingScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.imePadding()) },
+        // above the dots and the main button, which the scaffold doesn't know about
+        snackbarHost = {
+            SnackbarHost(snackbarHostState, Modifier.imePadding().padding(bottom = barHeight))
+        },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).imePadding()) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 when (page) {
-                    0 -> WelcomePage(barHeight)
+                    0 -> WelcomePage(barHeight, mapStyleUrls)
                     PERMISSIONS_PAGE ->
                         ScrollingPage(barHeight) {
                             PermissionsIntro()
@@ -145,11 +163,18 @@ fun OnboardingScreen(
 
 /** The map of a made-up group, with what Lockate is in a sheet over it */
 @Composable
-private fun WelcomePage(barHeight: Dp) {
+private fun WelcomePage(barHeight: Dp, mapStyleUrls: MapStyleUrls?) {
     var sheetHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
     Box(Modifier.fillMaxSize()) {
-        WelcomeMap(Modifier.fillMaxSize(), bottomPadding = 360.dp, coveredHeight = sheetHeight)
+        mapStyleUrls?.let {
+            WelcomeMap(
+                Modifier.fillMaxSize(),
+                styleUrls = it,
+                bottomPadding = 360.dp,
+                coveredHeight = sheetHeight,
+            )
+        }
         Surface(
             modifier =
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged {
@@ -214,7 +239,10 @@ private fun ServerPage(state: ConnectionSettingsState, viewModel: ConnectionSett
         style = MaterialTheme.typography.headlineMedium,
     )
     Text(
-        stringResource(R.string.onboarding_server_text),
+        stringResource(
+            if (state.inviteLink != null) R.string.settings_server_invite_notice
+            else R.string.onboarding_server_text
+        ),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
@@ -249,6 +277,7 @@ private fun BottomBar(
                     when {
                         !onServerPage -> R.string.onboarding_next
                         serverState.isWorking -> R.string.settings_server_connecting
+                        serverState.inviteLink != null -> R.string.settings_server_connect_join
                         else -> R.string.settings_server_connect
                     }
                 )

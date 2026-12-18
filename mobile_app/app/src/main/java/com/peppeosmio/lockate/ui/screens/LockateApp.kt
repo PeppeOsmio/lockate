@@ -55,6 +55,9 @@ import com.peppeosmio.lockate.ui.screens.settings.SettingsScreen
 import com.peppeosmio.lockate.ui.theme.LockateTheme
 import org.koin.compose.koinInject
 
+// the invite link the onboarding fills its server page with, set when a link opens during it
+private const val INVITE_LINK_KEY = "invite_link"
+
 // a member the map opens on when it comes back to the front, set by the screen that goes back to it
 private const val SHOW_MEMBER_KEY = "showMember"
 
@@ -92,12 +95,17 @@ fun LockateApp(
         }
     }
 
-    // A link opened from outside waits for the start-up screen to be gone: the map or the first
-    // server screen is then under the join screen
+    // A link opened from outside waits for the start-up screen to be gone. The onboarding takes
+    // it to its server page; anywhere else the join screen opens over the current one
     LaunchedEffect(pendingInviteLink, starting) {
         val link = pendingInviteLink ?: return@LaunchedEffect
         if (starting) return@LaunchedEffect
-        appNavController.navigate(JoinAnonymousGroupRoute(link))
+        val entry = appNavController.currentBackStackEntry
+        if (entry?.destination?.hasRoute<OnboardingRoute>() == true) {
+            entry.savedStateHandle[INVITE_LINK_KEY] = link
+        } else {
+            appNavController.navigate(JoinAnonymousGroupRoute(link))
+        }
         onInviteLinkHandled()
     }
 
@@ -132,14 +140,31 @@ fun LockateApp(
                                 inclusive = true
                             }
                         }
-                    }
+                    },
+                    navigateToOnboarding = {
+                        appNavController.navigate(OnboardingRoute) {
+                            popUpTo<LoadingRoute>() {
+                                inclusive = true
+                            }
+                        }
+                    },
                 )
             }
-            composable<OnboardingRoute> {
+            composable<OnboardingRoute> { navBackStackEntry ->
+                val inviteLink by
+                    navBackStackEntry.savedStateHandle
+                        .getStateFlow<String?>(INVITE_LINK_KEY, null)
+                        .collectAsState()
                 OnboardingScreen(
+                    inviteLink = inviteLink,
                     navigateToHome = {
                         appNavController.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
-                    }
+                    },
+                    // the map, with the server just added, stays under the join screen
+                    navigateToJoin = { link ->
+                        appNavController.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
+                        appNavController.navigate(JoinAnonymousGroupRoute(link))
+                    },
                 )
             }
             composable<HomeRoute> { navBackStackEntry ->

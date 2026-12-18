@@ -57,15 +57,7 @@ class ConnectionSettingsViewModel(
         loaded = true
         this.connectionId = connectionId
         _state.update { it.copy(mode = mode) }
-        invite?.let { from ->
-            _state.update {
-                it.copy(
-                    url = from.server,
-                    name = ServerUrl.host(from.server).orEmpty(),
-                    inviteLink = from.link,
-                )
-            }
-        }
+        invite?.let(::applyInvite)
         if (mode != ServerScreenMode.Edit || connectionId == null) {
             _state.update { it.copy(isLoading = false) }
             return
@@ -118,6 +110,17 @@ class ConnectionSettingsViewModel(
                 return
             }
         _state.update { it.copy(versionLabel = label) }
+    }
+
+    /** The server of an invite link this phone doesn't have yet: connecting goes on to join */
+    fun applyInvite(invite: NewServerInvite) {
+        _state.update {
+            it.copy(
+                url = invite.server,
+                name = if (it.isNameEdited) it.name else ServerUrl.host(invite.server).orEmpty(),
+                inviteLink = invite.link,
+            )
+        }
     }
 
     fun onNameChanged(name: String) {

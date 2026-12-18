@@ -54,6 +54,8 @@ class MapViewModel(
         }
     }
 
+    suspend fun hasNoServer(): Boolean = connectionService.listConnectionSettings().isEmpty()
+
     private suspend fun loadConnections() {
         val connections = connectionService.listConnectionSettings()
         if (connections.isEmpty()) {

@@ -51,8 +51,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
@@ -205,8 +208,15 @@ fun MapScreen(
                 }
             }
         }
-        LaunchedEffect(true) {
-            viewModel.noServerEvents.collect { navigateToOnboarding() }
+        // only while the map is on top, and only if no server came back meanwhile: the event can
+        // wait under a join screen that goes on to add one
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                viewModel.noServerEvents.collect {
+                    if (viewModel.hasNoServer()) navigateToOnboarding()
+                }
+            }
         }
 
         // rememberMapState owns the base style, so switching theme or style setting updates it on
