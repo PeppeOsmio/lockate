@@ -57,7 +57,6 @@
     <string name="settings_custom_use">Usa colore</string>
 
     <string name="settings_permissions_intro">Lockate ha bisogno di questi permessi per condividere la tua posizione. Li usa solo mentre la condivisione è attiva in un gruppo.</string>
-    <string name="settings_permissions_not_now">Non ora</string>
     <string name="settings_permissions_on">Attivo</string>
     <string name="settings_permissions_open_settings">Apri impostazioni</string>
     <string name="settings_permissions_allow">Consenti</string>

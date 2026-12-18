@@ -60,7 +60,6 @@
 
     <!-- Permissions -->
     <string name="settings_permissions_intro">Lockate needs these to share your location. It uses them only while sharing is on in a group.</string>
-    <string name="settings_permissions_not_now">Not now</string>
     <string name="settings_permissions_on">On</string>
     <string name="settings_permissions_open_settings">Open settings</string>
     <string name="settings_permissions_allow">Allow</string>

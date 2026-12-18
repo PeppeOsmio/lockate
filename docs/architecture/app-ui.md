@@ -379,11 +379,13 @@ edited.
   or joined on a new phone), and from "Center on me" while they are missing (the map's own
   position uses the same check as sending, so it needs them too). It reads the permissions again every time it comes back to the
   front; as soon as every required permission is on it turns sharing on for that group and goes
-  back to where it was opened from, the map or the group's settings. "Not now" goes back without changing anything. From Settings → Permissions it
+  back to where it was opened from, the map or the group's settings. From Settings → Permissions it
   only shows and asks.
+- **One way out, ←**, wherever it was opened from: no Close and no "Not now", which would both
+  only go back without changing anything.
 - While the group shares and a required permission is missing, Share my location in the group's
   settings says "Waiting for permissions", and the map shows "You aren't sharing" with Allow,
-  which opens this screen: "Not now" would otherwise leave nothing on the map saying so.
+  which opens this screen: going back from it would otherwise leave nothing on the map saying so.
 - **The sending service starts only with the location and physical activity permissions**: the
   app and the boot receiver check them before starting it, because Android kills an app whose
   foreground service doesn't go to the foreground in time, and a location service can't without
