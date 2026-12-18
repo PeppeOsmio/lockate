@@ -56,38 +56,23 @@ class SettingsSummaryTest {
     }
 
     @Test
-    fun `the permissions row says how location and notifications are set`() {
+    fun `the permissions row says all are allowed when every one is on`() {
         assertEquals(
-            joined(
-                R.string.settings_permission_always,
-                R.string.settings_permission_notifications_on,
-            ),
-            permissionsSummary(
-                mapOf(
-                    LockatePermission.PreciseLocation to true,
-                    LockatePermission.LocationAllTheTime to true,
-                    LockatePermission.Notifications to true,
-                )
-            ),
-        )
-        assertEquals(
-            joined(
-                R.string.settings_permission_while_open,
-                R.string.settings_permission_notifications_off,
-            ),
-            permissionsSummary(
-                mapOf(
-                    LockatePermission.PreciseLocation to true,
-                    LockatePermission.LocationAllTheTime to false,
-                    LockatePermission.Notifications to false,
-                )
-            ),
+            UiText.Res(R.string.settings_permissions_all_allowed),
+            permissionsSummary(LockatePermission.asked.associateWith { true }),
         )
     }
 
     @Test
-    fun `without the notifications permission to ask, the row says only location`() {
-        assertEquals(UiText.Res(R.string.settings_permission_none), permissionsSummary(emptyMap()))
+    fun `the permissions row says some are missing when any one is off`() {
+        assertEquals(
+            UiText.Res(R.string.settings_permissions_some_missing),
+            permissionsSummary(
+                LockatePermission.asked.associateWith {
+                    it != LockatePermission.PhysicalActivity
+                }
+            ),
+        )
     }
 
     @Test

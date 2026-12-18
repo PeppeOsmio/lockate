@@ -409,8 +409,9 @@ The name always comes first. In `Add` it follows the address's host until it is 
   the phone to these services, which can tell which area the user looks at.
   Under the card, **Reset map and search to defaults** forgets the three URLs: it belongs to this
   section, so it sits in it and not at the bottom of the screen.
-- **This phone**, first on the screen: Appearance ("System theme · Orange") and Permissions, with
-  a summary ("Location all the time · notifications on").
+- **This phone**, first on the screen: Appearance ("System theme · Orange") and Permissions,
+  which says only whether every permission is on ("All allowed" or "Some are missing"): what is
+  missing is on its screen.
 
 ## Languages
 

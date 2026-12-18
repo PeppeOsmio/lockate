@@ -62,6 +62,8 @@
     <string name="settings_permissions_intro">Lockate needs these to share your location. It uses them only while sharing is on in a group.</string>
     <string name="settings_permissions_on">On</string>
     <string name="settings_permissions_open_settings">Open settings</string>
+    <string name="settings_permissions_all_allowed">All allowed</string>
+    <string name="settings_permissions_some_missing">Some are missing</string>
     <string name="settings_permissions_allow">Allow</string>
     <string name="settings_permission_precise">Precise location</string>
     <string name="settings_permission_precise_description">So the group sees where you are, not just the area</string>
@@ -72,10 +74,6 @@
     <string name="settings_permission_notifications_description">A quiet notice while you share, and arrivals at places you follow</string>
     <string name="settings_permission_activity">Physical activity</string>
     <string name="settings_permission_activity_description">Turns the GPS off while you\'re still, and shows if you walk, cycle or drive</string>
-    <string name="settings_permission_while_open">Location only while open</string>
-    <string name="settings_permission_none">No location</string>
-    <string name="settings_permission_notifications_on">notifications on</string>
-    <string name="settings_permission_notifications_off">notifications off</string>
 
     <!-- Server -->
     <string name="settings_server_add_title">Add server</string>
