@@ -18,6 +18,7 @@ import com.peppeosmio.lockate.domain.Appearance
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupEvent
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
+import com.peppeosmio.lockate.service.geofence.NotificationTaps
 import com.peppeosmio.lockate.ui.routes.AppearanceRoute
 import com.peppeosmio.lockate.ui.routes.ConnectionSettingsRoute
 import com.peppeosmio.lockate.ui.routes.CreateAnonymousGroupRoute
@@ -60,6 +61,9 @@ private const val INVITE_LINK_KEY = "invite_link"
 
 // a member the map opens on when it comes back to the front, set by the screen that goes back to it
 private const val SHOW_MEMBER_KEY = "showMember"
+
+// a group the map opens on, set by a tapped notification
+private const val SHOW_GROUP_KEY = "showGroup"
 
 /**
  * Whether this screen is the one on top: a screen on its way out, while the animation runs, is not.
@@ -107,6 +111,27 @@ fun LockateApp(
             appNavController.navigate(JoinAnonymousGroupRoute(link))
         }
         onInviteLinkHandled()
+    }
+
+    // A tapped notification waits for the start-up screen too, then brings the map back to the
+    // front on its group and member. The onboarding has no group to show
+    val notificationTaps = koinInject<NotificationTaps>()
+    val notificationTarget by notificationTaps.target.collectAsState()
+    LaunchedEffect(notificationTarget, starting) {
+        val target = notificationTarget ?: return@LaunchedEffect
+        if (starting) return@LaunchedEffect
+        val home =
+            try {
+                appNavController.getBackStackEntry<HomeRoute>()
+            } catch (e: IllegalArgumentException) {
+                null
+            }
+        if (home != null) {
+            home.savedStateHandle[SHOW_GROUP_KEY] = target.groupInternalId
+            home.savedStateHandle[SHOW_MEMBER_KEY] = target.memberId
+            appNavController.popBackStack<HomeRoute>(inclusive = false)
+        }
+        notificationTaps.handled(target)
     }
 
     LockateTheme(appearance) {
@@ -168,11 +193,24 @@ fun LockateApp(
                 )
             }
             composable<HomeRoute> { navBackStackEntry ->
+                val groupToShow by
+                    navBackStackEntry.savedStateHandle
+                        .getStateFlow<Long?>(SHOW_GROUP_KEY, null)
+                        .collectAsState()
                 val memberToShow by
                     navBackStackEntry.savedStateHandle
                         .getStateFlow<String?>(SHOW_MEMBER_KEY, null)
                         .collectAsState()
                 MapScreen(
+                    groupToShow = groupToShow,
+                    onGroupShown = { groupInternalId, dropMember ->
+                        val handle = navBackStackEntry.savedStateHandle
+                        // a tap that came in while the group was being shown is left for its turn
+                        if (handle.get<Long>(SHOW_GROUP_KEY) == groupInternalId) {
+                            handle[SHOW_GROUP_KEY] = null
+                            if (dropMember) handle[SHOW_MEMBER_KEY] = null
+                        }
+                    },
                     memberToShow = memberToShow,
                     onMemberShown = { navBackStackEntry.savedStateHandle[SHOW_MEMBER_KEY] = null },
                     navigateToConnectionSettings = { route -> appNavController.navigate(route) },

@@ -31,6 +31,7 @@ import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.service.anonymous_group.PayloadCodec
 import com.peppeosmio.lockate.service.crypto.CryptoService
 import com.peppeosmio.lockate.service.dataStore
+import com.peppeosmio.lockate.service.geofence.NotificationTaps
 import com.peppeosmio.lockate.service.health.HealthCheck
 import com.peppeosmio.lockate.service.invite.LinkInviteCodec
 import com.peppeosmio.lockate.service.invite.LinkInviteService
@@ -223,6 +224,7 @@ val appModule = module {
     single<PushTokenSource> { FirebasePushTokenSource() }
 
     single<PlaceNotifier> { PlaceNotifier(androidContext()) }
+    single<NotificationTaps> { NotificationTaps() }
 
     single<HealthNotifier> { HealthNotifier(androidContext()) }
 

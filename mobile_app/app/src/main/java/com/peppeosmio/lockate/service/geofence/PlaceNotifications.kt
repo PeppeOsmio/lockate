@@ -7,10 +7,14 @@ const val PLACE_NOTIFICATION_TIMEOUT_MILLIS = 60 * 60 * 1000L
 /** The texts of one member's transitions in a group, ready to be notified. */
 data class PlaceEvents(
     val groupId: String,
+    val groupInternalId: Long,
     val groupName: String,
     val memberId: String,
     val texts: List<UiText>,
 )
+
+/** Where tapping a notification takes the map: the group, and the member when there is one. */
+data class NotificationTarget(val groupInternalId: Long, val memberId: String?)
 
 data class PlaceNotification(
     val tag: String,
@@ -19,6 +23,7 @@ data class PlaceNotification(
     val text: UiText,
     val lines: List<UiText>,
     val whenMillis: Long,
+    val target: NotificationTarget,
 )
 
 /** What to post for an event: the member's notification and the summary of its group. */
@@ -53,6 +58,7 @@ class PlaceNotificationBook(private val now: () -> Long) {
                     text = events.texts.last(),
                     lines = events.texts,
                     whenMillis = at,
+                    target = NotificationTarget(events.groupInternalId, events.memberId),
                 ),
             summary =
                 PlaceNotification(
@@ -62,6 +68,7 @@ class PlaceNotificationBook(private val now: () -> Long) {
                     text = summaryLines.first(),
                     lines = summaryLines,
                     whenMillis = at,
+                    target = NotificationTarget(events.groupInternalId, null),
                 ),
         )
     }

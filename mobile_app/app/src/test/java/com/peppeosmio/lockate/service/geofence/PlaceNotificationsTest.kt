@@ -10,7 +10,7 @@ class PlaceNotificationsTest {
     private val book = PlaceNotificationBook { now }
 
     private fun events(group: String, member: String, vararg texts: String) =
-        PlaceEvents(group, "Group $group", member, raw(*texts))
+        PlaceEvents(group, group.hashCode().toLong(), "Group $group", member, raw(*texts))
 
     private fun raw(vararg texts: String) = texts.map { UiText.Raw(it) }
 
@@ -23,6 +23,14 @@ class PlaceNotificationsTest {
         assertEquals(first.member.tag, second.member.tag)
         assertEquals(UiText.Raw("Mario left Home"), second.member.text)
         assertEquals(raw("Mario left Home"), second.summary.lines)
+    }
+
+    @Test
+    fun `a member's notification opens the member, the summary only the group`() {
+        val update = book.record(events("g1", "m1", "Mario arrived at Home"))
+
+        assertEquals(NotificationTarget("g1".hashCode().toLong(), "m1"), update.member.target)
+        assertEquals(NotificationTarget("g1".hashCode().toLong(), null), update.summary.target)
     }
 
     @Test

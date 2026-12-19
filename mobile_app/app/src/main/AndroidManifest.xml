@@ -46,6 +46,12 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:theme="@style/Theme.Lockate" />
+        <activity
+            android:name=".android_service.NotificationTapActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
         <!-- One launcher entry per app icon, only one enabled: see AppIconService -->
         <activity-alias
             android:name=".LauncherOrange"

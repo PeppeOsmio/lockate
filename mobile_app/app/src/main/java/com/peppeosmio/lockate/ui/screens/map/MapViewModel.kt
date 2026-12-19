@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.exceptions.ConnectionSettingsNotFoundException
+import com.peppeosmio.lockate.exceptions.LocalAGNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
 import com.peppeosmio.lockate.exceptions.UnauthorizedException
 import com.peppeosmio.lockate.service.ConnectionEvent
@@ -42,9 +43,10 @@ class MapViewModel(
     val noServerEvents = _noServerEvents.receiveAsFlow()
     private var loadGroupsJob: Job? = null
     private var verifyJob: Job? = null
+    private val loadConnectionsJob: Job
 
     init {
-        viewModelScope.launch { loadConnections() }
+        loadConnectionsJob = viewModelScope.launch { loadConnections() }
         viewModelScope.launch { collectConnectionEvents() }
         viewModelScope.launch { collectAGEvents() }
         viewModelScope.launch {
@@ -266,6 +268,34 @@ class MapViewModel(
                 connectionService.saveLastAGInternalId(connectionId, anonymousGroupInternalId)
             }
         }
+    }
+
+    /**
+     * Shows the group, switching server if it is on another one: what a tapped notification asks.
+     * Runs in the caller's scope, so a newer tap cancels it. Returns whether the group's members
+     * will show: false for a group gone from the phone since, left or deleted for everyone, which
+     * is not opened.
+     */
+    suspend fun showGroup(anonymousGroupInternalId: Long): Boolean {
+        // the server loaded at start would otherwise replace the one picked here
+        loadConnectionsJob.join()
+        val group =
+            try {
+                anonymousGroupService.getAGByInternalId(anonymousGroupInternalId)
+            } catch (e: LocalAGNotFoundException) {
+                return false
+            }
+        if (!group.isMember || !group.existsRemote) return false
+        // loading a server's groups opens its last group, so this one is opened however the
+        // groups are still loading
+        connectionService.saveLastAGInternalId(group.connectionId, group.internalId)
+        val current = state.value
+        if (current.selectedConnectionId == group.connectionId && current.groups != null) {
+            selectGroup(group.internalId)
+        } else {
+            selectConnection(group.connectionId, force = true)
+        }
+        return true
     }
 
     fun removeLocalGroup() {
