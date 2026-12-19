@@ -92,7 +92,16 @@ never stored.
 Notifications come only from live `place.event` and sharing frames, never from stored records:
 by push ([Push notifications](push.md)); a server without a push relay notifies nothing.
 `PlaceNotifier` shows them: one notification per member, replaced by each new event, under one
-summary per group (`PlaceNotificationBook`); they expire after 1 hour. Muted places and members
+summary per group (`PlaceNotificationBook`); they expire after 1 hour. Tapping a member's
+notification opens the map on its group, switching server if needed, with the member selected;
+the summary opens the group. Each carries its `NotificationTarget` to `NotificationTapActivity`,
+which isn't exported: only the app's own notifications can move the map, and the exported
+`MainActivity` reads no extras. The intent's identifier is the notification's tag, since a
+PendingIntent tells intents apart by it and not by their extras. `NotificationTapActivity` runs in
+a task of its own, kept out of Recents, and opens `MainActivity` in the app's task: there its
+intent could become the task's first, which a later tap would only bring to the front and Recents
+would replay. A group gone from the phone, left or deleted for everyone leaves the map as it was.
+Muted places and members
 are kept only in Room: a place is muted with its bell in the Places list or the switch on its
 page (or all of them from the list's menu), a member from their details on the map, which also silences their sharing changes. The whole group is muted from its settings (`notificationsMuted`
 on the group's row): then nothing about it is notified, whatever its places and members say.

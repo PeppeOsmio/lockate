@@ -4,10 +4,8 @@ import android.Manifest
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
-import com.peppeosmio.lockate.MainActivity
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.service.geofence.PLACE_NOTIFICATION_TIMEOUT_MILLIS
 import com.peppeosmio.lockate.service.geofence.PlaceEvents
@@ -37,18 +35,11 @@ class PlaceNotifier(private val context: Context) {
                 PackageManager.PERMISSION_GRANTED
         )
             return
-        val openIntent =
-            PendingIntent.getActivity(
-                context,
-                2,
-                Intent(context, MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
         val notificationManager = context.getSystemService(NotificationManager::class.java)
         notificationManager.notify(
             update.member.tag,
             PLACE_NOTIFICATION_ID,
-            placeNotificationBuilder(update.member, openIntent)
+            placeNotificationBuilder(update.member)
                 .setStyle(
                     NotificationCompat.BigTextStyle()
                         .bigText(update.member.lines.joinToString("\n") { it.resolve(context) })
@@ -59,7 +50,7 @@ class PlaceNotifier(private val context: Context) {
         notificationManager.notify(
             update.summary.tag,
             PLACE_NOTIFICATION_ID,
-            placeNotificationBuilder(update.summary, openIntent)
+            placeNotificationBuilder(update.summary)
                 .setGroupSummary(true)
                 .setOnlyAlertOnce(true)
                 .setStyle(
@@ -71,10 +62,15 @@ class PlaceNotifier(private val context: Context) {
         )
     }
 
-    private fun placeNotificationBuilder(
-        notification: PlaceNotification,
-        openIntent: PendingIntent,
-    ) =
+    private fun openIntent(notification: PlaceNotification) =
+        PendingIntent.getActivity(
+            context,
+            0,
+            NotificationTapActivity.intent(context, notification.target, notification.tag),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    private fun placeNotificationBuilder(notification: PlaceNotification) =
         NotificationCompat.Builder(
                 context,
                 AndroidSendLocationService.PLACE_NOTIFICATION_CHANNEL_ID,
@@ -82,7 +78,7 @@ class PlaceNotifier(private val context: Context) {
             .setContentTitle(notification.title)
             .setContentText(notification.text.resolve(context))
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentIntent(openIntent)
+            .setContentIntent(openIntent(notification))
             .setGroup(notification.groupKey)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setWhen(notification.whenMillis)

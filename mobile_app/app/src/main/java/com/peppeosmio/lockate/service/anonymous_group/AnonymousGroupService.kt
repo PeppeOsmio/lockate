@@ -1725,7 +1725,8 @@ class AnonymousGroupService(
 
                     else -> return@withContext null
                 }
-            if (texts.isEmpty()) null else PlaceEvents(group.id, group.name, member.id, texts)
+            if (texts.isEmpty()) null
+            else PlaceEvents(group.id, group.internalId, group.name, member.id, texts)
         }
 
     /**

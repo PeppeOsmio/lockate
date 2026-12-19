@@ -95,6 +95,10 @@ import org.maplibre.compose.style.BaseStyle
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalTime::class)
 @Composable
 fun MapScreen(
+    // a group to show, from a tapped notification; once shown, [onGroupShown] drops it, and its
+    // member too when the group can't be shown
+    groupToShow: Long?,
+    onGroupShown: (groupInternalId: Long, dropMember: Boolean) -> Unit,
     // a member to show, from another screen: opened once the group's members are loaded
     memberToShow: String?,
     onMemberShown: () -> Unit,
@@ -155,12 +159,16 @@ fun MapScreen(
             }
         }
 
-        // The check at launch may have run while the server was down: the group's channel
-        // connecting
-        // means it's back, so check again rather than keep the banner until Retry is tapped
+        // a tapped notification's group; its member, once the group's members are in, below. A
+        // group that can't be shown has no members to wait for
+        LaunchedEffect(groupToShow) {
+            groupToShow ?: return@LaunchedEffect
+            val shown = viewModel.showGroup(groupToShow)
+            onGroupShown(groupToShow, !shown)
+        }
+
         // coming back to the map reloads the group, which clears the members first: the current
-        // state,
-        // not this composition's, says when they are back
+        // state, not this composition's, says when they are back
         LaunchedEffect(memberToShow, details.members) {
             val members = detailsViewModel.state.value.members
             if (memberToShow == null || members?.containsKey(memberToShow) != true) {
@@ -170,6 +178,9 @@ fun MapScreen(
             onMemberShown()
         }
 
+        // The check at launch may have run while the server was down: the group's channel
+        // connecting means it's back, so check again rather than keep the banner until Retry is
+        // tapped
         LaunchedEffect(details.remoteDataLoadingState) {
             if (
                 state.isServerUnreachable && details.remoteDataLoadingState == LoadingState.Success
