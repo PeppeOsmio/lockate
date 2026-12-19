@@ -248,6 +248,8 @@ class MapViewModel(
                 selectedGroupInternalId = null,
                 isGroupPickerOpen = false,
                 groupQuery = "",
+                // it was about the previous server
+                dialogError = null,
             )
         }
         viewModelScope.launch { connectionService.saveSelectedConnectionSettingsId(connectionId) }
