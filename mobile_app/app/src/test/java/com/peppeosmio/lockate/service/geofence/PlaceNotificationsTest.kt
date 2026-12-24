@@ -9,8 +9,12 @@ class PlaceNotificationsTest {
     private var now = 1_000_000L
     private val book = PlaceNotificationBook { now }
 
-    private fun events(group: String, member: String, vararg texts: String) =
-        PlaceEvents(group, group.hashCode().toLong(), "Group $group", member, raw(*texts))
+    private fun events(
+        group: String,
+        member: String,
+        vararg texts: String,
+        atMillis: Long = now,
+    ) = PlaceEvents(group, group.hashCode().toLong(), "Group $group", member, raw(*texts), atMillis)
 
     private fun raw(vararg texts: String) = texts.map { UiText.Raw(it) }
 
@@ -88,11 +92,35 @@ class PlaceNotificationsTest {
     }
 
     @Test
-    fun `notifications are stamped with the time of the event`() {
-        now = 5_000
-        val update = book.record(events("g1", "m1", "Mario arrived at Home"))
+    fun `a notification that arrives late has the time of the event`() {
+        val eventAt = now
+        now += 40 * 60_000
+        val update = book.record(events("g1", "m1", "Mario arrived at Home", atMillis = eventAt))
 
-        assertEquals(5_000L, update.member.whenMillis)
-        assertEquals(5_000L, update.summary.whenMillis)
+        assertEquals(eventAt, update.member.whenMillis)
+        assertEquals(eventAt, update.summary.whenMillis)
+    }
+
+    @Test
+    fun `the summary follows the time of the events, not the order they arrive in`() {
+        val eventAt = now
+        now += 40 * 60_000
+        book.record(events("g1", "m1", "Mario arrived at Home"))
+        val update = book.record(events("g1", "m2", "Luca left School", atMillis = eventAt))
+
+        assertEquals(raw("Mario arrived at Home", "Luca left School"), update.summary.lines)
+        assertEquals(now, update.summary.whenMillis)
+        assertEquals(eventAt, update.member.whenMillis)
+    }
+
+    @Test
+    fun `an event that arrives late stays in the summary as long as its notification`() {
+        val eventAt = now
+        now += PLACE_NOTIFICATION_TIMEOUT_MILLIS - 1
+        book.record(events("g1", "m1", "Mario arrived at Home", atMillis = eventAt))
+        now += 60_000
+        val update = book.record(events("g1", "m2", "Luca left School"))
+
+        assertEquals(raw("Luca left School", "Mario arrived at Home"), update.summary.lines)
     }
 }

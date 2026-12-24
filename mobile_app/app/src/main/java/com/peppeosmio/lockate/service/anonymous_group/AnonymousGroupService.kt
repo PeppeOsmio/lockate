@@ -1756,8 +1756,15 @@ class AnonymousGroupService(
                     places = listPlaces(group.internalId).associateBy { it.id },
                     mutedTargets = listMutedTargets(group.internalId),
                 )
-            if (texts.isEmpty()) null
-            else PlaceEvents(group.id, group.internalId, group.name, member.id, texts)
+            if (texts.isEmpty()) return@withContext null
+            PlaceEvents(
+                groupId = group.id,
+                groupInternalId = group.internalId,
+                groupName = group.name,
+                memberId = member.id,
+                texts = texts,
+                atMillis = frame.timestamp.toInstant(TimeZone.UTC).toEpochMilliseconds(),
+            )
         }
 
     /**
