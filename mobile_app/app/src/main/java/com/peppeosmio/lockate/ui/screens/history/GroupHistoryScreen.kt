@@ -216,7 +216,11 @@ private fun GroupRoutes(mapState: MapState, members: List<MemberDay>, selectedTi
             members.zip(projected).flatMap { (member, points) ->
                 val color = colors.member(member.id, slots).color
                 val offsets = points.map { (time, dp) -> time to Offset(dp.x.toPx(), dp.y.toPx()) }
-                routeRuns(offsets, selectedTime) { a, b -> b - a > NO_DATA_TIMEOUT }
+                val gapEnds =
+                    member.timeline.points.filter { it.isAfterGap }.map { it.time }.toSet()
+                routeRuns(offsets, selectedTime) { a, b ->
+                        b - a > NO_DATA_TIMEOUT || b in gapEnds
+                    }
                     .map { RouteStroke(it, color) }
             }
         drawRoutes(strokes, halo, 4.dp)

@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.peppeosmio.lockate.R
@@ -141,7 +142,10 @@ fun PlaceDetailScreen(
         val context = LocalContext.current
         var showDeleteDialog by remember { mutableStateOf(false) }
 
-        LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
+        LifecycleStartEffect(anonymousGroupInternalId) {
+            viewModel.start(anonymousGroupInternalId)
+            onStopOrDispose { viewModel.stop() }
+        }
         LaunchedEffect(Unit) {
             viewModel.snackbarEvents.collect {
                 snackbarHostState.showSnackbar(it.text.resolve(context))

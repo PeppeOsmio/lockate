@@ -71,6 +71,9 @@ class PositionProvider(
     @Volatile private var lastGoodFix: LocationFix? = null
     @Volatile private var lastActivity = UserActivity.Unknown
     private val answering = Mutex()
+    // both guarded by answering
+    private var lastAnswer: Position? = null
+    private var answeredAt = Long.MIN_VALUE
 
     private fun remember(fix: LocationFix) {
         lastGoodFix = pickGoodFix(lastGoodFix, fix)
@@ -96,36 +99,53 @@ class PositionProvider(
     /**
      * Where we are, for somebody who asked: the last accurate fix if it's recent, or else one taken
      * now. Without an accurate one within [ANSWER_MILLIS], a still phone gives again the last fix
-     * it had, since it hasn't moved, and a moving one the best it got. Null if there is none.
+     * it had, unless the one it got is too far to be the same spot, and a moving one the best it
+     * got. Null if there is none.
      */
-    suspend fun answer(): Position? =
-        // the groups are asked together, and one fix answers all of them
-        answering.withLock {
-            val known = lastGoodFix
-            recentFix()
-                ?.takeIf { it.isAccurate }
-                ?.let {
-                    return@withLock Position(it, isFresh = false, lastActivity, isRequested = true)
-                }
-            val oldest = now() - STALE_FIX_MILLIS
-            var best: LocationFix? = null
-            withTimeoutOrNull(ANSWER_MILLIS) {
-                oneShotFixes()
-                    // Fused may begin with one it had from before
-                    .filter { it.atMillis >= oldest }
-                    .onEach { best = pickGoodFix(best, it) }
-                    .first { it.isAccurate }
+    suspend fun answer(): Position? {
+        val askedAt = now()
+        return answering.withLock {
+            // the groups are asked together, and one attempt answers all of them
+            if (answeredAt >= askedAt) return@withLock lastAnswer
+            takeAnswer().also {
+                lastAnswer = it
+                answeredAt = now()
             }
-            val taken = best
-            when {
-                taken != null && (taken.isAccurate || lastActivity != UserActivity.Still) ->
-                    Position(taken, isFresh = true, lastActivity, isRequested = true)
-                lastActivity == UserActivity.Still && known != null ->
-                    Position(known, isFresh = false, lastActivity, isRequested = true)
-                taken != null -> Position(taken, isFresh = true, lastActivity, isRequested = true)
-                else -> null
-            }?.also { if (it.fix.isAccurate) remember(it.fix) }
         }
+    }
+
+    private suspend fun takeAnswer(): Position? {
+        val known = lastGoodFix
+        recentFix()
+            ?.takeIf { it.isAccurate }
+            ?.let {
+                return Position(it, isFresh = false, lastActivity, isRequested = true)
+            }
+        val oldest = now() - STALE_FIX_MILLIS
+        var best: LocationFix? = null
+        withTimeoutOrNull(ANSWER_MILLIS) {
+            oneShotFixes()
+                // Fused may begin with one it had from before
+                .filter { it.atMillis >= oldest }
+                .onEach { best = pickGoodFix(best, it) }
+                .first { it.isAccurate }
+        }
+        val taken = best
+        val isKnownBetter =
+            lastActivity == UserActivity.Still &&
+                known != null &&
+                (taken == null || (!taken.isAccurate && taken.mayBeAt(known)))
+        if (isKnownBetter) return Position(known, isFresh = false, lastActivity, isRequested = true)
+        taken ?: return null
+        remember(taken)
+        return Position(taken, isFresh = true, lastActivity, isRequested = true)
+    }
+
+    // an accuracy is the radius the phone is in two times out of three, so twice that is almost
+    // always
+    private fun LocationFix.mayBeAt(other: LocationFix) =
+        coordinates.distanceMetersTo(other.coordinates) <=
+            2 * (accuracyMeters + other.accuracyMeters)
 
     private fun stillPositions(): Flow<Position> = channelFlow {
         val sent = recentFix()?.takeIf { it.isAccurate }

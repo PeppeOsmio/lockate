@@ -31,7 +31,8 @@ every ciphertext and token hash.
 
 ## Payload
 
-An FCM `data` message, high priority:
+An FCM `data` message, high priority, which wakes a phone in Doze. Those that show nothing (the
+requests for a position) may cost the phone that priority ([Roadmap](../roadmap.md)):
 
 ```
 { "r": registrationId, "iv": 12 bytes, "c": AES-GCM(pushKey, frame, aad = "lockate-push-v1|" + r) }

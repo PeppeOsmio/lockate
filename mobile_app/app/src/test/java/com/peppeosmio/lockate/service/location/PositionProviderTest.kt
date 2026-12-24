@@ -409,7 +409,7 @@ class PositionProviderTest {
 
             repeat(2) {
                 val answer = ask(provider)
-                val poor = fix(8.0, 80f, currentTime)
+                val poor = fix(1.0005, 80f, currentTime)
                 fakes.passive.emit(poor)
                 fakes.oneShot.emit(poor)
                 advanceTimeBy(ANSWER_MILLIS + 1)
@@ -453,5 +453,31 @@ class PositionProviderTest {
         runCurrent()
 
         assertEquals(first.await()!!.fix, second.await()!!.fix)
+    }
+
+    @Test
+    fun `asked while still, a poor fix too far to be the same spot is given`() = runTest {
+        val fakes = Fakes()
+        val provider = stillSince(fakes, 3_600_000)
+
+        val answer = ask(provider)
+        // the train nobody noticed: a degree is 111 km
+        fakes.oneShot.emit(fix(2.0, 60f, currentTime))
+        advanceTimeBy(ANSWER_MILLIS + 1)
+
+        val position = answer.await()!!
+        assertEquals(2.0, position.fix.coordinates.latitude, 0.0)
+        assertTrue(position.isFresh)
+    }
+
+    @Test
+    fun `groups asking together wait once when no accurate fix comes`() = runTest {
+        val fakes = Fakes()
+        val provider = stillSince(fakes, 3_600_000)
+
+        val answers = List(3) { ask(provider) }
+        advanceTimeBy(ANSWER_MILLIS + 1)
+
+        assertTrue(answers.all { it.isCompleted })
     }
 }

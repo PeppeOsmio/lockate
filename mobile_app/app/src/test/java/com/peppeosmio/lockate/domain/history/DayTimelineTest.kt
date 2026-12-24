@@ -400,4 +400,42 @@ class DayTimelineTest {
         assertEquals(UserActivity.InVehicle, (move as Move).activity)
         assertEquals(instant(12, 0), move.start)
     }
+
+    @Test
+    fun `a move begun during a long silence doesn't start from the stay before it`() {
+        val records =
+            listOf(
+                record(9, 0, north(0), UserActivity.Still),
+                record(15, 0, north(5000), UserActivity.InVehicle),
+                record(15, 5, north(5100), UserActivity.InVehicle),
+            )
+
+        val timeline = timelineOf(records, emptyList())
+
+        val (stay, move) = timeline.entries
+        assertEquals(instant(15, 0), stay.end)
+        assertEquals(
+            north(5000).distanceMetersTo(north(5100)),
+            (move as Move).distanceMeters,
+            1.0,
+        )
+        assertEquals(
+            listOf(instant(15, 0)),
+            timeline.points.filter { it.isAfterGap }.map { it.time },
+        )
+    }
+
+    @Test
+    fun `a long silence on the move is no stay even when it ends nearby`() {
+        val records =
+            listOf(
+                record(9, 0, north(0), UserActivity.InVehicle),
+                record(11, 0, north(1), UserActivity.InVehicle),
+                record(11, 5, north(50), UserActivity.InVehicle),
+            )
+
+        val timeline = timelineOf(records, emptyList())
+
+        assertTrue(timeline.entries.none { it is Stay })
+    }
 }

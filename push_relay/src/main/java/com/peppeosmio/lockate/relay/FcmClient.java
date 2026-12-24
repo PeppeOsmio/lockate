@@ -39,7 +39,7 @@ public class FcmClient {
     this.objectMapper = objectMapper;
   }
 
-  /** High priority: every push the backend sends ends in a notification the user sees. */
+  /** High priority: a push is a notification, or asks a phone that may be in Doze where it is. */
   public Result send(String token, Map<String, String> data) {
     try {
       var body =
