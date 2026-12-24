@@ -84,9 +84,12 @@ fun opensSheet(previous: SheetContent?, next: SheetContent): Boolean =
  * reads the same, with its age: the grey dot and avatar say it is old.
  */
 @OptIn(ExperimentalTime::class)
-fun memberStatus(member: AGMember, now: Instant): UiText {
+fun memberStatus(member: AGMember, now: Instant, isAsking: Boolean = false): UiText {
     val record = member.lastLocationRecord ?: return UiText.Res(R.string.map_no_location_yet)
-    val ago = DateTimeUtils.formatRelative(record.timestamp.toInstant(TimeZone.UTC), now)
+    val ago =
+        if (isAsking && memberFreshness(member, now) != LastSeenFreshness.Live)
+            UiText.Res(R.string.map_updating)
+        else DateTimeUtils.formatRelative(record.timestamp.toInstant(TimeZone.UTC), now)
     val activity = record.activity.takeIf { it != UserActivity.Unknown }?.label
     return listOfNotNull(activity, ago).reduce { first, second ->
         UiText.Res(R.string.map_join_dot, first, second)
@@ -97,7 +100,7 @@ fun memberStatus(member: AGMember, now: Instant): UiText {
 fun memberPlace(member: AGMember, places: List<Place>): Place? =
     member.lastLocationRecord?.let { places.nearestContaining(it.coordinates) }
 
-/** Whether the member counts as sharing now, for the dot next to their status */
+/** Whether the member's last position is recent, for the dot next to their status */
 @OptIn(ExperimentalTime::class)
 fun memberFreshness(member: AGMember, now: Instant): LastSeenFreshness =
     lastSeenFreshness(member.lastLocationRecord?.timestamp, now)

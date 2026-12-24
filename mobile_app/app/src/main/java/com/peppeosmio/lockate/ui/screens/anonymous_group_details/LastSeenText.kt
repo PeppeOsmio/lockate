@@ -4,7 +4,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
-import com.peppeosmio.lockate.domain.history.SHARING_TIMEOUT
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -14,29 +13,22 @@ import kotlinx.datetime.toInstant
 
 enum class LastSeenFreshness {
     Live,
-    Recent,
     Stale,
 }
 
-private val LIVE_WINDOW = 15.minutes
-private val RECENT_WINDOW = SHARING_TIMEOUT
+private val LIVE_WINDOW = 10.minutes
 
 @OptIn(ExperimentalTime::class)
 fun lastSeenFreshness(lastSeen: LocalDateTime?, now: Instant): LastSeenFreshness {
     if (lastSeen == null) return LastSeenFreshness.Stale
     val age = now - lastSeen.toInstant(TimeZone.UTC)
-    return when {
-        age <= LIVE_WINDOW -> LastSeenFreshness.Live
-        age <= RECENT_WINDOW -> LastSeenFreshness.Recent
-        else -> LastSeenFreshness.Stale
-    }
+    return if (age <= LIVE_WINDOW) LastSeenFreshness.Live else LastSeenFreshness.Stale
 }
 
-/** The dot next to a member's status: green → yellow → grey as their last position ages */
+/** The dot next to a member's status: green, then grey once their last position is old */
 @Composable
 fun LastSeenFreshness.dotColor(): Color =
     when (this) {
         LastSeenFreshness.Live -> Color(0xFF4CAF50)
-        LastSeenFreshness.Recent -> Color(0xFFFFC107)
         LastSeenFreshness.Stale -> MaterialTheme.colorScheme.outline
     }

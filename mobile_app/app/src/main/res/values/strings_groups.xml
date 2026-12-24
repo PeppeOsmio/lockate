@@ -76,7 +76,7 @@
     <string name="groups_settings_place_events">Tell others about my places</string>
     <string name="groups_settings_place_events_body">They\'re notified when you arrive at or leave a place</string>
     <string name="groups_settings_notifications">Notifications from %1$s</string>
-    <string name="groups_settings_notifications_body">Arrivals, departures and sharing</string>
+    <string name="groups_settings_notifications_body">Arrivals and departures</string>
     <string name="groups_settings_leave">Leave group</string>
     <string name="groups_settings_delete">Delete group</string>
     <string name="groups_settings_delete_body">For everyone · admins only</string>

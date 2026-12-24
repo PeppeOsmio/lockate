@@ -160,8 +160,7 @@ class PlacesViewModel(
                 }
 
             is AGChannelFrame.PlaceEvent,
-            is AGChannelFrame.MemberUpdated,
-            is AGChannelFrame.MemberPresence -> Unit
+            is AGChannelFrame.MemberUpdated -> Unit
         }
     }
 

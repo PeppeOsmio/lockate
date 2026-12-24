@@ -19,20 +19,14 @@ class LastSeenFreshnessTest {
         lastSeenFreshness(lastSeen, lastSeen.toInstant(TimeZone.UTC) + elapsed)
 
     @Test
-    fun `within the last 15 minutes is live`() {
+    fun `within the last 10 minutes is live`() {
         assertEquals(LastSeenFreshness.Live, freshnessAfter(0.seconds))
-        assertEquals(LastSeenFreshness.Live, freshnessAfter(15.minutes))
+        assertEquals(LastSeenFreshness.Live, freshnessAfter(10.minutes))
     }
 
     @Test
-    fun `within the last 30 minutes is recent`() {
-        assertEquals(LastSeenFreshness.Recent, freshnessAfter(15.minutes + 1.seconds))
-        assertEquals(LastSeenFreshness.Recent, freshnessAfter(30.minutes))
-    }
-
-    @Test
-    fun `older than 30 minutes is stale`() {
-        assertEquals(LastSeenFreshness.Stale, freshnessAfter(30.minutes + 1.seconds))
+    fun `older than 10 minutes is stale`() {
+        assertEquals(LastSeenFreshness.Stale, freshnessAfter(10.minutes + 1.seconds))
     }
 
     @Test
