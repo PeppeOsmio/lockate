@@ -32,6 +32,10 @@ accept for now.
   map, and a wrong "still" stops the positions of who is moving.
 - Whoever opens the map waits some seconds for the silent members, and a phone that Android doesn't
   wake for the push stays grey.
+- Requests for a position are high-priority pushes that show no notification, and FCM may lower the
+  priority of all the pushes to a phone that keeps getting those (it looks at 7 days of them): in
+  Doze they then arrive late, place notifications too. At most one push every 4 minutes goes to a
+  member, and only while somebody looks. To be measured on real phones.
 - The server can tell roughly how fast a moving member goes, from the time between its posts.
 - A place crossed without stopping can be missed: moving fixes are 2 to 15 s apart, and a
   crossing is announced only after a minute on the new side, about a minute late.

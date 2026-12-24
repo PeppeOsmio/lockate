@@ -85,7 +85,8 @@ public class AGLastLocationService {
             save(memberId, record);
           });
     } catch (DataAccessException e) {
-      // The position is published and kept as the last one anyway; the next post saves it
+      // The position is published and kept as the last one anyway, and the next post is saved. The
+      // stop before it, which member_live no longer holds, is lost: it's too rare to keep a queue.
       memberLiveRepository.clearSaved(memberId);
       log.warn("[Location] Can't save a position: {}", e.getMessage());
     }

@@ -66,7 +66,8 @@ class PlacesViewModel(
         }
     }
 
-    fun load(anonymousGroupInternalId: Long) {
+    /** Loads the group and streams it until [stop]: the stream asks the others where they are */
+    fun start(anonymousGroupInternalId: Long) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             val anonymousGroup =
@@ -108,6 +109,10 @@ class PlacesViewModel(
                 onLocations = ::applyLocations,
             )
         }
+    }
+
+    fun stop() {
+        loadJob?.cancel()
     }
 
     private fun applyLocations(updates: List<AGLocationUpdate>) {

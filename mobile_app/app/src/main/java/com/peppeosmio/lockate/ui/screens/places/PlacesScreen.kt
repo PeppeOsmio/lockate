@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.Place
@@ -87,7 +88,10 @@ fun PlacesScreen(
         val snackbarHostState = remember { SnackbarHostState() }
         val context = LocalContext.current
 
-        LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
+        LifecycleStartEffect(anonymousGroupInternalId) {
+            viewModel.start(anonymousGroupInternalId)
+            onStopOrDispose { viewModel.stop() }
+        }
         LaunchedEffect(Unit) {
             viewModel.snackbarEvents.collect {
                 snackbarHostState.showSnackbar(it.text.resolve(context))

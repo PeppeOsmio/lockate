@@ -27,8 +27,8 @@ somebody looked at a member's history, and which day.
 Nothing about a day is computed on the server, which can't read the positions. The app asks for
 the selected day in the phone's time zone, decrypts the records with the group key (a record that
 doesn't decrypt is skipped), and keeps them in memory only: history is never written to Room. The
-member's last position is added when it is newer than every saved one, since the server saves a
-position only with the next post after the 2-minute interval.
+member's last position is added when it is newer than every saved one, since the server saves at
+most one position every 30 seconds, and one that lasted longer only with the next post.
 
 `buildTimeline` (`domain/history/DayTimeline.kt`) turns the positions into stays and moves:
 
@@ -66,8 +66,9 @@ position means that the member is still there: the stay goes on until the next p
 the end of the day (now, for today). A day spent at home has no position at all, so the endpoint
 also gives the last one before `from`, and the day starts with it. A member who turns up elsewhere
 within 30 minutes travelled in between instead, and after a longer silence they leave when the new
-position comes, since it isn't known when they did. Who doesn't know the activity (no permission)
-and shows up in the same spot after more than 30 minutes was still too.
+position comes, since it isn't known when they did: the way there counts as neither time nor
+distance, and isn't drawn. Who doesn't know the activity (no permission) and shows up in the same
+spot after more than 30 minutes was still too.
 
 The price: a phone that turned off, or a member who stopped sharing, while still is shown there
 until the next position. The history doesn't say that somebody wasn't sharing, because the server

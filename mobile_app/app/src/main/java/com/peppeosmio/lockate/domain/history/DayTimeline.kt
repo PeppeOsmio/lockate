@@ -21,8 +21,14 @@ private val SPEED_WINDOW = 1.minutes
 // shorter stays between moves are traffic lights and places driven through
 private val MIN_STAY = 5.minutes
 
+/** [isAfterGap]: the member turned up here after a long silence, by a way and at a time unknown */
 @OptIn(ExperimentalTime::class)
-data class HistoryPoint(val coordinates: Coordinates, val time: Instant, val activity: UserActivity)
+data class HistoryPoint(
+    val coordinates: Coordinates,
+    val time: Instant,
+    val activity: UserActivity,
+    val isAfterGap: Boolean = false,
+)
 
 @OptIn(ExperimentalTime::class)
 sealed interface TimelineEntry {
@@ -148,13 +154,17 @@ fun buildTimeline(
 /**
  * A still phone sends nothing, so a member stays where they stopped until their next position, or
  * until [dayEnd]: their point is repeated at that time. When they turn up elsewhere within
- * [NO_DATA_TIMEOUT] they travelled in between instead. Whoever hasn't moved for longer than that
- * was still too, even if their phone didn't know it.
+ * [NO_DATA_TIMEOUT] they travelled in between instead, and after longer the next point is one after
+ * a gap. A phone that doesn't know its activity was still too if it hasn't moved for longer than
+ * that.
  */
 @OptIn(ExperimentalTime::class)
 private fun List<HistoryPoint>.holdStays(dayEnd: Instant): List<HistoryPoint> = buildList {
     val points = this@holdStays
-    points.forEachIndexed { i, point ->
+    var isAfterGap = false
+    points.forEachIndexed { i, saved ->
+        val point = saved.copy(isAfterGap = isAfterGap)
+        isAfterGap = false
         val next = points.getOrNull(i + 1)
         val isStill = point.activity == UserActivity.Still
         val until =
@@ -163,13 +173,20 @@ private fun List<HistoryPoint>.holdStays(dayEnd: Instant): List<HistoryPoint> = 
                 val isLong = next.time - point.time > NO_DATA_TIMEOUT
                 val isNear =
                     point.coordinates.distanceMetersTo(next.coordinates) <= STOP_RADIUS_METERS
-                next.time.takeIf { if (isStill) isNear || isLong else isNear && isLong }
+                isAfterGap = isStill && isLong && !isNear
+                next.time.takeIf {
+                    when (point.activity) {
+                        UserActivity.Still -> isNear || isLong
+                        UserActivity.Unknown -> isNear && isLong
+                        else -> false
+                    }
+                }
             }
         if (until == null) add(point)
         else {
             val still = point.copy(activity = UserActivity.Still)
             add(still)
-            add(still.copy(time = until))
+            add(still.copy(time = until, isAfterGap = false))
         }
     }
 }
@@ -279,7 +296,7 @@ private fun entryOf(runs: List<Run>, i: Int, run: Run): TimelineEntry =
                     ?.takeIf { it.isStay }
                     ?.points
                     ?.last()
-                    ?.takeIf { first.time - it.time <= NO_DATA_TIMEOUT }
+                    ?.takeIf { !first.isAfterGap && first.time - it.time <= NO_DATA_TIMEOUT }
             val after =
                 runs.getOrNull(i + 1)?.points?.first()?.takeIf {
                     it.time - last.time <= NO_DATA_TIMEOUT

@@ -67,12 +67,15 @@ before.
 When somebody looks at the map the server asks the silent members for their position by push
 ([Sharing](sharing.md#asking-for-the-positions)). `PositionProvider.answer` gives, in any mode:
 
-1. the last accurate fix, if it is less than a minute old: several groups asked together get one fix
-   between them;
+1. the last accurate fix, if it is less than a minute old;
 2. or else a fix taken now, from a request of its own that lasts until an accurate one comes, at
    most 15 s. A fix Fused had from more than a minute before is ignored;
 3. without an accurate one (indoors), a still phone gives its last good fix again, since it hasn't
-   moved, and a moving one the best it got.
+   moved, and a moving one the best it got. A poor fix further from the last good one than twice
+   their accuracies together says that the phone did move, on a trip Activity Recognition missed,
+   and is given instead.
+
+Several groups asked together get one answer between them, so they wait those 15 s once.
 
 A requested position is always posted, however near the last one. The geofence tracker doesn't take
 it as the fix of a stop, which may cross a place: after hours of stillness a jump of the GPS would

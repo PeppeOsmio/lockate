@@ -159,6 +159,9 @@ private val LOCATION_REQUEST_RETRY = 30.seconds
 // longer than the fix may take
 private const val ANSWER_WAKE_LOCK_MILLIS = 20_000L
 
+// until the send loop holds its own
+private const val REQUEST_WAKE_LOCK_MILLIS = 5_000L
+
 // A post on a connection that died silently (NAT dropped, no FIN) waits for an answer that never
 // comes; it must fail while the phone is awake, so the next fix gets a new connection
 private const val POST_TIMEOUT_MILLIS = 15_000L
@@ -1815,6 +1818,8 @@ class AnonymousGroupService(
                         )
 
                     AGFrameDto.LOCATION_REQUEST -> {
+                        // the push keeps the phone awake only until we return
+                        wakeLockService.acquire("lockate:request", REQUEST_WAKE_LOCK_MILLIS)
                         // nobody listens when we aren't sharing with the group
                         locationRequests.tryEmit(internalId)
                         return@withContext null
