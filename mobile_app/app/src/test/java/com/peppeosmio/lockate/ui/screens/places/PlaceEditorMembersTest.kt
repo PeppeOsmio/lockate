@@ -1,9 +1,11 @@
 package com.peppeosmio.lockate.ui.screens.places
 
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
+import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
@@ -46,8 +48,8 @@ class PlaceEditorMembersTest {
     }
 
     @Test
-    fun `a member no longer live is faded`() {
+    fun `only an old position has its age under the name`() {
         val points = memberPoints(listOf(member("anna", 1), member("luca", 60)), "me", now)
-        assertEquals(listOf(false, true), points.map { it.isOld })
+        assertEquals(listOf(null, UiText.Res(R.string.map_ago_hours, 1)), points.map { it.age })
     }
 }

@@ -30,6 +30,7 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlacePin
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.ProjectedAt
 import com.peppeosmio.lockate.ui.screens.map.resolveMapStyleUrl
 import com.peppeosmio.lockate.ui.theme.LockateTheme
+import com.peppeosmio.lockate.utils.UiText
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.MaplibreMap
@@ -48,7 +49,6 @@ private val DEMO_MEMBERS =
             id = "demo-marco",
             name = "Marco",
             coordinates = Coordinates(CENTER.latitude + 0.0012, CENTER.longitude - 0.0045),
-            isOld = false,
             isSelected = false,
             activity = UserActivity.OnFoot,
         ),
@@ -56,8 +56,8 @@ private val DEMO_MEMBERS =
             id = "demo-sara",
             name = "Sara",
             coordinates = Coordinates(CENTER.latitude + 0.0034, CENTER.longitude + 0.0036),
-            isOld = true,
             isSelected = false,
+            age = UiText.Res(R.string.map_ago_hours, 2),
         ),
     )
 

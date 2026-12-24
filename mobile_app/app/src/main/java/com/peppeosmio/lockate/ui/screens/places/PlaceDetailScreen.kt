@@ -72,14 +72,11 @@ import com.peppeosmio.lockate.ui.composables.CollapsibleSheetScaffold
 import com.peppeosmio.lockate.ui.composables.FloatingTopBar
 import com.peppeosmio.lockate.ui.composables.MemberRow
 import com.peppeosmio.lockate.ui.composables.SHEET_DRAG_HANDLE_HEIGHT
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MyMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlaceOverlay
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlaceStyle
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.ProjectedAt
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.dotColor
-import com.peppeosmio.lockate.ui.screens.map.memberFreshness
 import com.peppeosmio.lockate.ui.screens.map.memberStatus
 import com.peppeosmio.lockate.ui.screens.map.occupiedPlaces
 import com.peppeosmio.lockate.ui.screens.map.resolveMapStyleUrl
@@ -373,7 +370,6 @@ private fun Details(
         for (member in inside) {
             val isMe = member.id == state.myMemberId
             val you = stringResource(R.string.places_you)
-            val freshness = memberFreshness(member, now)
             MemberRow(
                 name = member.name,
                 nameSuffix = if (isMe) you else null,
@@ -381,8 +377,6 @@ private fun Details(
                 supporting = memberStatus(member, now).asString(),
                 isMe = isMe,
                 activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
-                paused = freshness == LastSeenFreshness.Stale,
-                statusColor = freshness.dotColor(),
                 battery = member.lastLocationRecord?.battery,
                 onClick = { onMember(member.id) },
                 trailing = {

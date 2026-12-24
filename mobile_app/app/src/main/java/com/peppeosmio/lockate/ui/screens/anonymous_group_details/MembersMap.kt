@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -49,7 +50,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -60,6 +60,7 @@ import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
 import com.peppeosmio.lockate.ui.composables.badgeIcon
 import com.peppeosmio.lockate.ui.theme.memberColor
+import com.peppeosmio.lockate.utils.UiText
 import kotlin.math.atan2
 import kotlin.math.sqrt
 import kotlinx.coroutines.flow.filter
@@ -165,16 +166,11 @@ private fun DrawScope.drawHalo(color: Color, avatarSize: Dp, center: Offset, alp
     )
 }
 
-/** The name under a balloon's tip; fainter when every position it stands for is old */
+/** The name under a balloon's tip, with the [age] of the position when it isn't recent */
 @Composable
-private fun MarkerLabel(tip: DpOffset, text: String, isOld: Boolean, onClick: () -> Unit) {
+private fun MarkerLabel(tip: DpOffset, text: String, age: UiText?, onClick: () -> Unit) {
     val labelWidth = 160.dp
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val labelColor =
-        when {
-            isDark -> MaterialTheme.colorScheme.surfaceContainerHigh
-            else -> Color.White
-        }.let { if (isOld) it.copy(alpha = if (isDark) 0.9f else 0.85f) else it }
     Box(
         modifier =
             Modifier.offset(x = tip.x - labelWidth / 2, y = tip.y + 2.dp)
@@ -184,22 +180,30 @@ private fun MarkerLabel(tip: DpOffset, text: String, isOld: Boolean, onClick: ()
     ) {
         Surface(
             shape = RoundedCornerShape(8.dp),
-            color = labelColor,
-            shadowElevation = if (isOld) 0.dp else 1.dp,
+            color = if (isDark) MaterialTheme.colorScheme.surfaceContainerHigh else Color.White,
+            shadowElevation = 1.dp,
         ) {
-            Text(
-                text = text,
-                style =
-                    MaterialTheme.typography.labelMedium.let {
-                        if (isOld) it.copy(fontWeight = FontWeight.Normal) else it
-                    },
-                color =
-                    if (isOld) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Column(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            )
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (age != null) {
+                    Text(
+                        text = age.asString(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }
@@ -207,8 +211,7 @@ private fun MarkerLabel(tip: DpOffset, text: String, isOld: Boolean, onClick: ()
 /**
  * A member as a white balloon holding their avatar, like Life360: the tip of the balloon is the
  * exact position. The selected member's balloon is bigger, with a halo in their colour; the name
- * sits under the tip unless [showName] is false. An old position is greyed, with no age: the
- * member's details have it.
+ * sits under the tip unless [showName] is false, with the age of a position that isn't recent.
  */
 @Composable
 fun MemberMarker(
@@ -238,10 +241,10 @@ fun MemberMarker(
             MemberAvatar(
                 name = member.name,
                 memberId = member.id,
-                paused = member.isOld,
+                isFaded = member.isFaded,
                 size = avatarSize,
             )
-            if (!member.isOld) {
+            if (!member.isFaded) {
                 ActivityBadge(
                     activity = member.activity,
                     color = memberColor,
@@ -251,13 +254,13 @@ fun MemberMarker(
             }
         }
     }
-    if (showName) MarkerLabel(tip, member.name, member.isOld, onClick)
+    if (showName) MarkerLabel(tip, member.name, member.age, onClick)
 }
 
 /**
  * Members too close to tell apart, as one balloon: the first member's avatar and either the
  * second's or "+N", like the dots of a place. [members] come in [groupOrder], so the followed
- * member is the first, with their halo.
+ * member is the first, with their halo. Their positions differ in age, so the label has none.
  */
 @Composable
 fun GroupMarker(
@@ -297,7 +300,6 @@ fun GroupMarker(
                 modifier = Modifier.offset(secondOffset, BALLOON_PADDING),
                 name = members[1].name,
                 memberId = members[1].id,
-                paused = members[1].isOld,
                 size = AVATAR_SIZE,
             )
         } else {
@@ -320,15 +322,14 @@ fun GroupMarker(
             modifier = Modifier.offset(BALLOON_PADDING, BALLOON_PADDING),
             name = first.name,
             memberId = first.id,
-            paused = first.isOld,
             size = AVATAR_SIZE,
         )
     }
     MarkerLabel(
         tip,
         groupLabel(members.map { it.name }).asString(),
-        members.all { it.isOld },
-        onClick,
+        age = null,
+        onClick = onClick,
     )
 }
 
@@ -591,7 +592,7 @@ fun MembersMap(
             MyMarker(
                 center = DpOffset(x = it.x, y = it.y),
                 orientation = myDeviceOrientation,
-                isOld = myPoint!!.isOld,
+                isOld = myPoint!!.isFaded,
             )
         }
         pointsClusters.forEach { cluster ->

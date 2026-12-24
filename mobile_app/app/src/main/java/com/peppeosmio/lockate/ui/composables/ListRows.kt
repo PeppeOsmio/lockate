@@ -1,14 +1,8 @@
 package com.peppeosmio.lockate.ui.composables
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.outlined.LocationOn
@@ -22,14 +16,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.domain.Battery
 import com.peppeosmio.lockate.domain.UserActivity
 
@@ -46,8 +38,6 @@ fun MemberRow(
     nameSuffix: String? = null,
     isMe: Boolean = false,
     activity: UserActivity = UserActivity.Unknown,
-    paused: Boolean = false,
-    statusColor: Color? = null,
     battery: Battery? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -61,11 +51,10 @@ fun MemberRow(
                 memberId = memberId,
                 isMe = isMe,
                 activity = activity,
-                paused = paused,
             )
         },
         headlineContent = { NameLine(name, nameSuffix) },
-        supportingContent = { StatusLine(supporting, statusColor, battery = battery) },
+        supportingContent = { StatusLine(supporting, maxLines = 2, battery = battery) },
         trailingContent = trailing,
     )
 }
@@ -89,33 +78,21 @@ fun NameLine(name: String, suffix: String?, style: TextStyle = LocalTextStyle.cu
     )
 }
 
-/**
- * A line of status, after a dot in [dotColor] when there is one (e.g. how fresh a position is), and
- * ending with the [battery] when known
- */
+/** A status ending with the [battery] when known, on the next line if it doesn't fit */
 @Composable
 fun StatusLine(
     text: String,
-    dotColor: Color?,
     modifier: Modifier = Modifier,
     maxLines: Int = 1,
     battery: Battery? = null,
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        if (dotColor != null) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
-            Spacer(Modifier.width(6.dp))
-        }
+    FlowRow(modifier = modifier, itemVerticalAlignment = Alignment.CenterVertically) {
         Text(
-            text,
-            modifier = Modifier.weight(1f, fill = false),
+            if (battery != null) "$text · " else text,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
         )
-        if (battery != null) {
-            Text(" · ", maxLines = 1)
-            BatteryLevel(battery)
-        }
+        if (battery != null) BatteryLevel(battery)
     }
 }
 
@@ -156,16 +133,14 @@ private fun ListRowsPreview() {
             MemberRow(
                 name = "Marco",
                 memberId = "a",
-                supporting = "In a vehicle · 1 min ago",
+                supporting = "In a vehicle · updated 1 min ago",
                 activity = UserActivity.InVehicle,
-                statusColor = Color(0xFF4CAF50),
                 onClick = {},
             )
             MemberRow(
                 name = "Sara",
                 memberId = "b",
-                supporting = "Last location 42 min ago",
-                paused = true,
+                supporting = "Still · updated 42 min ago",
             )
             PlaceRow(
                 name = "Home",

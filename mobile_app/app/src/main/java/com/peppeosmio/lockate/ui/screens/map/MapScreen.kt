@@ -65,12 +65,11 @@ import com.peppeosmio.lockate.ui.composables.MapNoticeCard
 import com.peppeosmio.lockate.ui.routes.ConnectionSettingsRoute
 import com.peppeosmio.lockate.ui.routes.ServerScreenMode
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.AGDetailsViewModel
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LocationStreamState
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MARKER_MOVE_DURATION_MS
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MembersMap
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.lastSeenFreshness
+import com.peppeosmio.lockate.ui.screens.anonymous_group_details.markerAge
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.LockateTheme
 import com.peppeosmio.lockate.ui.theme.rememberMemberColorSlots
@@ -274,15 +273,13 @@ fun MapScreen(
                         return@mapNotNull null
                     }
                     val locationRecord = member.lastLocationRecord ?: return@mapNotNull null
-                    val isLive =
-                        lastSeenFreshness(locationRecord.timestamp, now) == LastSeenFreshness.Live
                     MapPoint(
                         coordinates = locationRecord.coordinates,
                         name = member.name,
-                        isOld = !isLive,
                         isSelected = memberId == details.selectedMemberId,
                         id = memberId,
                         activity = locationRecord.activity,
+                        age = markerAge(locationRecord.timestamp, now),
                     )
                 }
             }
@@ -299,7 +296,7 @@ fun MapScreen(
                 MapPoint(
                     coordinates = record.coordinates,
                     name = youLabel,
-                    isOld = isMyLocationOld,
+                    isFaded = isMyLocationOld,
                     isSelected = false,
                     id = details.anonymousGroup?.memberId ?: "me",
                 )

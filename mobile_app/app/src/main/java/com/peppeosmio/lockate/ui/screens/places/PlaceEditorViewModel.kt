@@ -16,9 +16,8 @@ import com.peppeosmio.lockate.service.PlaceSearchService
 import com.peppeosmio.lockate.service.SearchResult
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.service.anonymous_group.PayloadCodec
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.lastSeenFreshness
+import com.peppeosmio.lockate.ui.screens.anonymous_group_details.markerAge
 import com.peppeosmio.lockate.ui.theme.memberColorSlots
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
@@ -79,7 +78,7 @@ data class PlaceEditorState(
                 parseRadiusMeters(radiusText) != null
 }
 
-/** The other members with a known position, faded like on the group's map once not live. */
+/** The other members with a known position, like on the group's map. */
 internal fun memberPoints(
     members: List<AGMember>,
     myMemberId: String,
@@ -91,9 +90,9 @@ internal fun memberPoints(
         id = member.id,
         name = member.name,
         coordinates = record.coordinates,
-        isOld = lastSeenFreshness(record.timestamp, now) != LastSeenFreshness.Live,
         isSelected = false,
         activity = record.activity,
+        age = markerAge(record.timestamp, now),
     )
 }
 

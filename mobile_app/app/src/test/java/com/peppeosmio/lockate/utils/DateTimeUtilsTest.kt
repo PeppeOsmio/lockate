@@ -60,25 +60,23 @@ class DateTimeUtilsTest {
         assertEquals(UiText.Res(R.string.map_ago_hours, 23), relative(23 * 3600 + 3599))
     }
 
-    @Test
-    fun `formatRelative uses days under a week`() {
-        assertEquals(UiText.Res(R.string.map_ago_days, 1), relative(24 * 3600))
-        assertEquals(UiText.Res(R.string.map_ago_days, 6), relative(6 * 24 * 3600 + 86399))
-    }
-
     @OptIn(ExperimentalTime::class)
     @Test
-    fun `formatRelative gives the date and time after a week`() {
+    fun `formatRelative gives the day and time after a day`() {
         val now = Instant.parse("2026-07-12T12:00:00Z")
         val rome = TimeZone.of("Europe/Rome")
 
         assertEquals(
-            UiText.Plural(R.plurals.map_datetime_date, 14, listOf("5 Jul", "14:00")),
-            DateTimeUtils.formatRelative(now - 7.days, now, rome, Locale.ENGLISH),
+            UiText.Plural(R.plurals.map_ago_yesterday, 14, listOf("14:00")),
+            DateTimeUtils.formatRelative(now - 1.days, now, rome, Locale.ENGLISH),
         )
         assertEquals(
-            UiText.Plural(R.plurals.map_datetime_date, 14, listOf("5 lug", "14:00")),
-            DateTimeUtils.formatRelative(now - 7.days, now, rome, Locale.ITALIAN),
+            UiText.Plural(R.plurals.map_datetime_date, 14, listOf("10 Jul", "14:00")),
+            DateTimeUtils.formatRelative(now - 2.days, now, rome, Locale.ENGLISH),
+        )
+        assertEquals(
+            UiText.Plural(R.plurals.map_datetime_date, 14, listOf("10 lug", "14:00")),
+            DateTimeUtils.formatRelative(now - 2.days, now, rome, Locale.ITALIAN),
         )
     }
 

@@ -49,8 +49,14 @@ object DateTimeUtils {
             age < 1.minutes -> UiText.Res(R.string.map_ago_just_now)
             age < 1.hours -> UiText.Res(R.string.map_ago_minutes, age.inWholeMinutes.toInt())
             age < 1.days -> UiText.Res(R.string.map_ago_hours, age.inWholeHours.toInt())
-            age < 7.days -> UiText.Res(R.string.map_ago_days, age.inWholeDays.toInt())
-            else -> friendlyDateTime(past.toLocalDateTime(TimeZone.UTC), now, timeZone, locale)
+            else -> {
+                val day =
+                    friendlyDateTime(past.toLocalDateTime(TimeZone.UTC), now, timeZone, locale)
+                // the same text, without the capital that starts a sentence
+                if (day is UiText.Plural && day.id == R.plurals.map_datetime_yesterday)
+                    day.copy(id = R.plurals.map_ago_yesterday)
+                else day
+            }
         }
     }
 }
