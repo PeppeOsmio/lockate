@@ -16,21 +16,23 @@ accept for now.
 - **Persisting the tracker's confirmed place state** in Room, so a transition pending when the
   process dies is still notified ([Places](architecture/places.md)).
 - **UnifiedPush** for phones without Google Play services, with the same encrypted payload.
-- **Slower posts while nobody watches**: a moving phone posts every 30 s while nobody has the group
-  on screen, every 2 s while someone does, told by the server in the post's answer or by a push.
-  It would stop the posts every 2 s on a train or in a car, and hide the pace from the server again
-  ([Sending positions](architecture/sending.md#why-the-interval-follows-the-speed)).
+- **Slower posts while nobody watches**: a car posts every few seconds even when nobody has the group
+  on screen. The server now knows when somebody does, so a moving phone could post every 30 s
+  otherwise, and hide its pace from the server.
 
 ## Accepted trade-offs
 
 - No notifications without Google Play services, and no F-Droid build.
 - No notifications from a server without a push relay: notifications come only by push
   (`PUSH_RELAY_URL` empty sends none).
-- A dead phone is reported as "stopped sharing" after 30 min.
-- A still phone learns of a changed place within 10 minutes, at its next post.
-- A still position can be up to 10 min old, and a movement Activity Recognition misses is reported
-  up to 10 min late.
+- A phone that is off, one without network and a member who stopped sharing look the same: an old
+  position. The history shows whoever was still when it happened as still there.
+- A still phone learns of a changed place at its next post, when it moves or somebody looks at the map.
+- A movement Activity Recognition misses is reported only when it sees it or somebody looks at the
+  map, and a wrong "still" stops the positions of who is moving.
+- Whoever opens the map waits some seconds for the silent members, and a phone that Android doesn't
+  wake for the push stays grey.
 - The server can tell roughly how fast a moving member goes, from the time between its posts.
-- A place crossed without stopping can be missed: moving fixes are about 50 m apart, and a
+- A place crossed without stopping can be missed: moving fixes are 2 to 15 s apart, and a
   crossing is announced only after a minute on the new side, about a minute late.
 - A GPS jump outside a place, followed by stopping within the minute, is announced as a crossing.

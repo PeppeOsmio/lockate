@@ -33,7 +33,7 @@ Before anything leaves your phone, your location, your name and the group's name
 
 Inviting someone hands them that key without the server ever seeing it. The invite link carries a long random secret: the server keeps only the group key locked with it, and only a phone that has the link can unlock it. Each link works once, expires after an hour, and can be revoked until it's used.
 
-What the server can tell is when your phone sends: every few seconds while you move, every 10 minutes while you stand still. So it can guess whether you are moving, but never where you are.
+What the server can tell is when your phone sends: every 50 metres while you move, nothing while you stand still, and once when somebody in the group opens the map. So it can guess whether you are moving, but never where you are.
 
 ## What it doesn't do
 
@@ -76,7 +76,7 @@ Yes. Lockate is open source under the MIT license.
 - Group names, member names and coordinates are encrypted client-side with AES-256-GCM, with a random group key that never leaves the members' devices.
 - Invites are links carrying a 256-bit secret in their fragment, so no server sees it. HKDF turns the secret into a lookup id, under which the server keeps the invite in PostgreSQL, and a key that encrypts the group key and a single-use join token. Tapped links open the app through a verified Android App Link on `join.lockate.org`, a static page on GitHub Pages.
 - Members authenticate with a random 32-byte token that the server stores as a SHA-256 hash.
-- Phones post their encrypted position over REST: every ~2 s while moving, every 10 minutes while still. Arrivals and departures at places (places like home or school) are computed on the phone and sent encrypted with the position. The group on screen streams over SSE; everything else arrives as an end-to-end encrypted push, through a small relay that holds our Firebase credentials.
+- Phones post their encrypted position over REST: every 50 m while moving, nothing while still. When somebody opens the map, the server asks the silent phones for one position with a push. Arrivals and departures at places (places like home or school) are computed on the phone and sent encrypted with the position. The group on screen streams over SSE; everything else arrives as an end-to-end encrypted push, through a small relay that holds our Firebase credentials.
 
 The full architecture, with the reasons behind each choice, is in [docs/architecture.md](docs/architecture.md).
 

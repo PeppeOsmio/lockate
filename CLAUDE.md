@@ -15,9 +15,9 @@ The design lives in `docs/`, and it is the only place it is written down: `docs/
 | The admin API or `admin_ui/` | `docs/architecture/admin.md` |
 | Invites, invite links, `join_page/` | `docs/architecture/invites.md` |
 | Places, geofencing, place events, notifications | `docs/architecture/places.md` |
-| Sending positions: still/moving, wake locks, Doze, the locations endpoint | `docs/architecture/sending.md` |
+| Sending positions: still/moving, the distance filter, wake locks, the locations endpoint | `docs/architecture/sending.md` |
 | Location history: the history endpoint, stays and moves, the history screens | `docs/architecture/history.md` |
-| Who is sharing, presence, map colours | `docs/architecture/sharing.md` |
+| Asking the silent members for their position, map colours | `docs/architecture/sharing.md` |
 | The SSE stream, frames, PostgreSQL NOTIFY across instances | `docs/architecture/realtime.md` |
 | Push registration and sealed pushes | `docs/architecture/push.md` |
 | `push_relay/` | `docs/architecture/push-relay.md` |
@@ -32,7 +32,7 @@ The design lives in `docs/`, and it is the only place it is written down: `docs/
 
 - All sensitive fields (group name, member names, coordinates) are encrypted **client-side** before leaving the device. The server must never receive or log plaintext versions of these.
 - The group key is 32 random bytes generated client-side. It reaches new members only inside an invite payload encrypted with a key derived from the secret in the invite link, which the server never sees.
-- Every encrypted field has a fixed size, so its length tells the server nothing. The server may learn *when* members send (stillness from a still member posting every 10 minutes, roughly the pace of a moving one from posts every 2 to 60 s, place crossings from place events), never what: coordinates, activity, place ids and enter/exit stay encrypted.
+- Every encrypted field has a fixed size, so its length tells the server nothing. The server may learn *when* members send (stillness from a member that sends nothing, roughly the pace of a moving one from posts every 50 m, when somebody opens the map, place crossings from place events), never what: coordinates, activity, place ids and enter/exit stay encrypted.
 - The server forwards invite messages as opaque blobs and stores join tokens only as SHA-256 hashes.
 - Every new entity or field added to the database must follow the same zero-knowledge model.
 

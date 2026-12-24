@@ -41,7 +41,7 @@ flowchart LR
 | Component | What it does | Runs |
 |---|---|---|
 | Android app (`mobile_app/`) | Encrypts and decrypts everything, follows our position, computes place crossings, shows the map and notifications. | The user's phone |
-| Backend (`backend/`) | Groups, members, places, invites, forwards ciphertext, decides who is sharing, sends pushes. | Anyone's server, with PostgreSQL |
+| Backend (`backend/`) | Groups, members, places, invites, forwards ciphertext, asks silent members for their position, sends pushes. | Anyone's server, with PostgreSQL |
 | Admin UI (`admin_ui/`) | An overview of the server's health and setup; lists and deletes groups and members, manages API keys. Sees only ids, counts and times. | Next to the backend |
 | Push relay (`push_relay/`) | Forwards a backend's sealed pushes to FCM with our Firebase credentials. | Us, once for every server |
 | Join page (`join_page/`) | Proves to Android that invite links on `join.lockate.org` belong to the app, and tells phones without it to install it. Sees nothing of the link. | GitHub Pages, at `join.lockate.org` |
@@ -52,15 +52,16 @@ A phone can be in groups on several servers at once; each server knows only its 
 
 | Situation | Transport |
 |---|---|
-| Moving | GPS every 2 to 60 s, more often the faster we go; each position posted over REST on a reused connection. |
-| Still | High-accuracy fix every 10 min, posted over REST. |
+| Moving | GPS every 2 to 15 s by activity; a position every 50 m posted over REST on a reused connection. |
+| Still | GPS off, nothing sent. |
+| Somebody opens the map | The server asks the silent members by push; each answers with one position. |
 | Place crossing | Inside the same request as the position that caused it. |
 | Watching a group | SSE stream of the group on screen: positions and group changes. |
 | Not on screen | Notifications by FCM push, encrypted end to end, through the push relay. |
 | Not sharing anywhere | Nothing runs in the background. |
 
-A member who sends a position is "sharing"; the map shows each member's last position green up to
-15 min old, yellow up to 30, then grey, when the others are told the member stopped sharing.
+The map shows each member's last position in colour up to 10 min old, then grey with its age.
+Nobody is told who shares and who doesn't.
 
 Two flows show most of the system:
 
@@ -121,7 +122,7 @@ sequenceDiagram
 | [Places](architecture/places.md) | Places of a group, geofencing on the phone, place events |
 | [History](architecture/history.md) | A member's day from the saved positions: stays, moves, the map and the list; the group's day played back |
 | [Sending positions](architecture/sending.md) | Moving and still modes, the REST endpoint, Doze, rate limits, keeping the places current |
-| [Sharing](architecture/sharing.md) | Who is sharing, the presence job, map colours |
+| [Sharing](architecture/sharing.md) | Asking the silent members for their position, map colours |
 | [Real-time](architecture/realtime.md) | The SSE stream of the group on screen, why there is no socket, PostgreSQL NOTIFY across instances |
 | [Push notifications](architecture/push.md) | Registration, sealed payloads, what the app does with a push |
 | [Push relay](architecture/push-relay.md) | Why it exists, what it sees, how it runs and is deployed |

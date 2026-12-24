@@ -29,8 +29,8 @@ Crossings are computed by the member who crosses, never by the server (it can't 
 or by the receivers (they'd need our positions continuously). `GeofenceTracker`, one per group,
 tracks only ourselves:
 
-- it feeds on our own fixes and ignores inaccurate ones; moving fixes are about 50 m apart
-  ([Sending positions](sending.md#why-the-interval-follows-the-speed)), so a quick pass by a small
+- it feeds on our own fixes and ignores inaccurate ones; the moving ones come 2 to
+  15 s apart by activity ([Sending positions](sending.md#modes)), whether they are posted or not, so a quick pass by a small
   place may get no fix inside it;
 - one fix doesn't make a crossing: a poor GPS indoors can put a fix far outside the building,
   and everyone would be told we left. A crossing waits until a fix at least a minute later
@@ -39,8 +39,8 @@ tracks only ourselves:
 - while Activity Recognition says we are still, fixes cross nothing: we can't have left, and a
   still phone indoors is where most jumps happen. Turning still settles at once the crossings
   waiting for their second fix, since we stopped on their side: arriving home and sitting down
-  within the minute is announced with the post sent on stopping, while the next still fix would
-  come 10 minutes later, after the crossing was dropped. A jump outside followed by stopping
+  within the minute is announced with the post sent on stopping, since no other fix comes. The
+  accurate fix taken as we stop can cross too, but not one taken because somebody asked. A jump outside followed by stopping
   within the minute is announced, but Activity Recognition takes a while to say still, and
   meanwhile the moving fixes usually bring the GPS back inside;
 - it starts silently from the first fix; a place added, moved or resized takes the state of the
