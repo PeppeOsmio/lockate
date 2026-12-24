@@ -1,5 +1,7 @@
 package com.peppeosmio.lockate.ui.screens.anonymous_group_details
 
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.utils.UiText
@@ -50,5 +52,15 @@ class MemberGroupsTest {
         val street = Coordinates(41.891000, 12.490000)
         assertTrue(isSameSpot(listOf(home, kitchen)))
         assertFalse(isSameSpot(listOf(home, kitchen, street)))
+    }
+
+    @Test
+    fun `a marker under the selected member's has no label, or its age would read as theirs`() {
+        val selected = DpOffset(100.dp, 100.dp)
+
+        assertTrue(isLabelCovered(selected, selected))
+        assertTrue(isLabelCovered(DpOffset(110.dp, 90.dp), selected))
+        assertFalse(isLabelCovered(DpOffset(100.dp, 140.dp), selected))
+        assertFalse(isLabelCovered(DpOffset(100.dp, 100.dp), selected = null))
     }
 }

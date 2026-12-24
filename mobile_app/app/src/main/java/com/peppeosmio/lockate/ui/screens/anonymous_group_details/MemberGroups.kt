@@ -1,8 +1,11 @@
 package com.peppeosmio.lockate.ui.screens.anonymous_group_details
 
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.utils.UiText
+import kotlin.math.hypot
 
 /**
  * Closer than this, members are at the same spot: zooming in wouldn't pull them apart, so tapping
@@ -31,3 +34,14 @@ fun groupLabel(names: List<String>): UiText =
 fun isSameSpot(positions: List<Coordinates>): Boolean = positions.all { a ->
     positions.all { b -> a.distanceMetersTo(b) <= SAME_SPOT_METERS }
 }
+
+private val COVERED_LABEL_DISTANCE = 24.dp
+
+/**
+ * Whether the marker at [tip] is right under the [selected] member's: its label would come out from
+ * under theirs, and its age would read as theirs
+ */
+fun isLabelCovered(tip: DpOffset, selected: DpOffset?): Boolean =
+    selected != null &&
+        hypot((tip.x - selected.x).value, (tip.y - selected.y).value) <=
+            COVERED_LABEL_DISTANCE.value

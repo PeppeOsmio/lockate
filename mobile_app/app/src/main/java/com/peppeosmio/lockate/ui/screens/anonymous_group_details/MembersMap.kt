@@ -595,6 +595,8 @@ fun MembersMap(
                 isOld = myPoint!!.isFaded,
             )
         }
+        val selectedTip =
+            pointsClusters.firstOrNull { it.members.singleOrNull()?.isSelected == true }?.center
         pointsClusters.forEach { cluster ->
             if (cluster.members.size == 1) {
                 val member = cluster.members.first()
@@ -602,6 +604,7 @@ fun MembersMap(
                     tip = cluster.center,
                     member = member,
                     onClick = { onTapMember(member.id) },
+                    showName = member.isSelected || !isLabelCovered(cluster.center, selectedTip),
                 )
             } else {
                 val members = groupOrder(cluster.members, followedMemberId)
