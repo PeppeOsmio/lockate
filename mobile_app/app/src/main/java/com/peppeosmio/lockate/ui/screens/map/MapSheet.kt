@@ -105,12 +105,7 @@ fun MapSheetPeek(
         member = member,
         isMe = member.id == details.anonymousGroup!!.memberId,
         isFollowing = content is SheetContent.Following,
-        status =
-            memberStatus(
-                member,
-                now,
-                details.isAskingLocations && member.id != details.anonymousGroup.memberId,
-            ),
+        status = memberStatus(member, now),
         freshness = memberFreshness(member, now),
         actions = actions,
     )
@@ -285,7 +280,7 @@ private fun MemberRows(
             name = member.name,
             nameSuffix = if (isMe) stringResource(R.string.map_you) else null,
             memberId = member.id,
-            supporting = memberStatus(member, now, details.isAskingLocations && !isMe).asString(),
+            supporting = memberStatus(member, now).asString(),
             isMe = isMe,
             activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
             paused = freshness == LastSeenFreshness.Stale,

@@ -84,12 +84,9 @@ fun opensSheet(previous: SheetContent?, next: SheetContent): Boolean =
  * reads the same, with its age: the grey dot and avatar say it is old.
  */
 @OptIn(ExperimentalTime::class)
-fun memberStatus(member: AGMember, now: Instant, isAsking: Boolean = false): UiText {
+fun memberStatus(member: AGMember, now: Instant): UiText {
     val record = member.lastLocationRecord ?: return UiText.Res(R.string.map_no_location_yet)
-    val ago =
-        if (isAsking && memberFreshness(member, now) != LastSeenFreshness.Live)
-            UiText.Res(R.string.map_updating)
-        else DateTimeUtils.formatRelative(record.timestamp.toInstant(TimeZone.UTC), now)
+    val ago = DateTimeUtils.formatRelative(record.timestamp.toInstant(TimeZone.UTC), now)
     val activity = record.activity.takeIf { it != UserActivity.Unknown }?.label
     return listOfNotNull(activity, ago).reduce { first, second ->
         UiText.Res(R.string.map_join_dot, first, second)
