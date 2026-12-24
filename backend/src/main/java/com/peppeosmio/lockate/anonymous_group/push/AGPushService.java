@@ -30,6 +30,10 @@ public class AGPushService {
     this.agPushSender = agPushSender;
   }
 
+  public boolean isEnabled() {
+    return agPushSender.isEnabled();
+  }
+
   /** The registered members of the group, but {@code exceptMemberId} (who caused the push). */
   public List<PushTarget> targets(UUID anonymousGroupId, UUID exceptMemberId) {
     return agMemberRepository.findByAnonymousGroupIdAndPushTokenIsNotNull(anonymousGroupId).stream()

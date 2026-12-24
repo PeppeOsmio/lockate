@@ -15,6 +15,7 @@ import com.peppeosmio.lockate.anonymous_group.exceptions.AGPlaceNotFoundExceptio
 import com.peppeosmio.lockate.anonymous_group.exceptions.InvalidLocationRangeException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.PlacesChangedException;
 import com.peppeosmio.lockate.anonymous_group.location.AGLastLocationService;
+import com.peppeosmio.lockate.anonymous_group.location.AGLocationRequestService;
 import com.peppeosmio.lockate.anonymous_group.push.AGPushRegistrationReqDto;
 import com.peppeosmio.lockate.anonymous_group.push.AGPushRegistrationResDto;
 import com.peppeosmio.lockate.anonymous_group.push.AGPushService;
@@ -48,18 +49,21 @@ public class SecuredAGController {
   private final AGMemberMessageService agMemberMessageService;
   private final AGPushService agPushService;
   private final AGLastLocationService lastLocationService;
+  private final AGLocationRequestService locationRequestService;
 
   public SecuredAGController(
       AnonymousGroupService anonymousGroupService,
       AGStreams agStreams,
       AGMemberMessageService agMemberMessageService,
       AGPushService agPushService,
-      AGLastLocationService lastLocationService) {
+      AGLastLocationService lastLocationService,
+      AGLocationRequestService locationRequestService) {
     this.anonymousGroupService = anonymousGroupService;
     this.agStreams = agStreams;
     this.agMemberMessageService = agMemberMessageService;
     this.agPushService = agPushService;
     this.lastLocationService = lastLocationService;
+    this.locationRequestService = locationRequestService;
   }
 
   @PutMapping("/{anonymousGroupId}/members/push-registration")
@@ -91,6 +95,14 @@ public class SecuredAGController {
   void memberLeave(@PathVariable UUID anonymousGroupId, AGMemberAuthentication authentication)
       throws AGNotFoundException, UnauthorizedException {
     anonymousGroupService.deleteMember(anonymousGroupId, (AGMemberAuthentication) authentication);
+  }
+
+  /** The caller is looking at the group: the members silent for a while are asked to send */
+  @PostMapping("/{anonymousGroupId}/location-requests")
+  @ResponseStatus(HttpStatus.OK)
+  void requestLocations(
+      @PathVariable UUID anonymousGroupId, AGMemberAuthentication authentication) {
+    locationRequestService.request(anonymousGroupId, authentication.getId());
   }
 
   @PostMapping("/{anonymousGroupId}/members/pause")
