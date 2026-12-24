@@ -27,13 +27,11 @@ import com.peppeosmio.lockate.utils.LoadingState
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
 import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
@@ -42,9 +40,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-
-// a phone woken by a push may take 15 s to find where it is
-private val ANSWERS_WINDOW = 30.seconds
 
 /** Where the map should go, at a fixed zoom */
 data class CameraTarget(val coordinates: Coordinates)
@@ -210,11 +205,6 @@ class AGDetailsViewModel(
     private fun holdLocationStream(anonymousGroup: AnonymousGroup) {
         locationStreamJob?.cancel()
         locationStreamJob = viewModelScope.launch {
-            launch {
-                _state.update { it.copy(isAskingLocations = true) }
-                delay(ANSWERS_WINDOW)
-                _state.update { it.copy(isAskingLocations = false) }
-            }
             // the group's server can be removed while the map is in the background: its stream
             // then just stops, as the map moves to another server or to the first launch
             try {

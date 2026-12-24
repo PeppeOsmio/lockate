@@ -21,7 +21,6 @@
     <string name="map_activity_in_vehicle">In a vehicle</string>
     <!-- Member status line and dates -->
     <!-- In place of the age, while we wait for the member's phone to answer -->
-    <string name="map_updating">updating…</string>
     <string name="map_ago_just_now">just now</string>
     <string name="map_ago_minutes">%1$d min ago</string>
     <string name="map_ago_hours">%1$d h ago</string>
