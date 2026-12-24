@@ -1,7 +1,6 @@
 package com.peppeosmio.lockate.ui.screens.map
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -51,6 +50,7 @@ import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.ui.composables.BatteryIcon
+import com.peppeosmio.lockate.ui.composables.ButtonRows
 import com.peppeosmio.lockate.ui.composables.CheckSwitch
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
 import com.peppeosmio.lockate.ui.composables.NameLine
@@ -126,9 +126,9 @@ fun MemberHeader(
         )
     }
     if (member.lastLocationRecord == null) return
-    Row(
+    ButtonRows(
+        gap = 8.dp,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (!isMe) FollowButton(member.name, isFollowing, actions)
         SheetAction(R.drawable.outline_history_24, stringResource(R.string.map_history)) {
@@ -145,13 +145,12 @@ fun MemberHeader(
  * shape. A check would read as "done".
  */
 @Composable
-private fun RowScope.FollowButton(name: String, isFollowing: Boolean, actions: MapSheetActions) {
+private fun FollowButton(name: String, isFollowing: Boolean, actions: MapSheetActions) {
     val stopFollowing = stringResource(R.string.map_stop_following, name)
-    val modifier =
-        Modifier.weight(1f).semantics {
-            selected = isFollowing
-            if (isFollowing) contentDescription = stopFollowing
-        }
+    val modifier = Modifier.semantics {
+        selected = isFollowing
+        if (isFollowing) contentDescription = stopFollowing
+    }
     val content: @Composable RowScope.() -> Unit = {
         SheetActionContent(
             R.drawable.outline_navigation_24,
@@ -178,20 +177,15 @@ private fun RowScope.FollowButton(name: String, isFollowing: Boolean, actions: M
 private val SHEET_ACTION_PADDING = PaddingValues(horizontal = 12.dp)
 
 @Composable
-private fun RowScope.SheetActionContent(icon: Int, label: String) {
+private fun SheetActionContent(icon: Int, label: String) {
     Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
     Spacer(Modifier.size(8.dp))
-    Text(label, maxLines = 1)
+    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-/** One of the buttons under the member's name: they share the row's width equally */
 @Composable
-private fun RowScope.SheetAction(icon: Int, label: String, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = Modifier.weight(1f),
-        contentPadding = SHEET_ACTION_PADDING,
-    ) {
+private fun SheetAction(icon: Int, label: String, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, contentPadding = SHEET_ACTION_PADDING) {
         SheetActionContent(icon, label)
     }
 }
