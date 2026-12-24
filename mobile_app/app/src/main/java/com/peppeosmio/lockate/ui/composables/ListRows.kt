@@ -26,8 +26,8 @@ import com.peppeosmio.lockate.domain.Battery
 import com.peppeosmio.lockate.domain.UserActivity
 
 /**
- * A member in a list: avatar, name and one line of status ending with the [battery] when known,
- * with an optional [trailing] slot
+ * A member in a list: avatar with the [activity], name and one line of status, with an optional
+ * [trailing] slot. The [battery] shows only when it is low; the member's sheet always has it.
  */
 @Composable
 fun MemberRow(
@@ -54,7 +54,7 @@ fun MemberRow(
             )
         },
         headlineContent = { NameLine(name, nameSuffix) },
-        supportingContent = { StatusLine(supporting, maxLines = 2, battery = battery) },
+        supportingContent = { StatusLine(supporting, battery?.takeIf { it.isLow }) },
         trailingContent = trailing,
     )
 }
@@ -78,18 +78,13 @@ fun NameLine(name: String, suffix: String?, style: TextStyle = LocalTextStyle.cu
     )
 }
 
-/** A status ending with the [battery] when known, on the next line if it doesn't fit */
+/** A status ending with the [battery] when given, on the next line if it doesn't fit */
 @Composable
-fun StatusLine(
-    text: String,
-    modifier: Modifier = Modifier,
-    maxLines: Int = 1,
-    battery: Battery? = null,
-) {
-    FlowRow(modifier = modifier, itemVerticalAlignment = Alignment.CenterVertically) {
+private fun StatusLine(text: String, battery: Battery?) {
+    FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
         Text(
             if (battery != null) "$text · " else text,
-            maxLines = maxLines,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (battery != null) BatteryLevel(battery)
@@ -133,14 +128,15 @@ private fun ListRowsPreview() {
             MemberRow(
                 name = "Marco",
                 memberId = "a",
-                supporting = "In a vehicle · updated 1 min ago",
+                supporting = "Updated 1 min ago",
                 activity = UserActivity.InVehicle,
                 onClick = {},
             )
             MemberRow(
                 name = "Sara",
                 memberId = "b",
-                supporting = "Still · updated 42 min ago",
+                supporting = "Updated 42 min ago",
+                battery = Battery(level = 12, isCharging = false),
             )
             PlaceRow(
                 name = "Home",

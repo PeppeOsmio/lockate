@@ -31,7 +31,6 @@
         <item quantity="other">ieri alle %1$s</item>
     </plurals>
     <string name="map_updated">Aggiornato %1$s</string>
-    <string name="map_activity_updated">%1$s · aggiornato %2$s</string>
     <string name="map_no_location_yet">Ancora nessuna posizione</string>
     <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
     <plurals name="map_datetime_today">
@@ -107,6 +106,9 @@
     <string name="map_member_notifications">Notifiche su %1$s</string>
     <string name="map_member_notifications_hint">Arrivi e partenze</string>
     <string name="map_member_last_location">Ultima posizione</string>
+    <string name="map_member_battery">Batteria</string>
+    <string name="map_member_battery_level">%1$d%%</string>
+    <string name="map_member_battery_charging">%1$d%%, in carica</string>
     <string name="map_member_copy_coordinates">Copia coordinate</string>
     <string name="map_member_role_admin">Admin</string>
     <string name="map_member_role_member">Membro</string>

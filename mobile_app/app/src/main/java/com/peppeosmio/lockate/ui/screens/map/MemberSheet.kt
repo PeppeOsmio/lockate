@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.screens.map
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -44,13 +46,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
+import com.peppeosmio.lockate.domain.Battery
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.Place
+import com.peppeosmio.lockate.ui.composables.BatteryIcon
 import com.peppeosmio.lockate.ui.composables.CheckSwitch
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
 import com.peppeosmio.lockate.ui.composables.NameLine
-import com.peppeosmio.lockate.ui.composables.StatusLine
 import com.peppeosmio.lockate.utils.UiText
 import com.peppeosmio.lockate.utils.friendlyDateTime
 import com.peppeosmio.lockate.utils.friendlyDay
@@ -115,11 +118,11 @@ fun MemberHeader(
             suffix = if (isMe) stringResource(R.string.map_you) else null,
             style = MaterialTheme.typography.titleLarge,
         )
-        StatusLine(
-            text = status.asString(),
+        Text(
+            status.asString(),
             modifier = Modifier.padding(top = 2.dp),
             maxLines = 2,
-            battery = member.lastLocationRecord?.battery,
+            overflow = TextOverflow.Ellipsis,
         )
     }
     if (member.lastLocationRecord == null) return
@@ -238,6 +241,7 @@ fun MemberBody(
                     }
                 },
             )
+            record.battery?.let { BatteryItem(it) }
         }
         ListItem(
             modifier = Modifier.clickable(onClick = actions.onOpenMemberSettings),
@@ -246,6 +250,35 @@ fun MemberBody(
             headlineContent = { Text(stringResource(R.string.map_settings)) },
         )
     }
+}
+
+/** The member's battery when their last position was taken, in the error colour when it is low */
+@Composable
+private fun BatteryItem(battery: Battery) {
+    val error = MaterialTheme.colorScheme.error
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        leadingContent = {
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                BatteryIcon(
+                    battery.level,
+                    if (battery.isLow) error else LocalContentColor.current,
+                    size = 24.dp,
+                )
+            }
+        },
+        headlineContent = { Text(stringResource(R.string.map_member_battery)) },
+        supportingContent = {
+            Text(
+                stringResource(
+                    if (battery.isCharging) R.string.map_member_battery_charging
+                    else R.string.map_member_battery_level,
+                    battery.level,
+                ),
+                color = if (battery.isLow) error else Color.Unspecified,
+            )
+        },
+    )
 }
 
 /** The top of the member's settings, inside the same sheet: "Marco · Settings" */
