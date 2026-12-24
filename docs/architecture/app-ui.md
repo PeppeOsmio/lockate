@@ -88,7 +88,7 @@ Every colour with a meaning comes from the scheme, so it follows the accent:
 `LockateColors`, read with `LockateTheme.colors`, holds the activities and the member colours,
 built from the scheme by `lockateColors`.
 
-The freshness dot (green, yellow, grey) is a separate thing, described in [Sharing](sharing.md).
+The freshness dot (green, grey) is a separate thing, described in [Sharing](sharing.md).
 
 ## App icon
 
@@ -145,7 +145,7 @@ than the pin every map app uses.
 | Component | What |
 |---|---|
 | `FloatingTopBar` | The 56 dp pill over the map: navigation, title and subtitle, actions |
-| `MemberAvatar` | Initials on the member's colour, activity badge, greyed when paused |
+| `MemberAvatar` | Initials on the member's colour, activity badge, greyed when its position is old |
 | `MemberRow`, `PlaceRow` | List rows for members and places: a name with an optional suffix ("You"), a status line after the freshness dot, an optional trailing slot |
 | `BatteryIcon` | A battery outline filled up to the level, with a bolt while charging |
 | `FormField` | Single-line outlined field; `password` adds the eye toggle, `monospace` is for codes |
@@ -211,9 +211,10 @@ from the groups and the group on screen:
 - **A member's status** is one line built by `memberStatus`: how they move and how long ago
   ("Still · just now"). The place is apart: at the end of their row, and in Last location in
   their details ("**Home** · Today at 13:25"; outside a place, only the time). It doesn't say how far they are from this
-  phone: the map already shows it. A position older than
-  the sharing window ([Sharing](sharing.md)) reads like a fresh one, with its age ("Still · 42
-  min ago"), and the grey dot and avatar say it is old. It doesn't say why: the server can't tell
+  phone: the map already shows it. An old position
+  ([Sharing](sharing.md#colours)) reads like a fresh one, with its age ("Still · 42
+  min ago"), and the grey dot and avatar say it is old; just after the map opens it says
+  "updating…" while the phone may still answer. It doesn't say why: the server can't tell
   a member who turned sharing off from a phone that is off or offline.
 - **A member's battery** ends their status line, in the list and in their details ("On foot ·
   1 min ago · 62%"): `BatteryIcon`, an outline whose fill rises with the level and touches it, a
@@ -222,10 +223,8 @@ from the groups and the group on screen:
   15% or less, Android's own low-battery mark; there is no green, since a full battery needs no
   attention. A member whose battery isn't known (an older app, a position from before) shows none.
 - **Notifications about a member** are switched off per member on this phone only, in the same
-  Room table as the muted places ([Places](places.md)). One switch covers both what is notified
-  about them: arriving at or leaving a place, and starting or stopping sharing
-  ([Sharing](sharing.md)). It reads "Places and sharing", not "online": the server only knows
-  when positions arrive, so "stopped sharing" is all it can tell.
+  Room table as the muted places ([Places](places.md)). It covers their arrivals at and departures from places,
+  the only thing notified about them: nobody is told who shares ([Sharing](sharing.md)).
 - **Times** read as people say them: "Today at 13:25", "Joined yesterday", "3 Nov at 18:40".
 - **Notices under the top bar**, one at a time, for as long as their problem lasts and with no
   way to close them: "You aren't sharing" (permissions are missing to send your location, with

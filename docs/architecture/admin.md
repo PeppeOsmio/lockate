@@ -15,10 +15,10 @@ constant time. The backend refuses to start without one. CORS allows only `ADMIN
 
 | Endpoint | What it does |
 |---|---|
-| `GET /overview` | The server at a glance: version and served APIs, when it started, `REQUIRE_API_KEY`, the push relay, the position settings (kept for, saved at most every, deletion cron), whether the database answers, counts (groups, members, members registered for push, places, groups without an admin, groups inactive for 30 days, saved positions, API keys), members online now, and the last run of `LocationRetentionJob` with whether the next one is late. |
-| `GET /anonymous-groups?page&size&q&sort&inactiveDays&noAdmin` | Groups with their counts (members, admins, online, push registered, places) and last position. `q` is the start of a group's or one of its members' id; `sort` is `created` (default, newest first), `members` or `activity`; `inactiveDays` keeps the groups older than that with no position saved since; `noAdmin=true` the groups where nobody is an admin. |
+| `GET /overview` | The server at a glance: version and served APIs, when it started, `REQUIRE_API_KEY`, the push relay, the position settings (kept for, saved at most every, deletion cron), whether the database answers, counts (groups, members, members registered for push, places, groups without an admin, groups inactive for 30 days, saved positions, API keys), and the last run of `LocationRetentionJob` with whether the next one is late. |
+| `GET /anonymous-groups?page&size&q&sort&inactiveDays&noAdmin` | Groups with their counts (members, admins, push registered, places) and last position. `q` is the start of a group's or one of its members' id; `sort` is `created` (default, newest first), `members` or `activity`; `inactiveDays` keeps the groups older than that with no position saved since; `noAdmin=true` the groups where nobody is an admin. |
 | `GET /anonymous-groups/{id}` | One group, with the same counts. |
-| `GET /anonymous-groups/{id}/members` | A group's members: joined, admin flag, online, push registered, last position. |
+| `GET /anonymous-groups/{id}/members` | A group's members: joined, admin flag, push registered, last position. |
 | `DELETE /anonymous-groups/{id}` | Deletes the group; every member gets `group.deleted` by push. |
 | `DELETE /anonymous-groups/{id}/members/{memberId}` | Removes a member, who gets `member.left` by push. |
 | `PATCH /anonymous-groups/{id}/members/{memberId}` | Sets the admin flag (`{isAGAdmin}`). |
@@ -32,14 +32,13 @@ Pages are 0-based and hold at most 100 items. Times are UTC without an offset (J
 
 `AdminGroupService` reads the counts and saved times from the database in one query
 (`AdminGroupRepository`, plain SQL: grouping, sorting and filtering are done there) and adds from
-`member_live` who is online (announced as sharing, see [Sharing](sharing.md)) and the positions not
+`member_live` the positions not
 saved yet (newer than the saved one until the next post after the save interval, see
 [Retention](groups-and-auth.md#retention)). The last position shown is the
 newer of the two; sorting by activity and the inactivity filter use the saved one. All of it is
 metadata the server already has, none of it new.
 
-`AdminOverviewService` asks the database (the counts, `AdminOverviewRepository`; the members
-online in `member_live`; the jobs' last runs in `job_run`) and gives it 5 seconds: a database that
+`AdminOverviewService` asks the database (the counts, `AdminOverviewRepository`; the jobs' last runs in `job_run`) and gives it 5 seconds: a database that
 is down can otherwise block a request for its whole connection timeout. A database that fails or
 is late is reported down and what it knows is left out (null), the server's setup is still
 answered. The retention job keeps when it last ran and how many positions it deleted
@@ -68,11 +67,10 @@ so it is gone with the tab; a 401 signs out and drops everything loaded.
   without an admin, inactive groups, API keys), and the server's version and settings. It is
   refreshed every minute.
 - **Groups**: paged list with search by group or member id, sorting and filters for groups with
-  no position for 7, 30 or 90 days and groups without an admin, all in the URL. Each row shows members (and how many are
-  online), admins (a warning when there is none), places, members registered for notifications
+  no position for 7, 30 or 90 days and groups without an admin, all in the URL. Each row shows members, admins (a warning when there is none), places, members registered for notifications
   and the last position. Rows can be selected to delete several groups at once, one request each,
   after typing how many.
-- **A group's page**: the same counts, then its members with online or offline, whether their app
+- **A group's page**: the same counts, then its members, whether their app
   registered for notifications, the admin switch and the last position. Taking the admin flag from
   the last admin, or removing the last admin, asks first: nobody in the group could then delete it
   or promote anyone.

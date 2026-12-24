@@ -9,7 +9,8 @@ far and for how long; and the whole group's day played back together. It covers 
 ## What the server gives
 
 `🔒 GET /api/v1/anonymous-groups/{id}/members/{memberId}/locations?from=&to=` answers the
-member's saved positions with `from <= timestamp < to`, oldest first, as the same encrypted
+member's saved positions with `from <= timestamp < to`, oldest first, after the last one before
+`from` if there is one, as the same encrypted
 records the snapshot has (`LocationRecordDto`). `from` and `to` are ISO-8601 instants, `to`
 after `from` and at most 2 days later (else 400 `invalid_location_range`), which leaves room for
 a day that a daylight saving change makes 25 hours long; a value that doesn't parse is 400
@@ -53,10 +54,24 @@ position only with the next post after the 2-minute interval.
   time and distance cover the whole trip. Next to another move it doesn't reach into it: each ends
   at its own last position or the next one's first, so two moves in a row share no time. Two
   stays with no move between them (positions were missing on the way) get a move of unknown
-  activity, a straight line.
-- A move doesn't cross a gap longer than `SHARING_TIMEOUT` (30 minutes) without positions: it
+  activity, a straight line, unless more than 30 minutes passed between them.
+- A move doesn't cross a gap longer than `NO_DATA_TIMEOUT` (30 minutes) without positions: it
   ends before it, a new one starts after it, and the gap counts as neither time nor distance
   travelled. This keeps the day's moving time under 24 hours.
+- The moment in which Activity Recognition knows that the member moves but not how is part of the
+  move that follows.
+
+**A stay lasts until the next position.** A still phone sends nothing, so silence after a still
+position means that the member is still there: the stay goes on until the next position, or until
+the end of the day (now, for today). A day spent at home has no position at all, so the endpoint
+also gives the last one before `from`, and the day starts with it. A member who turns up elsewhere
+within 30 minutes travelled in between instead, and after a longer silence they leave when the new
+position comes, since it isn't known when they did. Who doesn't know the activity (no permission)
+and shows up in the same spot after more than 30 minutes was still too.
+
+The price: a phone that turned off, or a member who stopped sharing, while still is shown there
+until the next position. The history doesn't say that somebody wasn't sharing, because the server
+doesn't know it ([Sharing](sharing.md)).
 
 The day's totals are the sum of the moves (distance, time moving) and the places stayed at.
 In the list a stay or move lasts from its start to its end as they are shown, to the minute, so
@@ -95,7 +110,7 @@ app asks for each member's day in parallel, with the same endpoint, so no new re
 server. A member who left since the phone last heard of them has none (404
 `ag_member_not_found`); any other failure, or the group itself gone, fails the whole day, with the
 same error row as a member's day, rather than show members who couldn't
-be asked about as not sharing. Each route is drawn in its
+be asked about as without data. Each route is drawn in its
 member's colour, with each member where they were at the selected time. The pins carry no name:
 with several members the names covered each other and the places' names, and the avatars and
 colours of the time sheet say who is who.
@@ -108,20 +123,17 @@ route looked dashed. In a member's history the stops away from a place are drawn
 so a route never hides one.
 
 Under the map, a bar per member on one time line: their colour while moving, a faint one while
-still, hatched while not sharing. The server doesn't keep when someone paused sharing, so the
-phone uses the rule the map uses to say they stopped: a member is sharing from a position until 30
-minutes after it (`SHARING_TIMEOUT`), and the day before their first position, after their last
-one, or across a longer gap is time not sharing. A gap that long isn't drawn as a route either, and
-meanwhile the member is shown faded where they were last seen.
+still, hatched where there is no data: before their first known position, and on the move from 30
+minutes after a position (`NO_DATA_TIMEOUT`) until the next one. A gap that long isn't drawn as a
+route either, and meanwhile the member is shown faded where they were last seen.
 
 Play runs everyone together, from the first position anyone has to the last one, at 60, 300 or 900
 times real time (300 to start with), changed with the speed button.
 
 ## Limits
 
-- A point every 30 to 60 seconds (every 10 minutes while still) draws corners where the member turned between
+- A point every 30 to 60 seconds draws corners where the member turned between
   two points, and a drive is shorter than the road.
-- Positions missing while the member wasn't sharing are not told apart from a gap in posting:
-  the timeline joins the positions on either side.
+- A member who wasn't sharing isn't told apart from one who was still or without network.
 - Members at the same spot overlap on the group's map: it doesn't group them in one balloon as the
   live map does.

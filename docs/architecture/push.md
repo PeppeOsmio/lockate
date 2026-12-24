@@ -2,8 +2,8 @@
 
 [← Architecture](../architecture.md)
 
-Pushes reach a phone whose app isn't running: place events, sharing changes, being removed from a
-group, a group being deleted. They go backend → [push relay](push-relay.md) → FCM → phone, and only
+Pushes reach a phone whose app isn't running: place events, being removed from a
+group, a group being deleted, somebody asking for our position. They go backend → [push relay](push-relay.md) → FCM → phone, and only
 the backend and the app can read them.
 
 ## Registration
@@ -52,7 +52,7 @@ member:
 | Event | To |
 |---|---|
 | `place.event` | the group's other members |
-| `member.presence` (started / stopped sharing) | the group's other members, from the one instance that announces it |
+| `location.request` | the silent members of a group somebody is looking at ([Sharing](sharing.md#asking-for-the-positions)) |
 | `member.left` with the member's own id | a member removed by the server admin, read before the row goes |
 | `group.deleted` | every member but the one who deleted it, read before the delete |
 
@@ -65,7 +65,8 @@ without a relay, or with one unreachable, everything works except notifications.
 
 `LockateMessagingService.onMessageReceived` → `AnonymousGroupService.openPush`: look up `r` in Room
 (unknown: left group, old registration or forged → dropped), open it (fails → dropped), then show a
-place event or sharing change through `PlaceNotifier` ([Places](places.md#notifications)), or
+place event through `PlaceNotifier` ([Places](places.md#notifications)), send our position when it is
+asked for ([Sending positions](sending.md#answering-a-request)), or
 mark the group removed / deleted as the stream's last frame does.
 
 ### Members and places the phone doesn't know yet
@@ -75,7 +76,7 @@ the phone has only once it has saved them. It saves them when it opens the group
 snapshot and frames) and when a location post says the places changed, so a member who joined or a
 place created while the group wasn't on screen is usually unknown.
 
-So when a push names a member, or for a place event a place, missing from Room (`namesUnknown`),
+So when a place event names a member or a place missing from Room (`namesUnknown`),
 `openPush` fetches the group's snapshot with `GET /api/v1/anonymous-groups/{id}/snapshot` (the same
 snapshot the streams start with), saves it through the usual snapshot code under the group's lock,
 and then describes the push. A member or place still unknown after that (removed meanwhile), or a

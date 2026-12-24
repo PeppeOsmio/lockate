@@ -29,7 +29,8 @@ All under `/api/v1/anonymous-groups`; `🔒` = `@SecuredAGMember`.
 | 🔒 `POST /{id}/members/{memberId}/promote` | An admin makes another member admin. |
 | 🔒 `DELETE /{id}` | An admin deletes the group, for everyone. |
 | 🔒 `PUT\|DELETE /{id}/places/{placeId}` | Any member: [Places](places.md). |
-| 🔒 `POST /{id}/locations`, `POST /{id}/members/pause` | [Sending positions](sending.md). |
+| 🔒 `POST /{id}/locations` | [Sending positions](sending.md). |
+| 🔒 `POST /{id}/location-requests` | Asks the silent members for their position: [Sharing](sharing.md#asking-for-the-positions). |
 | 🔒 `GET /{id}/locations` | SSE stream: [Real-time](realtime.md). |
 | 🔒 `GET /{id}/snapshot` | The snapshot the streams start with, for a push naming what the phone hasn't saved: [Push notifications](push.md#members-and-places-the-phone-doesnt-know-yet). |
 | 🔒 `GET /{id}/members/{memberId}/locations` | A member's saved positions over at most 2 days, for its [history](history.md). |
@@ -84,9 +85,10 @@ and answers true, and two posts of the same member wait for each other on the ro
 interval saves, across backend instances too. The save is done inside the request, not by a
 scheduled job, because a serverless host such as Cloud Run stops the CPU between requests; a
 database error doesn't fail the post, it clears `saved_at` so the next post saves. The cost: a
-position sent inside the interval reaches the history only with the next post after it (a still
-member posts every 10 minutes), and the very last one before a member stops sharing only lives in
-`member_live`.
+position sent inside the interval may not reach the history. One that lasted longer than the
+interval always does, with the post after it: it is where the member stopped, often seconds after a
+saved one, and a still phone sends nothing else. So the very last position only lives in
+`member_live` until the member sends again.
 
 `member_live` is `UNLOGGED`: every position rewrites its row, and skipping the write-ahead log
 makes that cheap. A crash of PostgreSQL empties it, and it isn't copied to replicas; snapshots then

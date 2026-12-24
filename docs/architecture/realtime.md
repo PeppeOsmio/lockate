@@ -17,7 +17,7 @@ pushes:
 | `member.joined` / `left` / `updated` | Membership changes. A `member.left` with our own id is our removal. |
 | `place.upserted` / `deleted` | [Places](places.md). |
 | `place.event` | Another member's place event, with the server's timestamp, never stored. |
-| `member.presence` | `{memberId, online, lastSeen}`: [Sharing](sharing.md). |
+| `location.request` | Only in pushes: somebody is looking at the group, send your position ([Sharing](sharing.md)). |
 | `group.deleted` | The group is gone. |
 
 ## SSE stream: the group on screen
@@ -28,7 +28,7 @@ group (the map, the places):
 1. a `snapshot` event;
 2. then, as they happen, a `location` event per position (`MemberLocationDto`: its record has the
    encrypted coordinates, activity and battery) and a `frame` event per frame above, except our own
-   place events and sharing changes;
+   place events;
 3. a comment heartbeat when nothing else went out for 15 s, so the phone, which gives up after
    30 s of silence, knows the stream is alive.
 

@@ -39,8 +39,8 @@ closes the others after a minute. A deploy runs the old revision and the new one
 
 ## Jobs
 
-Two Cloud Scheduler jobs per environment POST to the backend with the `X-Jobs-Token` header
-([Jobs](architecture/jobs.md)): presence every 5 minutes, retention at midnight UTC. A failed run
+A Cloud Scheduler job per environment POSTs to the backend with the `X-Jobs-Token` header
+([Jobs](architecture/jobs.md)): retention at midnight UTC. A failed run
 is tried again up to 3 times, from 30 seconds later.
 
 ## Domains

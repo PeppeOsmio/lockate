@@ -2,53 +2,59 @@
 
 [← Architecture](../architecture.md)
 
-A member is sharing while it sends positions. The server decides it from when members send, which
-it already knows; nothing extra is sent for it.
+A member shares with a group by sending it positions ([Sending positions](sending.md)). Nobody is
+told when somebody starts or stops: there is no "online", no "stopped sharing" and no notification
+about it. A member who turned sharing off is a last position that gets older, exactly like a phone
+that is off or has no network, and the others can't tell which it is.
 
-## Timings
+## Asking for the positions
 
-| Last position | Map dot | Group is told |
-|---|---|---|
-| ≤ 15 min | green | — |
-| 15–30 min | yellow | — |
-| > 30 min | grey | "stopped sharing", within 5 more minutes |
+A still phone sends nothing, so the last position of somebody who has been at home for hours is
+hours old. While the map or the places of a group are on screen, the phone asks the server for the
+others' positions, when the screen opens and every 5 minutes (after 30 s if the request failed):
 
-With a still fix every 10 min ([Sending positions](sending.md)):
+```mermaid
+sequenceDiagram
+    participant B as Bob's phone (map open)
+    participant S as Server
+    participant A as Alice's phone (still)
 
-- a fix on time keeps the dot green (at most 10 min old), and one up to 5 min late (Fused in Doze)
-  still does;
-- one lost fix (indoors, no network) turns it yellow at 15 min, and the next, at 20, green again;
-- grey and "stopped sharing" at 30 min take about two lost fixes in a row, rare enough not to raise
-  false alarms;
-- a dead phone is reported after 30 min. Stopping on purpose is reported at once (`members/pause`).
+    B->>S: POST …/location-requests
+    S->>S: who was silent and not asked for 4 minutes?
+    S-->>A: push location.request, sealed
+    A->>A: take one fix
+    A->>S: POST position
+    S-->>B: location, on the stream
+```
 
-The colours are computed on the phone (`LastSeenText.kt`, `LIVE_WINDOW`, `RECENT_WINDOW`). The
-member's marker on the map follows the same rule: the avatar in the balloon is in the member's
-colour while the dot is green, grey once it isn't, and the name then says how old the position is
-("Sara · 42 min ago").
+`🔒 POST /api/v1/anonymous-groups/{id}/location-requests` (`AGLocationRequestService`) has no body
+and answers 200 whoever is asked.
 
-## Who is announced sharing
+- **The limit is on the member asked, not on who asks.** A member who sent a position in the last 4
+  minutes, or was asked in the last 4, is left alone: their last position is the answer for
+  everybody who looks meanwhile. Opening and closing the map, or ten people opening it at once,
+  costs a phone one fix. A phone that doesn't answer isn't asked again before that either.
+- 4 minutes and not 5, the pace of an open map: with the same number an answer a second late would
+  make the next request skip a turn.
+- One `UPDATE … RETURNING` picks and marks the members, so two requests at once, on any instance,
+  ask a member once (`ag_member.location_requested_at`). It isn't on `member_live`, which is emptied
+  by a crash of PostgreSQL and loses the rows past the retention: somebody still for longer than
+  that must be asked too.
+- Members without a push registration aren't asked, and a server without a relay asks nobody.
 
-`AGPresenceService` keeps it on the member's row of `member_live`, the table of last positions
-([Retention](groups-and-auth.md#retention)): `online_since` is set while the member is announced as
-sharing.
+On the phone asked, `openPush` hands the request to the group's send loop. If we aren't sharing with
+that group nobody is listening, and nothing happens: a request never turns the location on by
+itself. Otherwise the answer is an ordinary position ([Answering a
+request](sending.md#answering-a-request)).
 
-- Every position sets `online_since` if it was empty, in one `UPDATE … RETURNING`; the post that
-  set it announces `online: true`. Two posts at once wait for each other on the row, so only one
-  announces.
-- The presence job, called every 5 minutes through `POST /api/v1/jobs/presence` ([Jobs](jobs.md)),
-  clears `online_since` of the members whose last position is more than 30 minutes old and
-  announces `online: false` for each, with the time of that position as `lastSeen`. One `UPDATE …
-  RETURNING` does both, so a member is announced once even if two runs overlap.
-- `members/pause` clears it at once and announces it the same way. Leaving or being removed deletes
-  the row silently.
-- "Stopped sharing" is told between 30 and 35 minutes after the last position, as the job comes.
-  The map dot doesn't wait for it: the phone greys it at 30 minutes from the position's time. A job
-  that doesn't run leaves members announced as sharing until it runs again. An announcement that
-  fails (the database or the push relay down) is logged and lost, the others of the run still go.
-- An empty `member_live` (the first deploy on it, or a PostgreSQL crash, which empties `UNLOGGED`
-  tables) announces "started sharing" again for every member at its next position.
+## Colours
 
-The announcement is a `member.presence` frame (`{memberId, online, lastSeen}`), published to the
-group ([Real-time](realtime.md)) and pushed to the other members ([Push notifications](push.md)).
-The app shows it in the member's notification like a place event and doesn't store it.
+| Last position | Map |
+|---|---|
+| ≤ 10 min | the member's colour, green dot |
+| > 10 min | grey, with its age |
+
+With a request every 5 minutes, everybody who answers stays in colour while the map is open
+(`LastSeenText.kt`, `LIVE_WINDOW`). For 30 s after the map opens, the time a phone may take to wake
+up and find itself, an old position reads "updating…" in place of its age; then whoever didn't
+answer goes back to the age ("Still · 3 h ago").
