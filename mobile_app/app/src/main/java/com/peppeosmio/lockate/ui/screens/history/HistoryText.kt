@@ -165,10 +165,9 @@ internal fun moveLine(move: Move, locale: Locale = Locale.getDefault()): UiText 
 /** What a member was doing at [time], for the line by their name on the group's history */
 @OptIn(ExperimentalTime::class)
 internal fun statusAt(member: MemberDay, time: Instant): UiText =
-    if (member.track.kindAt(time) == TrackKind.NotSharing) UiText.Res(R.string.history_not_sharing)
+    if (member.track.kindAt(time) == TrackKind.NoData) UiText.Res(R.string.history_no_data)
     else
-    // past the last position the member is still where they were, until they count as not
-    // sharing
+    // past the last position the member is still where they were, until there is no data
     when (
             val entry =
                 member.timeline.entryAt(time)
@@ -178,5 +177,5 @@ internal fun statusAt(member: MemberDay, time: Instant): UiText =
             is Stay ->
                 entry.place?.let { UiText.Res(R.string.history_at_place, it.name) }
                     ?: UiText.Res(R.string.history_stopped)
-            null -> UiText.Res(R.string.history_not_sharing)
+            null -> UiText.Res(R.string.history_no_data)
         }

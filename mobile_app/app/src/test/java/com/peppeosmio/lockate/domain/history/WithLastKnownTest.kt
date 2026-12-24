@@ -19,7 +19,6 @@ class WithLastKnownTest {
             UserActivity.Still,
         )
 
-    private val start = LocalDateTime(2026, 11, 28, 0, 0).toInstant(TimeZone.UTC)
     private val end = LocalDateTime(2026, 11, 29, 0, 0).toInstant(TimeZone.UTC)
     private val saved = listOf(record(9, 0), record(9, 10))
 
@@ -27,24 +26,27 @@ class WithLastKnownTest {
     fun `a position newer than the saved ones is added`() {
         val last = record(9, 14)
 
-        assertEquals(saved + last, saved.withLastKnown(last, start, end))
+        assertEquals(saved + last, saved.withLastKnown(last, end))
     }
 
     @Test
     fun `a position the server has already saved is not added twice`() {
-        assertEquals(saved, saved.withLastKnown(record(9, 10), start, end))
+        assertEquals(saved, saved.withLastKnown(record(9, 10), end))
     }
 
     @Test
-    fun `a position from another day is left out`() {
-        val yesterday =
-            LocationRecord(
-                Coordinates(40.85, 14.27),
-                LocalDateTime(2026, 11, 27, 23, 0),
-                UserActivity.Still,
-            )
+    fun `a position from after the day is left out`() {
+        val tomorrow = record(9, 0).copy(timestamp = LocalDateTime(2026, 11, 29, 8, 0))
 
-        assertEquals(saved, saved.withLastKnown(yesterday, start, end))
-        assertEquals(saved, saved.withLastKnown(null, start, end))
+        assertEquals(saved, saved.withLastKnown(tomorrow, end))
+        assertEquals(saved, saved.withLastKnown(null, end))
+    }
+
+    @Test
+    fun `a position from before the day is added, the member may still be there`() {
+        val yesterday = record(9, 0).copy(timestamp = LocalDateTime(2026, 11, 27, 23, 0))
+
+        assertEquals(listOf(yesterday), emptyList<LocationRecord>().withLastKnown(yesterday, end))
+        assertEquals(saved, saved.withLastKnown(yesterday, end))
     }
 }

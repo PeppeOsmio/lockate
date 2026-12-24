@@ -48,7 +48,7 @@
     <string name="history_in_vehicle">In auto</string>
     <string name="history_moving">In movimento</string>
     <string name="history_still">Fermo</string>
-    <string name="history_not_sharing">Non condivide</string>
+    <string name="history_no_data">Nessun dato</string>
     <string name="history_stop">Sosta</string>
     <string name="history_stopped">In sosta</string>
     <string name="history_at_place">A %1$s</string>

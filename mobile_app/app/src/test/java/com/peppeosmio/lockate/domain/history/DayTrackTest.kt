@@ -12,7 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 @OptIn(ExperimentalTime::class)
-class SharingTrackTest {
+class DayTrackTest {
     // a thousandth of a degree of latitude north is about 111 m
     private fun north(thousandths: Int) = Coordinates(40.85 + thousandths / 1000.0, 14.27)
 
@@ -26,16 +26,18 @@ class SharingTrackTest {
     private fun segment(from: Pair<Int, Int>, to: Pair<Int, Int>, kind: TrackKind) =
         TrackSegment(instant(from.first, from.second), instant(to.first, to.second), kind)
 
-    @Test
-    fun `a day with no positions is a day of not sharing`() {
-        val track =
-            buildTimeline(emptyList(), emptyList()).trackSegments(instant(0, 0), instant(12, 0))
+    private fun trackOf(records: List<LocationRecord>, dayStart: Instant, dayEnd: Instant) =
+        buildTimeline(records, emptyList(), dayStart, dayEnd).trackSegments(dayStart, dayEnd)
 
-        assertEquals(listOf(segment(0 to 0, 12 to 0, TrackKind.NotSharing)), track)
+    @Test
+    fun `a day with no positions has no data`() {
+        val track = trackOf(emptyList(), instant(0, 0), instant(12, 0))
+
+        assertEquals(listOf(segment(0 to 0, 12 to 0, TrackKind.NoData)), track)
     }
 
     @Test
-    fun `a member is sharing from the first position to 30 minutes after the last`() {
+    fun `data goes from the first position to 30 minutes after the last on the move`() {
         val records =
             listOf(
                 record(9, 0, 0, UserActivity.Still),
@@ -44,52 +46,50 @@ class SharingTrackTest {
                 record(9, 25, 10, UserActivity.OnFoot),
             )
 
-        val track = buildTimeline(records, emptyList()).trackSegments(instant(0, 0), instant(12, 0))
+        val track = trackOf(records, instant(0, 0), instant(12, 0))
 
         assertEquals(
             listOf(
-                segment(0 to 0, 9 to 0, TrackKind.NotSharing),
+                segment(0 to 0, 9 to 0, TrackKind.NoData),
                 segment(9 to 0, 9 to 10, TrackKind.Still),
                 segment(9 to 10, 9 to 55, TrackKind.Moving),
-                segment(9 to 55, 12 to 0, TrackKind.NotSharing),
+                segment(9 to 55, 12 to 0, TrackKind.NoData),
             ),
             track,
         )
     }
 
     @Test
-    fun `a gap of more than 30 minutes between positions is time not sharing`() {
+    fun `a gap of more than 30 minutes on the move has no data`() {
         val records =
             listOf(
-                record(9, 0, 0, UserActivity.Still),
-                record(9, 10, 0, UserActivity.Still),
-                record(11, 0, 0, UserActivity.Still),
+                record(9, 0, 0, UserActivity.InVehicle),
+                record(9, 10, 10, UserActivity.InVehicle),
+                record(11, 0, 50, UserActivity.InVehicle),
             )
 
-        val track = buildTimeline(records, emptyList()).trackSegments(instant(8, 0), instant(11, 5))
+        val track = trackOf(records, instant(9, 0), instant(11, 0))
 
         assertEquals(
             listOf(
-                segment(8 to 0, 9 to 0, TrackKind.NotSharing),
-                segment(9 to 0, 9 to 40, TrackKind.Still),
-                segment(9 to 40, 11 to 0, TrackKind.NotSharing),
-                segment(11 to 0, 11 to 5, TrackKind.Still),
+                segment(9 to 0, 9 to 40, TrackKind.Moving),
+                segment(9 to 40, 11 to 0, TrackKind.NoData),
             ),
             track,
         )
     }
 
     @Test
-    fun `the end of today cuts the sharing short`() {
+    fun `a still member is still until the next position, and until the end of the day`() {
         val records =
-            listOf(record(11, 40, 0, UserActivity.Still), record(11, 50, 0, UserActivity.Still))
+            listOf(record(9, 0, 0, UserActivity.Still), record(11, 0, 0, UserActivity.Still))
 
-        val track = buildTimeline(records, emptyList()).trackSegments(instant(0, 0), instant(12, 0))
+        val track = trackOf(records, instant(8, 0), instant(20, 0))
 
         assertEquals(
             listOf(
-                segment(0 to 0, 11 to 40, TrackKind.NotSharing),
-                segment(11 to 40, 12 to 0, TrackKind.Still),
+                segment(8 to 0, 9 to 0, TrackKind.NoData),
+                segment(9 to 0, 20 to 0, TrackKind.Still),
             ),
             track,
         )
@@ -99,11 +99,11 @@ class SharingTrackTest {
     fun `the kind at a time is that of the segment it falls in`() {
         val track =
             listOf(
-                segment(0 to 0, 9 to 0, TrackKind.NotSharing),
+                segment(0 to 0, 9 to 0, TrackKind.NoData),
                 segment(9 to 0, 12 to 0, TrackKind.Moving),
             )
 
-        assertEquals(TrackKind.NotSharing, track.kindAt(instant(8, 59)))
+        assertEquals(TrackKind.NoData, track.kindAt(instant(8, 59)))
         assertEquals(TrackKind.Moving, track.kindAt(instant(9, 0)))
         assertEquals(TrackKind.Moving, track.kindAt(instant(12, 0)))
     }
