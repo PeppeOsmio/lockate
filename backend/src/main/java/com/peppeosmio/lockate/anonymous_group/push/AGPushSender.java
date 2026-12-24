@@ -12,8 +12,10 @@ import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +36,10 @@ import tools.jackson.databind.ObjectMapper;
 public class AGPushSender {
   static final String AAD_PREFIX = "lockate-push-v1|";
   private static final int IV_BYTES = 12;
+  // who looks at the map waits 30 s, and an open map asks again
+  static final Duration LOCATION_REQUEST_TTL = Duration.ofMinutes(1);
+  // as long as the app keeps the notification
+  static final Duration PLACE_EVENT_TTL = Duration.ofHours(1);
 
   private final String relayUrl;
   private final ObjectMapper objectMapper;
@@ -72,8 +78,9 @@ public class AGPushSender {
       return;
     }
     var plaintext = objectMapper.writeValueAsBytes(frame);
+    var ttl = ttlOf(frame);
     Runnable dispatch =
-        () -> targets.forEach(target -> executor.execute(() -> sendOne(target, plaintext)));
+        () -> targets.forEach(target -> executor.execute(() -> sendOne(target, plaintext, ttl)));
     if (TransactionSynchronizationManager.isSynchronizationActive()) {
       TransactionSynchronizationManager.registerSynchronization(
           new TransactionSynchronization() {
@@ -87,11 +94,25 @@ public class AGPushSender {
     }
   }
 
-  private void sendOne(PushTarget target, byte[] plaintext) {
+  /**
+   * How long FCM keeps the push for a phone it can't reach. Without an end it is 28 days, and past
+   * 100 waiting pushes FCM drops them all: old requests would take the others with them.
+   */
+  private static Optional<Duration> ttlOf(AGFrameDto frame) {
+    return switch (frame.type()) {
+      case AGFrameDto.LOCATION_REQUEST -> Optional.of(LOCATION_REQUEST_TTL);
+      case AGFrameDto.PLACE_EVENT -> Optional.of(PLACE_EVENT_TTL);
+      default -> Optional.empty();
+    };
+  }
+
+  private void sendOne(PushTarget target, byte[] plaintext, Optional<Duration> ttl) {
     try {
-      var body =
-          objectMapper.writeValueAsString(
-              Map.of("token", target.token(), "data", seal(target, plaintext)));
+      var message = new HashMap<String, Object>();
+      message.put("token", target.token());
+      message.put("data", seal(target, plaintext));
+      ttl.ifPresent(duration -> message.put("ttlSeconds", duration.toSeconds()));
+      var body = objectMapper.writeValueAsString(message);
       var request =
           HttpRequest.newBuilder(URI.create(relayUrl + "/v1/push"))
               .timeout(Duration.ofSeconds(15))
