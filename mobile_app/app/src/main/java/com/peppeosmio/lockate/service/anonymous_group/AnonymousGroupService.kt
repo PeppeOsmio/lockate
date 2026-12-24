@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.service.anonymous_group
 
+import android.os.SystemClock
 import android.util.Log
 import com.peppeosmio.lockate.dao.AnonymousGroupDao
 import com.peppeosmio.lockate.data.anonymous_group.database.AnonymousGroupEntity
@@ -159,8 +160,8 @@ private val LOCATION_REQUEST_RETRY = 30.seconds
 // longer than the fix may take
 private const val ANSWER_WAKE_LOCK_MILLIS = 20_000L
 
-// until the send loop holds its own
-private const val REQUEST_WAKE_LOCK_MILLIS = 5_000L
+// until another coroutine, which takes over, holds its own
+private const val HANDOVER_WAKE_LOCK_MILLIS = 5_000L
 
 // A post on a connection that died silently (NAT dropped, no FIN) waits for an answer that never
 // comes; it must fail while the phone is awake, so the next fix gets a new connection
@@ -1013,7 +1014,9 @@ class AnonymousGroupService(
                 .mapNotNull {
                     sendLoopLog.log("channel ${anonymousGroup.id} location requested")
                     wakeLockService.held("lockate:answer", ANSWER_WAKE_LOCK_MILLIS) {
-                        positionProvider.answer()
+                        positionProvider.answer().also {
+                            wakeLockService.acquire("lockate:answered", HANDOVER_WAKE_LOCK_MILLIS)
+                        }
                     }
                 }
 
@@ -1039,8 +1042,6 @@ class AnonymousGroupService(
                     nowMillis,
                 )
             }
-            // once we are still no other position comes, so one lost offline is sent again when the
-            // network returns
             .postEach(
                 // A phone that stopped sleeps again when the transition's wake lock times out,
                 // maybe mid-post, and nothing wakes it until we move.
@@ -1058,6 +1059,18 @@ class AnonymousGroupService(
                 },
                 isNetworkAvailable = connectivityService::isNetworkAvailable,
                 awaitNetworkAvailable = connectivityService::awaitNetworkAvailable,
+                waitToRetry = { retry ->
+                    val wait = retryDelay(retry)
+                    suspend fun waitForIt() = delayWhileAsleep(wait, SystemClock::elapsedRealtime)
+                    if (retry >= AWAKE_RETRIES) waitForIt()
+                    else
+                        wakeLockService.held(
+                            "lockate:retry",
+                            wait.inWholeMilliseconds + HANDOVER_WAKE_LOCK_MILLIS,
+                        ) {
+                            waitForIt()
+                        }
+                },
             )
     }
 
@@ -1826,7 +1839,7 @@ class AnonymousGroupService(
 
                     AGFrameDto.LOCATION_REQUEST -> {
                         // the push keeps the phone awake only until we return
-                        wakeLockService.acquire("lockate:request", REQUEST_WAKE_LOCK_MILLIS)
+                        wakeLockService.acquire("lockate:request", HANDOVER_WAKE_LOCK_MILLIS)
                         // nobody listens when we aren't sharing with the group
                         locationRequests.tryEmit(internalId)
                         return@withContext null

@@ -1,16 +1,20 @@
 package com.peppeosmio.lockate.service.anonymous_group
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.consumeAsFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+private const val RETRY_MILLIS = 1_000L
+
+@OptIn(ExperimentalCoroutinesApi::class)
 class PostEachTest {
     private var online = true
     private var networkBack = CompletableDeferred<Unit>()
@@ -19,6 +23,13 @@ class PostEachTest {
     private fun goOnline() {
         online = true
         networkBack.complete(Unit)
+    }
+
+    private val retries = mutableListOf<Int>()
+
+    private suspend fun waitToRetry(retry: Int) {
+        retries += retry
+        delay(RETRY_MILLIS)
     }
 
     private suspend fun post(item: String): Boolean {
@@ -31,7 +42,9 @@ class PostEachTest {
         online = false
         val items = Channel<String>()
         val job = launch {
-            items.consumeAsFlow().postEach(::post, { online }, { networkBack.await() })
+            items
+                .consumeAsFlow()
+                .postEach(::post, { online }, { networkBack.await() }, ::waitToRetry)
         }
         items.send("still")
         runCurrent()
@@ -45,18 +58,77 @@ class PostEachTest {
     }
 
     @Test
-    fun `an item that failed with the network there is not posted again`() = runTest {
-        flowOf("a")
-            .postEach(
-                {
-                    posted += it
-                    false
-                },
-                { true },
-                { networkBack.await() },
-            )
+    fun `an item that failed with the network there is posted until it gets through`() = runTest {
+        var failures = 3
+        val items = Channel<String>()
+        val job = launch {
+            items
+                .consumeAsFlow()
+                .postEach(
+                    {
+                        posted += it
+                        failures-- <= 0
+                    },
+                    { true },
+                    { networkBack.await() },
+                    ::waitToRetry,
+                )
+        }
+        items.send("still")
+        runCurrent()
+        assertEquals(listOf("still"), posted)
 
-        assertEquals(listOf("a"), posted)
+        advanceTimeBy(10 * RETRY_MILLIS)
+
+        assertEquals(List(4) { "still" }, posted)
+        assertEquals(listOf(0, 1, 2), retries)
+        job.cancel()
+    }
+
+    @Test
+    fun `a newer item replaces the one waiting to be retried, and starts its own retries`() =
+        runTest {
+            val items = Channel<String>()
+            val job = launch {
+                items
+                    .consumeAsFlow()
+                    .postEach(
+                        {
+                            posted += it
+                            false
+                        },
+                        { true },
+                        { networkBack.await() },
+                        ::waitToRetry,
+                    )
+            }
+            items.send("old")
+            advanceTimeBy(RETRY_MILLIS + 1)
+            items.send("new")
+            advanceTimeBy(RETRY_MILLIS + 1)
+
+            assertEquals(listOf("old", "old", "new", "new"), posted)
+            assertEquals(listOf(0, 1, 0, 1), retries)
+            job.cancel()
+        }
+
+    @Test
+    fun `a network that comes back without reaching the server doesn't make a burst`() = runTest {
+        online = false
+        // says it is back at once every time
+        networkBack.complete(Unit)
+        val items = Channel<String>()
+        val job = launch {
+            items
+                .consumeAsFlow()
+                .postEach(::post, { online }, { networkBack.await() }, ::waitToRetry)
+        }
+        items.send("still")
+        advanceTimeBy(3 * RETRY_MILLIS + 1)
+
+        // the first post, the one at the network's return, then one per wait
+        assertEquals(5, posted.size)
+        job.cancel()
     }
 
     @Test
@@ -64,7 +136,9 @@ class PostEachTest {
         online = false
         val items = Channel<String>()
         val job = launch {
-            items.consumeAsFlow().postEach(::post, { online }, { networkBack.await() })
+            items
+                .consumeAsFlow()
+                .postEach(::post, { online }, { networkBack.await() }, ::waitToRetry)
         }
         items.send("old")
         runCurrent()
@@ -95,6 +169,7 @@ class PostEachTest {
                     },
                     { online },
                     { networkBack.await() },
+                    ::waitToRetry,
                 )
         }
         items.send("old")
