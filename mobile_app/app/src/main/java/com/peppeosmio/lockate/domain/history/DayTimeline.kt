@@ -43,7 +43,7 @@ data class Stay(
 
 /**
  * Travel, [path] from where the previous stay ended to where the next began. It doesn't reach
- * across [SHARING_TIMEOUT] without positions, and two moves in a row share no time.
+ * across [NO_DATA_TIMEOUT] without positions, and two moves in a row share no time.
  */
 @OptIn(ExperimentalTime::class)
 data class Move(
@@ -120,18 +120,68 @@ private class Run(var kind: Kind, val points: MutableList<HistoryPoint>) {
         get() = points.last().time - points.first().time
 }
 
+/**
+ * The timeline of the day from [dayStart] to [dayEnd], now for today. [records] may begin with the
+ * member's last position before the day.
+ */
 @OptIn(ExperimentalTime::class)
-fun buildTimeline(records: List<LocationRecord>, places: List<Place>): DayTimeline {
+fun buildTimeline(
+    records: List<LocationRecord>,
+    places: List<Place>,
+    dayStart: Instant,
+    dayEnd: Instant,
+): DayTimeline {
     val points =
         records
             .map { HistoryPoint(it.coordinates, it.timestamp.toInstant(TimeZone.UTC), it.activity) }
             .sortedBy { it.time }
             .distinctBy { it.time }
+            .holdStays(dayEnd)
+            .startingAt(dayStart)
     val runs = absorbShortRuns(classify(points, places))
     return DayTimeline(
         entries = runs.mapIndexed { i, run -> entryOf(runs, i, run) }.withGapMoves(),
         points,
     )
+}
+
+/**
+ * A still phone sends nothing, so a member stays where they stopped until their next position, or
+ * until [dayEnd]: their point is repeated at that time. When they turn up elsewhere within
+ * [NO_DATA_TIMEOUT] they travelled in between instead. Whoever hasn't moved for longer than that
+ * was still too, even if their phone didn't know it.
+ */
+@OptIn(ExperimentalTime::class)
+private fun List<HistoryPoint>.holdStays(dayEnd: Instant): List<HistoryPoint> = buildList {
+    val points = this@holdStays
+    points.forEachIndexed { i, point ->
+        val next = points.getOrNull(i + 1)
+        val isStill = point.activity == UserActivity.Still
+        val until =
+            if (next == null) dayEnd.takeIf { isStill && it > point.time }
+            else {
+                val isLong = next.time - point.time > NO_DATA_TIMEOUT
+                val isNear =
+                    point.coordinates.distanceMetersTo(next.coordinates) <= STOP_RADIUS_METERS
+                next.time.takeIf { if (isStill) isNear || isLong else isNear && isLong }
+            }
+        if (until == null) add(point)
+        else {
+            val still = point.copy(activity = UserActivity.Still)
+            add(still)
+            add(still.copy(time = until))
+        }
+    }
+}
+
+/** The last point before [dayStart] says where the day began, if the member was still there */
+@OptIn(ExperimentalTime::class)
+private fun List<HistoryPoint>.startingAt(dayStart: Instant): List<HistoryPoint> {
+    val (before, day) = partition { it.time < dayStart }
+    val last = before.lastOrNull() ?: return day
+    val first = day.firstOrNull() ?: return day
+    val isKnown = last.activity == UserActivity.Still || first.time - last.time <= NO_DATA_TIMEOUT
+    return if (isKnown && first.time > dayStart) listOf(last.copy(time = dayStart)) + day else day
 }
 
 @OptIn(ExperimentalTime::class)
@@ -151,7 +201,7 @@ private fun classify(points: List<HistoryPoint>, places: List<Place>): List<Run>
                 (kind != Kind.Stopped ||
                     last.points.first().coordinates.distanceMetersTo(point.coordinates) <=
                         STOP_RADIUS_METERS) &&
-                (kind !is Kind.Moving || point.time - last.points.last().time <= SHARING_TIMEOUT)
+                (kind !is Kind.Moving || point.time - last.points.last().time <= NO_DATA_TIMEOUT)
         if (continues) last.points.add(point) else runs.add(Run(kind, mutableListOf(point)))
     }
     return runs
@@ -180,9 +230,21 @@ private fun speedReference(points: List<HistoryPoint>, i: Int): HistoryPoint? {
         ?: points.getOrNull(i - 1)
 }
 
-/** Stays too short to count become part of the move around them, then equal neighbours merge */
+/**
+ * Stays too short to count become part of the move around them, as does the moment before the phone
+ * knows how the member moves, then equal neighbours merge
+ */
 @OptIn(ExperimentalTime::class)
 private fun absorbShortRuns(runs: List<Run>): List<Run> {
+    runs.zipWithNext().forEach { (run, next) ->
+        if (
+            run.kind == Kind.Moving(UserActivity.Unknown) &&
+                next.kind is Kind.Moving &&
+                next.points.first().time - run.points.first().time < MIN_STAY
+        ) {
+            run.kind = next.kind
+        }
+    }
     runs.forEachIndexed { i, run ->
         if (!run.isStay || i == 0 || i == runs.lastIndex || run.duration >= MIN_STAY)
             return@forEachIndexed
@@ -197,7 +259,7 @@ private fun absorbShortRuns(runs: List<Run>): List<Run> {
                 last.kind == run.kind &&
                 run.kind != Kind.Stopped &&
                 (run.kind !is Kind.Moving ||
-                    run.points.first().time - last.points.last().time <= SHARING_TIMEOUT)
+                    run.points.first().time - last.points.last().time <= NO_DATA_TIMEOUT)
         ) {
             last.points.addAll(run.points)
         } else merged.add(run)
@@ -217,10 +279,10 @@ private fun entryOf(runs: List<Run>, i: Int, run: Run): TimelineEntry =
                     ?.takeIf { it.isStay }
                     ?.points
                     ?.last()
-                    ?.takeIf { first.time - it.time <= SHARING_TIMEOUT }
+                    ?.takeIf { first.time - it.time <= NO_DATA_TIMEOUT }
             val after =
                 runs.getOrNull(i + 1)?.points?.first()?.takeIf {
-                    it.time - last.time <= SHARING_TIMEOUT
+                    it.time - last.time <= NO_DATA_TIMEOUT
                 }
             val path = listOfNotNull(before) + run.points + listOfNotNull(after)
             Move(
@@ -252,12 +314,20 @@ private fun List<Coordinates>.nearestToAverage(): Coordinates {
     return minBy { it.distanceMetersTo(average) }
 }
 
-/** Two stays one after the other were joined by travel no position was saved during */
+/**
+ * Two stays one after the other were joined by travel no position was saved during. After a long
+ * silence it isn't known when they travelled.
+ */
 @OptIn(ExperimentalTime::class)
 private fun List<TimelineEntry>.withGapMoves(): List<TimelineEntry> = buildList {
     for (entry in this@withGapMoves) {
         val previous = lastOrNull()
-        if (previous is Stay && entry is Stay) {
+        if (
+            previous is Stay &&
+                entry is Stay &&
+                entry.start > previous.end &&
+                entry.start - previous.end <= NO_DATA_TIMEOUT
+        ) {
             val path =
                 listOf(
                     HistoryPoint(previous.center, previous.end, UserActivity.Unknown),

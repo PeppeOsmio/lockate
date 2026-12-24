@@ -73,7 +73,7 @@ import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.history.Move
-import com.peppeosmio.lockate.domain.history.SHARING_TIMEOUT
+import com.peppeosmio.lockate.domain.history.NO_DATA_TIMEOUT
 import com.peppeosmio.lockate.domain.history.TrackKind
 import com.peppeosmio.lockate.domain.history.TrackSegment
 import com.peppeosmio.lockate.domain.history.kindAt
@@ -189,7 +189,7 @@ fun GroupHistoryScreen(
 
 /**
  * Each member's route in their colour, faded after [selectedTime]. A gap in the positions longer
- * than [SHARING_TIMEOUT] is time not sharing, and isn't drawn as if they had travelled it.
+ * than [NO_DATA_TIMEOUT] on the move has no data, and isn't drawn as if they had travelled it.
  */
 @OptIn(ExperimentalTime::class)
 @Composable
@@ -216,7 +216,7 @@ private fun GroupRoutes(mapState: MapState, members: List<MemberDay>, selectedTi
             members.zip(projected).flatMap { (member, points) ->
                 val color = colors.member(member.id, slots).color
                 val offsets = points.map { (time, dp) -> time to Offset(dp.x.toPx(), dp.y.toPx()) }
-                routeRuns(offsets, selectedTime) { a, b -> b - a > SHARING_TIMEOUT }
+                routeRuns(offsets, selectedTime) { a, b -> b - a > NO_DATA_TIMEOUT }
                     .map { RouteStroke(it, color) }
             }
         drawRoutes(strokes, halo, 4.dp)
@@ -224,7 +224,7 @@ private fun GroupRoutes(mapState: MapState, members: List<MemberDay>, selectedTi
 }
 
 /**
- * The member where they were at [time]; faded while they weren't sharing, from where they were last
+ * The member where they were at [time]; faded while there is no data, from where they were last
  * seen, and not there at all before their first position of the day.
  */
 @OptIn(ExperimentalTime::class)
@@ -232,9 +232,9 @@ private fun GroupRoutes(mapState: MapState, members: List<MemberDay>, selectedTi
 private fun MemberAtTime(mapState: MapState, member: MemberDay, time: Instant) {
     val points = member.timeline.points
     if (points.isEmpty() || time < points.first().time) return
-    val isSharing = member.track.kindAt(time) != TrackKind.NotSharing
+    val isKnown = member.track.kindAt(time) != TrackKind.NoData
     val position =
-        (if (isSharing) member.timeline.positionAt(time)
+        (if (isKnown) member.timeline.positionAt(time)
         else points.lastOrNull { it.time <= time }?.coordinates) ?: return
     ProjectedAt(mapState, position) { tip ->
         MemberMarker(
@@ -244,7 +244,7 @@ private fun MemberAtTime(mapState: MapState, member: MemberDay, time: Instant) {
                     id = member.id,
                     name = member.name,
                     coordinates = position,
-                    isOld = !isSharing,
+                    isOld = !isKnown,
                     isSelected = false,
                     activity =
                         (member.timeline.entryAt(time) as? Move)?.activity ?: UserActivity.Still,
@@ -448,7 +448,7 @@ private fun MemberTrack(member: MemberDay, time: Instant, start: Instant, span: 
     }
 }
 
-/** The day: the member's colour while moving, a faint one while still, hatched while not sharing */
+/** The day: the member's colour while moving, a faint one while still, hatched without data */
 @OptIn(ExperimentalTime::class)
 @Composable
 private fun TrackBar(
@@ -459,7 +459,7 @@ private fun TrackBar(
     modifier: Modifier = Modifier,
 ) {
     val still = color.copy(alpha = 0.22f)
-    val notSharing = MaterialTheme.colorScheme.surfaceContainerHighest
+    val noData = MaterialTheme.colorScheme.surfaceContainerHighest
     val stripe = MaterialTheme.colorScheme.outlineVariant
     Canvas(modifier.fillMaxWidth().height(TRACK_HEIGHT)) {
         val rounded =
@@ -481,8 +481,8 @@ private fun TrackBar(
                             Size(maxOf(x1 - x0, 2.dp.toPx()), size.height),
                         )
                     TrackKind.Still -> drawRect(still, Offset(x0, 0f), Size(x1 - x0, size.height))
-                    TrackKind.NotSharing -> {
-                        drawRect(notSharing, Offset(x0, 0f), Size(x1 - x0, size.height))
+                    TrackKind.NoData -> {
+                        drawRect(noData, Offset(x0, 0f), Size(x1 - x0, size.height))
                         clipRect(x0, 0f, x1, size.height) {
                             var x = x0 - size.height
                             while (x < x1) {
@@ -505,7 +505,7 @@ private fun TrackBar(
 @Composable
 private fun Legend() {
     val stripe = MaterialTheme.colorScheme.outlineVariant
-    val notSharing = MaterialTheme.colorScheme.surfaceContainerHighest
+    val noData = MaterialTheme.colorScheme.surfaceContainerHighest
     val grey = MaterialTheme.colorScheme.outline
     Row(
         modifier = Modifier.padding(top = 8.dp),
@@ -514,7 +514,7 @@ private fun Legend() {
         listOf(
                 R.string.history_moving,
                 R.string.history_still,
-                R.string.history_not_sharing,
+                R.string.history_no_data,
             )
             .forEachIndexed { i, label ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -536,7 +536,7 @@ private fun Legend() {
                                 0 -> drawRect(grey)
                                 1 -> drawRect(grey.copy(alpha = 0.22f))
                                 else -> {
-                                    drawRect(notSharing)
+                                    drawRect(noData)
                                     var x = -size.height
                                     while (x < size.width) {
                                         drawLine(

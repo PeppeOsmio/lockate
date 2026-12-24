@@ -45,7 +45,7 @@ class HistoryTextTest {
 
     private val onFoot = UiText.Res(R.string.history_on_foot)
     private val bikeLabel = UiText.Res(R.string.history_bike)
-    private val notSharing = UiText.Res(R.string.history_not_sharing)
+    private val noData = UiText.Res(R.string.history_no_data)
 
     private fun km(value: String) = UiText.Res(R.string.history_distance_km, value)
 
@@ -162,14 +162,14 @@ class HistoryTextTest {
     }
 
     @Test
-    fun `a member's status at a time says where they are, how they move or that they aren't sharing`() {
+    fun `a member's status at a time says where they are, how they move or that there is no data`() {
         val track =
             listOf(
-                TrackSegment(at(0, 0), at(8, 4), TrackKind.NotSharing),
+                TrackSegment(at(0, 0), at(8, 4), TrackKind.NoData),
                 TrackSegment(at(8, 4), at(13, 30), TrackKind.Still),
                 TrackSegment(at(13, 30), at(13, 55), TrackKind.Moving),
                 TrackSegment(at(13, 55), at(15, 10), TrackKind.Still),
-                TrackSegment(at(15, 10), at(23, 59), TrackKind.NotSharing),
+                TrackSegment(at(15, 10), at(23, 59), TrackKind.NoData),
             )
         val member =
             MemberDay(
@@ -181,16 +181,16 @@ class HistoryTextTest {
             )
         val stopped = UiText.Res(R.string.history_stopped)
 
-        assertEquals(notSharing, statusAt(member, at(7, 0)))
+        assertEquals(noData, statusAt(member, at(7, 0)))
         assertEquals(UiText.Res(R.string.history_at_place, "School"), statusAt(member, at(10, 0)))
         assertEquals(onFoot, statusAt(member, at(13, 40)))
         assertEquals(stopped, statusAt(member, at(14, 0)))
-        assertEquals(notSharing, statusAt(member, at(16, 0)))
-        // after the last position, until the member counts as not sharing, they're where they were
-        val stillSharing =
+        assertEquals(noData, statusAt(member, at(16, 0)))
+        // after the last position, until there is no data, they're where they were
+        val stillKnown =
             member.copy(
                 track = track.dropLast(1) + TrackSegment(at(15, 10), at(15, 40), TrackKind.Still)
             )
-        assertEquals(stopped, statusAt(stillSharing, at(15, 20)))
+        assertEquals(stopped, statusAt(stillKnown, at(15, 20)))
     }
 }

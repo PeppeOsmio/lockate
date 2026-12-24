@@ -30,9 +30,19 @@ class DayTimelineTest {
 
     private fun instant(hour: Int, minute: Int) = at(hour, minute).toInstant(TimeZone.UTC)
 
+    // up to the last position, so that nothing is held after it unless a test says so
+    private fun timelineOf(
+        records: List<LocationRecord>,
+        places: List<Place>,
+        dayEnd: LocalDateTime = records.lastOrNull()?.timestamp ?: at(23, 59),
+    ) = buildTimeline(records, places, instant(0, 0), dayEnd.toInstant(TimeZone.UTC))
+
+    private fun yesterday(hour: Int, coordinates: Coordinates, activity: UserActivity) =
+        LocationRecord(coordinates, LocalDateTime(2026, 11, 27, hour, 50), activity)
+
     @Test
     fun `no positions make an empty day`() {
-        val timeline = buildTimeline(emptyList(), listOf(home))
+        val timeline = timelineOf(emptyList(), listOf(home))
 
         assertTrue(timeline.entries.isEmpty())
         assertEquals(0.0, timeline.distanceMeters, 0.0)
@@ -53,7 +63,7 @@ class DayTimelineTest {
                 record(13, 30, north(20), UserActivity.Still),
             )
 
-        val timeline = buildTimeline(records, listOf(home, school))
+        val timeline = timelineOf(records, listOf(home, school))
 
         assertEquals(3, timeline.entries.size)
         val (first, move, last) = timeline.entries
@@ -85,7 +95,7 @@ class DayTimelineTest {
                 record(14, 0, Coordinates(40.8603, 14.27), UserActivity.Still),
             )
 
-        val timeline = buildTimeline(records, listOf(home))
+        val timeline = timelineOf(records, listOf(home))
 
         val stop = timeline.entries.last() as Stay
         assertNull(stop.place)
@@ -105,7 +115,7 @@ class DayTimelineTest {
                 record(14, 0, Coordinates(40.8604, 14.27), UserActivity.Still),
             )
 
-        val timeline = buildTimeline(records, emptyList())
+        val timeline = timelineOf(records, emptyList())
 
         // the average, 40.86003, is where no position was saved
         assertEquals(nearest, (timeline.entries.last() as Stay).center)
@@ -123,7 +133,7 @@ class DayTimelineTest {
                 record(9, 20, stop, UserActivity.Still),
             )
 
-        val timeline = buildTimeline(records, listOf(home))
+        val timeline = timelineOf(records, listOf(home))
 
         assertEquals(home, timeline.stayAt(instant(7, 0))?.place)
         assertEquals(home, timeline.stayAt(instant(8, 15))?.place)
@@ -143,7 +153,7 @@ class DayTimelineTest {
                 record(9, 8, north(18), UserActivity.InVehicle),
             )
 
-        val timeline = buildTimeline(records, emptyList())
+        val timeline = timelineOf(records, emptyList())
 
         val move = timeline.entries.single() as Move
         assertEquals(UserActivity.InVehicle, move.activity)
@@ -162,7 +172,7 @@ class DayTimelineTest {
                 record(9, 8, north(10), UserActivity.InVehicle),
             )
 
-        val timeline = buildTimeline(records, listOf(home))
+        val timeline = timelineOf(records, listOf(home))
 
         assertTrue(timeline.entries.single() is Move)
         assertEquals(0, timeline.placesVisited)
@@ -180,7 +190,7 @@ class DayTimelineTest {
                 record(9, 26, north(3), UserActivity.Unknown),
             )
 
-        val timeline = buildTimeline(records, emptyList())
+        val timeline = timelineOf(records, emptyList())
 
         val (move, stop) = timeline.entries
         move as Move
@@ -206,7 +216,7 @@ class DayTimelineTest {
                 )
             }
 
-        val timeline = buildTimeline(records, emptyList())
+        val timeline = timelineOf(records, emptyList())
 
         assertTrue(timeline.entries.single() is Move)
     }
@@ -219,7 +229,7 @@ class DayTimelineTest {
                 record(9, 10, north(10), UserActivity.OnFoot),
             )
 
-        val timeline = buildTimeline(records, emptyList())
+        val timeline = timelineOf(records, emptyList())
 
         assertEquals(north(5).latitude, timeline.positionAt(instant(9, 5))!!.latitude, 1e-9)
         assertEquals(north(0), timeline.positionAt(instant(8, 0)))
@@ -239,7 +249,7 @@ class DayTimelineTest {
                 record(12, 20, north(30), UserActivity.OnFoot),
             )
 
-        val timeline = buildTimeline(records, emptyList())
+        val timeline = timelineOf(records, emptyList())
 
         val moves = timeline.entries.filterIsInstance<Move>()
         assertEquals(instant(0, 16), moves[0].start)
@@ -258,11 +268,136 @@ class DayTimelineTest {
                 record(9, 30, north(21), UserActivity.OnFoot),
             )
 
-        val timeline = buildTimeline(records, emptyList())
+        val timeline = timelineOf(records, emptyList())
 
         val (car, foot) = timeline.entries
         assertEquals(instant(9, 20), car.end)
         assertEquals(instant(9, 20), foot.start)
         assertEquals(30.minutes, timeline.movingDuration)
+    }
+
+    @Test
+    fun `a stay lasts until the member moves, with nothing sent in between`() {
+        val records =
+            listOf(
+                record(9, 0, north(10), UserActivity.OnFoot),
+                record(9, 10, north(0), UserActivity.Still),
+                record(17, 0, north(0), UserActivity.OnFoot),
+                record(17, 5, north(5), UserActivity.OnFoot),
+                record(17, 10, north(10), UserActivity.OnFoot),
+            )
+
+        val timeline = timelineOf(records, emptyList())
+
+        val (_, stay, move) = timeline.entries
+        assertEquals(3, timeline.entries.size)
+        assertEquals(instant(9, 10), stay.start)
+        assertEquals(instant(17, 0), stay.end)
+        assertEquals(instant(17, 0), move.start)
+        assertEquals(1112.0, (move as Move).distanceMeters, 5.0)
+        assertEquals(north(0), timeline.positionAt(instant(16, 59)))
+    }
+
+    @Test
+    fun `the last stay lasts until the end of the day`() {
+        val records =
+            listOf(
+                record(9, 0, north(10), UserActivity.OnFoot),
+                record(9, 10, north(0), UserActivity.Still),
+            )
+
+        val timeline = timelineOf(records, listOf(home), dayEnd = at(20, 0))
+
+        assertEquals(instant(20, 0), timeline.entries.last().end)
+        assertEquals(home, (timeline.entries.last() as Stay).place)
+    }
+
+    @Test
+    fun `a last position on the move is not held`() {
+        val records =
+            listOf(
+                record(9, 0, north(10), UserActivity.OnFoot),
+                record(9, 10, north(20), UserActivity.OnFoot),
+            )
+
+        val timeline = timelineOf(records, emptyList(), dayEnd = at(20, 0))
+
+        assertEquals(instant(9, 10), timeline.entries.single().end)
+    }
+
+    @Test
+    fun `a day at home begins with the stay of the day before`() {
+        val records = listOf(yesterday(21, north(0), UserActivity.Still))
+
+        val timeline = timelineOf(records, listOf(home), dayEnd = at(20, 0))
+
+        val stay = timeline.entries.single() as Stay
+        assertEquals(home, stay.place)
+        assertEquals(instant(0, 0), stay.start)
+        assertEquals(instant(20, 0), stay.end)
+    }
+
+    @Test
+    fun `a position of the day before, on the move and long ago, says nothing about the day`() {
+        val records =
+            listOf(
+                yesterday(21, north(0), UserActivity.InVehicle),
+                record(9, 0, north(50), UserActivity.OnFoot),
+                record(9, 10, north(55), UserActivity.OnFoot),
+            )
+
+        val timeline = timelineOf(records, emptyList())
+
+        assertEquals(instant(9, 0), timeline.points.first().time)
+        assertEquals(instant(9, 0), timeline.entries.single().start)
+    }
+
+    @Test
+    fun `a phone that doesn't know its activity and hasn't moved for long was still`() {
+        val records =
+            listOf(
+                record(9, 0, north(0), UserActivity.Unknown),
+                record(13, 0, north(1), UserActivity.Unknown),
+                record(13, 2, north(5), UserActivity.Unknown),
+                record(13, 4, north(10), UserActivity.Unknown),
+            )
+
+        val timeline = timelineOf(records, emptyList())
+
+        val stay = timeline.entries.first() as Stay
+        assertEquals(instant(9, 0), stay.start)
+        assertEquals(instant(13, 0), stay.end)
+    }
+
+    @Test
+    fun `turning up elsewhere after a long silence is no travel of its own`() {
+        val records =
+            listOf(
+                record(9, 0, home.center, UserActivity.Still),
+                record(15, 0, school.center, UserActivity.Still),
+            )
+
+        val timeline = timelineOf(records, listOf(home, school))
+
+        assertEquals(listOf(home, school), timeline.entries.map { (it as Stay).place })
+        assertEquals(instant(15, 0), timeline.entries.first().end)
+    }
+
+    @Test
+    fun `the unknown activity of who starts moving is part of the move that follows`() {
+        val records =
+            listOf(
+                record(9, 0, north(0), UserActivity.Still),
+                record(12, 0, north(0), UserActivity.Unknown),
+                record(12, 1, north(2), UserActivity.InVehicle),
+                record(12, 5, north(20), UserActivity.InVehicle),
+            )
+
+        val timeline = timelineOf(records, emptyList())
+
+        val (_, move) = timeline.entries
+        assertEquals(2, timeline.entries.size)
+        assertEquals(UserActivity.InVehicle, (move as Move).activity)
+        assertEquals(instant(12, 0), move.start)
     }
 }

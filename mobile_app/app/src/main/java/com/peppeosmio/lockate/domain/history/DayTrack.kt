@@ -5,45 +5,45 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-/** A still phone posts every 10 minutes, and the server says it stopped sharing after 30 */
-val SHARING_TIMEOUT: Duration = 30.minutes
+/** On the move the positions come every 50 m, so a longer silence means that we don't know */
+val NO_DATA_TIMEOUT: Duration = 30.minutes
 
 enum class TrackKind {
     Moving,
     Still,
-    NotSharing,
+    NoData,
 }
 
 @OptIn(ExperimentalTime::class)
 data class TrackSegment(val start: Instant, val end: Instant, val kind: TrackKind)
 
 /**
- * What a member was doing over a day, for the bar of the group's history. The server doesn't know
- * when someone paused sharing, so a member counts as sharing from a position until
- * [SHARING_TIMEOUT] after it, the same rule that says they stopped sharing on the map, and a day
- * before the first position or after the last one is time not sharing.
+ * What a member was doing over a day, for the bar of the group's history. A stay lasts however long
+ * it is, since a still phone sends nothing, while on the move there is no data from
+ * [NO_DATA_TIMEOUT] after a position until the next one.
  */
 @OptIn(ExperimentalTime::class)
 fun DayTimeline.trackSegments(dayStart: Instant, dayEnd: Instant): List<TrackSegment> {
     val segments = buildList {
         val first = points.firstOrNull()
-        add(TrackSegment(dayStart, first?.time ?: dayEnd, TrackKind.NotSharing))
+        add(TrackSegment(dayStart, first?.time ?: dayEnd, TrackKind.NoData))
         points.zipWithNext().forEach { (a, b) ->
-            val sharingUntil = minOf(b.time, a.time + SHARING_TIMEOUT)
             val middle = a.time + (b.time - a.time) / 2
+            val knownUntil =
+                if (entryAt(middle) is Stay) b.time else minOf(b.time, a.time + NO_DATA_TIMEOUT)
             add(
                 TrackSegment(
                     a.time,
-                    sharingUntil,
+                    knownUntil,
                     kindOfEntryAt(middle) ?: kindOfEntryAt(a.time) ?: TrackKind.Still,
                 )
             )
-            add(TrackSegment(sharingUntil, b.time, TrackKind.NotSharing))
+            add(TrackSegment(knownUntil, b.time, TrackKind.NoData))
         }
         points.lastOrNull()?.let { last ->
-            val until = minOf(dayEnd, last.time + SHARING_TIMEOUT)
+            val until = minOf(dayEnd, last.time + NO_DATA_TIMEOUT)
             add(TrackSegment(last.time, until, kindOfEntryAt(last.time) ?: TrackKind.Still))
-            add(TrackSegment(until, dayEnd, TrackKind.NotSharing))
+            add(TrackSegment(until, dayEnd, TrackKind.NoData))
         }
     }
     return segments.filter { it.end > it.start }.mergeNeighbours()
@@ -72,4 +72,4 @@ private fun List<TrackSegment>.mergeNeighbours(): List<TrackSegment> = buildList
 fun List<TrackSegment>.kindAt(time: Instant): TrackKind =
     firstOrNull { time >= it.start && time < it.end }?.kind
         ?: lastOrNull()?.kind
-        ?: TrackKind.NotSharing
+        ?: TrackKind.NoData

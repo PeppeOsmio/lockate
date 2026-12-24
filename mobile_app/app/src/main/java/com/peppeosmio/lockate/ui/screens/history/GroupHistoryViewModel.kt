@@ -164,10 +164,8 @@ class GroupHistoryViewModel(
                 val places = _state.value.places
                 val members = people.map { member ->
                     val records =
-                        saved[member.id]
-                            .orEmpty()
-                            .withLastKnown(member.lastLocationRecord, start, nextDay)
-                    val timeline = buildTimeline(records, places)
+                        saved[member.id].orEmpty().withLastKnown(member.lastLocationRecord, nextDay)
+                    val timeline = buildTimeline(records, places, start, end)
                     MemberDay(
                         id = member.id,
                         name = member.name.trim(),

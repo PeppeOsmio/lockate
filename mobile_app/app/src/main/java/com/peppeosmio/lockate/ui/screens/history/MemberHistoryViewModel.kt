@@ -144,9 +144,9 @@ class MemberHistoryViewModel(
                         from = start,
                         to = nextDay,
                     )
-                val records = saved.withLastKnown(lastKnown, start, nextDay)
+                val records = saved.withLastKnown(lastKnown, nextDay)
                 dayRecords = records
-                val timeline = buildTimeline(records, _state.value.places)
+                val timeline = buildTimeline(records, _state.value.places, start, end)
                 _state.update {
                     it.copy(
                         isLoading = false,
@@ -178,7 +178,12 @@ class MemberHistoryViewModel(
         viewModelScope.launch {
             val places = anonymousGroupService.listPlaces(groupInternalId)
             if (places == _state.value.places) return@launch
-            _state.update { it.copy(places = places, timeline = buildTimeline(dayRecords, places)) }
+            _state.update {
+                it.copy(
+                    places = places,
+                    timeline = buildTimeline(dayRecords, places, it.dayStart, it.dayEnd),
+                )
+            }
         }
     }
 
