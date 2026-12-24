@@ -41,11 +41,7 @@ public class ApiKeyAuthFilter extends OncePerRequestFilter {
     var path = request.getRequestURI();
     var whitelistPaths =
         List.of(
-            "/api/v1/api-key/required",
-            "/api/v1/health",
-            "/api/version",
-            "/api/v1/jobs/retention",
-            "/api/v1/jobs/presence");
+            "/api/v1/api-key/required", "/api/v1/health", "/api/version", "/api/v1/jobs/retention");
     // The admin API has its own key in the same header, checked by AdminAuthInterceptor; the jobs
     // have their own token, checked by JobsController
     if (whitelistPaths.contains(path)

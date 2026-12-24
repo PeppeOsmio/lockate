@@ -63,7 +63,6 @@ function OverviewContent({ overview }: { overview: Overview }) {
             {
               label: 'Members',
               value: counts.members,
-              detail: overview.onlineMembers !== null && `${overview.onlineMembers} online now`,
             },
             {
               label: 'Notifications',

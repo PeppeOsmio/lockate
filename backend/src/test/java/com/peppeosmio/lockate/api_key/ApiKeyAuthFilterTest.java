@@ -81,13 +81,11 @@ class ApiKeyAuthFilterTest {
 
   @Test
   void doFilterInternal_jobs_areLeftToTheJobsTokenCheck() throws Exception {
-    for (var job : new String[] {"retention", "presence"}) {
-      request.setRequestURI("/api/v1/jobs/" + job);
+    request.setRequestURI("/api/v1/jobs/retention");
 
-      filter.doFilterInternal(request, response, filterChain);
-    }
+    filter.doFilterInternal(request, response, filterChain);
 
-    verify(filterChain, org.mockito.Mockito.times(2)).doFilter(request, response);
+    verify(filterChain).doFilter(request, response);
     verify(apiKeyService, never()).verifyApiKey(any());
   }
 

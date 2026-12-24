@@ -18,7 +18,6 @@ public record AdminOverviewDto(
     String locationRetentionCron,
     boolean databaseUp,
     Counts counts,
-    Long onlineMembers,
     JobStatus locationRetention) {
 
   /** {@code inactiveGroups}: older than 30 days with no position saved in the last 30 */

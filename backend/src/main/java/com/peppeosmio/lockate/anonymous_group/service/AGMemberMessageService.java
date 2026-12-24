@@ -6,7 +6,6 @@ import com.peppeosmio.lockate.anonymous_group.dto.AGPostLocationReqDto;
 import com.peppeosmio.lockate.anonymous_group.dto.AGPostLocationResDto;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGNotFoundException;
 import com.peppeosmio.lockate.anonymous_group.exceptions.PlacesChangedException;
-import com.peppeosmio.lockate.anonymous_group.presence.AGPresenceService;
 import com.peppeosmio.lockate.anonymous_group.security.AGMemberAuthentication;
 import com.peppeosmio.lockate.common.classes.RateLimiter;
 import com.peppeosmio.lockate.common.dto.EncryptedDataDto;
@@ -32,16 +31,13 @@ public class AGMemberMessageService {
   static final int MAX_LOCATIONS_PER_MINUTE = 120;
 
   private final AnonymousGroupService anonymousGroupService;
-  private final AGPresenceService presenceService;
   // per instance: a member's posts go to one instance at a time, unless a load balancer spreads
   // them
   private final RateLimiter<UUID> locations =
       new RateLimiter<>(MAX_LOCATIONS_PER_MINUTE, Duration.ofMinutes(1), Clock.systemUTC());
 
-  public AGMemberMessageService(
-      AnonymousGroupService anonymousGroupService, AGPresenceService presenceService) {
+  public AGMemberMessageService(AnonymousGroupService anonymousGroupService) {
     this.anonymousGroupService = anonymousGroupService;
-    this.presenceService = presenceService;
   }
 
   /** Everything is checked before anything is published, so a bad request publishes nothing. */
@@ -78,7 +74,6 @@ public class AGMemberMessageService {
         authentication,
         new AGMemberMessageReqDto(
             dto.encryptedCoordinates(), dto.encryptedActivity(), dto.encryptedBattery()));
-    presenceService.onLocation(anonymousGroupId, memberId);
     // ids and time only, which the server stores anyway: turned on with LOCATION_LOGGING_LEVEL
     log.debug("[Location] group={} member={} posted", anonymousGroupId, memberId);
     for (var placeEvent : placeEvents) {
@@ -86,10 +81,5 @@ public class AGMemberMessageService {
           anonymousGroupId, authentication, new AGPlaceEventReqDto(placeEvent));
     }
     return new AGPostLocationResDto(placesVersion);
-  }
-
-  /** The member turned sharing off: the others learn it now rather than after the timeout. */
-  public void pause(UUID anonymousGroupId, AGMemberAuthentication authentication) {
-    presenceService.pause(anonymousGroupId, authentication.getId());
   }
 }

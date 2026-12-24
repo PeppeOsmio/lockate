@@ -105,12 +105,6 @@ public class SecuredAGController {
     locationRequestService.request(anonymousGroupId, authentication.getId());
   }
 
-  @PostMapping("/{anonymousGroupId}/members/pause")
-  @ResponseStatus(HttpStatus.OK)
-  void pause(@PathVariable UUID anonymousGroupId, AGMemberAuthentication authentication) {
-    agMemberMessageService.pause(anonymousGroupId, authentication);
-  }
-
   @PostMapping("/{anonymousGroupId}/members/{agMemberId}/promote")
   @ResponseStatus(HttpStatus.OK)
   void promoteMember(

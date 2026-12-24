@@ -8,7 +8,7 @@ import Typography from '@mui/material/Typography'
 export interface Stat {
   label: string
   value: ReactNode
-  // Shown under the value, like "2 online"
+  // Shown under the value, like "members registered"
   detail?: ReactNode
   // Where clicking it goes, such as the list it counts
   to?: string

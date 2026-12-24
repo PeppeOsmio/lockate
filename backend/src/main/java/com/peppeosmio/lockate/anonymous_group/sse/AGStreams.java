@@ -121,8 +121,7 @@ public class AGStreams {
       }
       var aboutUs = ownMemberId.equals(frame.memberId());
       var type = frame.type();
-      if (aboutUs
-          && (AGFrameDto.PLACE_EVENT.equals(type) || AGFrameDto.MEMBER_PRESENCE.equals(type))) {
+      if (aboutUs && AGFrameDto.PLACE_EVENT.equals(type)) {
         return;
       }
       queueOrHold(SseEmitter.event().name("frame").data(message));

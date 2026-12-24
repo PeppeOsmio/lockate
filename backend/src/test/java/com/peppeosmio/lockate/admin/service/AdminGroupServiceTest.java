@@ -18,14 +18,12 @@ import com.peppeosmio.lockate.admin.repository.AdminGroupRepository.Sort;
 import com.peppeosmio.lockate.anonymous_group.classes.AGMemberRef;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGNotFoundException;
 import com.peppeosmio.lockate.anonymous_group.location.AGLastLocationService;
-import com.peppeosmio.lockate.anonymous_group.presence.AGPresenceService;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,7 +36,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class AdminGroupServiceTest {
 
   @Mock private AdminGroupRepository repository;
-  @Mock private AGPresenceService presenceService;
   @Mock private AGLastLocationService lastLocationService;
 
   private AdminGroupService service;
@@ -49,7 +46,7 @@ class AdminGroupServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new AdminGroupService(repository, presenceService, lastLocationService);
+    service = new AdminGroupService(repository, lastLocationService);
   }
 
   private GroupRow group(UUID id, LocalDateTime lastLocationAt) {
@@ -72,7 +69,6 @@ class AdminGroupServiceTest {
         .thenReturn(List.of(group(groupId, saved)));
     when(repository.findMembers(List.of(groupId)))
         .thenReturn(List.of(member(memberA, groupId, saved), member(memberB, groupId, null)));
-    when(presenceService.online(List.of(refA, refB))).thenReturn(Set.of(refA));
     when(lastLocationService.lastTimes(List.of(refA, refB))).thenReturn(Map.of(refA, live));
 
     var result = service.list(new AdminGroupQueryDto(null, null, null, null, null, null));
@@ -84,7 +80,6 @@ class AdminGroupServiceTest {
     assertThat(dto.adminCount()).isEqualTo(1);
     assertThat(dto.pushRegisteredCount()).isEqualTo(1);
     assertThat(dto.placeCount()).isEqualTo(3);
-    assertThat(dto.onlineCount()).isEqualTo(1);
     assertThat(dto.lastLocationAt()).isEqualTo(live);
   }
 
@@ -97,14 +92,12 @@ class AdminGroupServiceTest {
         .thenReturn(List.of(group(groupId, saved)));
     when(repository.findMembers(List.of(groupId)))
         .thenReturn(List.of(member(memberA, groupId, saved)));
-    when(presenceService.online(List.of(refA))).thenReturn(Set.of());
     when(lastLocationService.lastTimes(List.of(refA))).thenReturn(Map.of());
 
     var dto =
         service.list(new AdminGroupQueryDto(null, null, null, null, null, null)).items().getFirst();
 
     assertThat(dto.lastLocationAt()).isEqualTo(saved);
-    assertThat(dto.onlineCount()).isZero();
   }
 
   @Test
@@ -140,7 +133,7 @@ class AdminGroupServiceTest {
   }
 
   @Test
-  void members_giveOnlineAndTheNewestPositionTime() throws Exception {
+  void members_giveTheNewestPositionTime() throws Exception {
     var memberA = UUID.randomUUID();
     var memberB = UUID.randomUUID();
     var refA = new AGMemberRef(groupId, memberA);
@@ -149,16 +142,13 @@ class AdminGroupServiceTest {
     when(repository.findGroup(groupId)).thenReturn(Optional.of(group(groupId, saved)));
     when(repository.findMembers(List.of(groupId)))
         .thenReturn(List.of(member(memberA, groupId, saved), member(memberB, groupId, null)));
-    when(presenceService.online(List.of(refA, refB))).thenReturn(Set.of(refA));
     when(lastLocationService.lastTimes(List.of(refA, refB))).thenReturn(Map.of(refA, live));
 
     var result = service.members(groupId);
 
     assertThat(result).hasSize(2);
-    assertThat(result.get(0).online()).isTrue();
     assertThat(result.get(0).pushRegistered()).isTrue();
     assertThat(result.get(0).lastLocationAt()).isEqualTo(live);
-    assertThat(result.get(1).online()).isFalse();
     assertThat(result.get(1).lastLocationAt()).isNull();
   }
 

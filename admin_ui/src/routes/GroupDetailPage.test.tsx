@@ -12,7 +12,6 @@ const member: AGMember = {
   id: 'f7b09133-1337-4532-b508-7653b30ae0f4',
   createdAt: '2026-11-05T09:12:28',
   isAGAdmin: false,
-  online: true,
   pushRegistered: false,
   lastLocationAt: null,
 }
@@ -21,7 +20,6 @@ const admin: AGMember = {
   id: '22750cc3-c65b-43e9-a7c2-7db1e4ac1255',
   createdAt: '2026-11-01T09:12:28',
   isAGAdmin: true,
-  online: false,
   pushRegistered: true,
   lastLocationAt: '2026-11-20T09:00:00',
 }
@@ -31,7 +29,6 @@ const group = {
   createdAt: '2026-11-01T09:12:28',
   memberCount: 2,
   adminCount: 1,
-  onlineCount: 1,
   pushRegisteredCount: 1,
   placeCount: 2,
   lastLocationAt: '2026-11-20T09:00:00',
@@ -75,7 +72,7 @@ describe('GroupDetailPage', () => {
     expect(await screen.findByText('No members in this group.')).toBeInTheDocument()
   })
 
-  it('shows who is online and asks before removing the last admin', async () => {
+  it('asks before removing the last admin', async () => {
     const setGroupMemberAdmin = vi.fn().mockResolvedValue(undefined)
     renderPage(<GroupDetailPage />, {
       client: {
@@ -87,10 +84,7 @@ describe('GroupDetailPage', () => {
       route: `/groups/${GROUP_ID}`,
     })
 
-    const table = within(await screen.findByRole('table'))
-    expect(table.getByText('Online')).toBeInTheDocument()
-    expect(table.getByText('Offline')).toBeInTheDocument()
-    await userEvent.click(screen.getByLabelText(`Admin ${admin.id}`))
+    await userEvent.click(await screen.findByLabelText(`Admin ${admin.id}`))
 
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText('Remove the last admin?')).toBeInTheDocument()

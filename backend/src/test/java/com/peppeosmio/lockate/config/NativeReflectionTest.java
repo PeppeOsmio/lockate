@@ -23,7 +23,6 @@ import com.peppeosmio.lockate.invite.dto.LinkInviteCreateReqDto;
 import com.peppeosmio.lockate.invite.dto.LinkInviteDto;
 import com.peppeosmio.lockate.invite.dto.LinkInviteLookupDto;
 import com.peppeosmio.lockate.invite.dto.LinkInvitesDto;
-import com.peppeosmio.lockate.jobs.dto.PresenceRunDto;
 import com.peppeosmio.lockate.jobs.dto.RetentionRunDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.aot.hint.RuntimeHints;
@@ -109,16 +108,6 @@ class NativeReflectionTest {
     assertThat(
             RuntimeHintsPredicates.reflection()
                 .onMethodInvocation(RetentionRunDto.class, "deletedInvites"))
-        .accepts(hints);
-  }
-
-  @Test
-  void presenceRunDto_registersAccessors() {
-    register(PresenceRunDto.class);
-
-    assertThat(
-            RuntimeHintsPredicates.reflection()
-                .onMethodInvocation(PresenceRunDto.class, "wentOffline"))
         .accepts(hints);
   }
 

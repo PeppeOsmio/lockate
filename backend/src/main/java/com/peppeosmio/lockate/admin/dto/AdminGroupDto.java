@@ -12,7 +12,6 @@ public record AdminGroupDto(
     LocalDateTime createdAt,
     long memberCount,
     long adminCount,
-    long onlineCount,
     long pushRegisteredCount,
     long placeCount,
     LocalDateTime lastLocationAt) {}

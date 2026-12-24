@@ -19,8 +19,7 @@ class AdminOverviewControllerTest {
   @Test
   void overview_answersTheServicesOverview() {
     var overview =
-        new AdminOverviewDto(
-            "0.9.0", List.of(1), null, false, null, 0, 0, "", true, null, null, null);
+        new AdminOverviewDto("0.9.0", List.of(1), null, false, null, 0, 0, "", true, null, null);
     when(service.overview()).thenReturn(overview);
 
     assertThat(new AdminOverviewController(service).overview()).isSameAs(overview);

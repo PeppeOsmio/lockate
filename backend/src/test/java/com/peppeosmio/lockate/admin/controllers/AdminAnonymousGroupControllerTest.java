@@ -41,8 +41,7 @@ class AdminAnonymousGroupControllerTest {
   @Test
   void listGroups_delegatesToAdminGroupService() {
     var dto =
-        new AdminGroupDto(
-            UUID.randomUUID(), LocalDateTime.now(ZoneOffset.UTC), 2, 1, 0, 1, 0, null);
+        new AdminGroupDto(UUID.randomUUID(), LocalDateTime.now(ZoneOffset.UTC), 2, 1, 1, 0, null);
     var page = new PageResponseDto<>(List.of(dto), 0, 20, 1L, 1);
     var query = new AdminGroupQueryDto(0, 20, "449b", "members", 7, null);
     when(adminGroupService.list(query)).thenReturn(page);
@@ -55,7 +54,7 @@ class AdminAnonymousGroupControllerTest {
   @Test
   void getGroup_delegatesToAdminGroupService() throws Exception {
     var groupId = UUID.randomUUID();
-    var dto = new AdminGroupDto(groupId, LocalDateTime.now(ZoneOffset.UTC), 2, 1, 0, 1, 0, null);
+    var dto = new AdminGroupDto(groupId, LocalDateTime.now(ZoneOffset.UTC), 2, 1, 1, 0, null);
     when(adminGroupService.get(groupId)).thenReturn(dto);
 
     assertThat(controller.getGroup(groupId)).isEqualTo(dto);
@@ -73,8 +72,7 @@ class AdminAnonymousGroupControllerTest {
   void listMembers_delegatesToAdminGroupService() throws Exception {
     var groupId = UUID.randomUUID();
     var dto =
-        new AdminMemberDto(
-            UUID.randomUUID(), LocalDateTime.now(ZoneOffset.UTC), false, true, true, null);
+        new AdminMemberDto(UUID.randomUUID(), LocalDateTime.now(ZoneOffset.UTC), false, true, null);
     when(adminGroupService.members(groupId)).thenReturn(List.of(dto));
 
     assertThat(controller.listMembers(groupId)).containsExactly(dto);

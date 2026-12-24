@@ -7,26 +7,21 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The member_live table: each member's last position, when it was last saved to the history and
- * since when the member is announced online. Every change is one statement on the member's row, so
- * concurrent posts of the same member wait for each other.
+ * The member_live table: each member's last position and when it was last saved to the history.
+ * Every change is one statement on the member's row, so concurrent posts of the same member wait
+ * for each other.
  */
 @Repository
 public class MemberLiveRepository {
-
-  /** A member who stopped sending, and when it last did */
-  public record WentOffline(UUID anonymousGroupId, UUID memberId, LocalDateTime lastSeen) {}
 
   private final NamedParameterJdbcTemplate jdbc;
 
@@ -147,80 +142,6 @@ public class MemberLiveRepository {
               rs.getObject("recorded_at", LocalDateTime.class));
         });
     return times;
-  }
-
-  /**
-   * Writes only when the member was offline, so the posts of a member already online add no write.
-   *
-   * @return whether the member was offline until now, and so must be announced online
-   */
-  public boolean markOnline(UUID memberId, LocalDateTime now) {
-    var becameOnline =
-        jdbc.queryForList(
-            """
-            UPDATE member_live SET online_since = :now
-            WHERE member_id = :memberId AND online_since IS NULL
-            RETURNING true
-            """,
-            new MapSqlParameterSource().addValue("memberId", memberId).addValue("now", now),
-            Boolean.class);
-    return becameOnline.stream().anyMatch(Boolean.TRUE::equals);
-  }
-
-  /**
-   * @return when the member last sent, if it was online until now
-   */
-  public Optional<LocalDateTime> markOffline(UUID memberId) {
-    return jdbc
-        .queryForList(
-            """
-            UPDATE member_live SET online_since = NULL
-            WHERE member_id = :memberId AND online_since IS NOT NULL
-            RETURNING recorded_at
-            """,
-            new MapSqlParameterSource("memberId", memberId),
-            LocalDateTime.class)
-        .stream()
-        .findFirst();
-  }
-
-  /** Marks offline the online members whose last position is before the cutoff */
-  public List<WentOffline> markOfflineSentBefore(LocalDateTime cutoff) {
-    return jdbc.query(
-        """
-        UPDATE member_live SET online_since = NULL
-        WHERE online_since IS NOT NULL AND recorded_at < :cutoff
-        RETURNING anonymous_group_id, member_id, recorded_at
-        """,
-        new MapSqlParameterSource("cutoff", cutoff),
-        (rs, row) ->
-            new WentOffline(
-                rs.getObject("anonymous_group_id", UUID.class),
-                rs.getObject("member_id", UUID.class),
-                rs.getObject("recorded_at", LocalDateTime.class)));
-  }
-
-  /** The members announced online */
-  public Set<UUID> online(List<UUID> memberIds) {
-    if (memberIds.isEmpty()) {
-      return Set.of();
-    }
-    return new HashSet<>(
-        jdbc.queryForList(
-            "SELECT member_id FROM member_live"
-                + " WHERE member_id IN (:memberIds) AND online_since IS NOT NULL",
-            new MapSqlParameterSource("memberIds", memberIds),
-            UUID.class));
-  }
-
-  /** How many members are online in every group */
-  public long countOnline() {
-    var count =
-        jdbc.queryForObject(
-            "SELECT count(*) FROM member_live WHERE online_since IS NOT NULL",
-            new MapSqlParameterSource(),
-            Long.class);
-    return count == null ? 0 : count;
   }
 
   public void delete(UUID memberId) {
