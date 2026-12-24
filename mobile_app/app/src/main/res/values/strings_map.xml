@@ -24,7 +24,13 @@
     <string name="map_ago_just_now">just now</string>
     <string name="map_ago_minutes">%1$d min ago</string>
     <string name="map_ago_hours">%1$d h ago</string>
-    <string name="map_ago_days">%1$d d ago</string>
+    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
+    <plurals name="map_ago_yesterday">
+        <item quantity="one">yesterday at %1$s</item>
+        <item quantity="other">yesterday at %1$s</item>
+    </plurals>
+    <string name="map_updated">Updated %1$s</string>
+    <string name="map_activity_updated">%1$s · updated %2$s</string>
     <string name="map_no_location_yet">No location yet</string>
     <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
     <plurals name="map_datetime_today">

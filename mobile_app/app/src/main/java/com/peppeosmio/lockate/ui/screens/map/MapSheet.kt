@@ -53,8 +53,6 @@ import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.ui.composables.MemberRow
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.AGDetailsState
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.dotColor
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -106,7 +104,6 @@ fun MapSheetPeek(
         isMe = member.id == details.anonymousGroup!!.memberId,
         isFollowing = content is SheetContent.Following,
         status = memberStatus(member, now),
-        freshness = memberFreshness(member, now),
         actions = actions,
     )
 }
@@ -136,7 +133,6 @@ fun MapSheetHeader(
             MemberSettingsHeader(
                 member = member,
                 isMe = member.id == details.anonymousGroup!!.memberId,
-                freshness = memberFreshness(member, now),
                 onBack = actions.onCloseMemberSettings,
             )
         }
@@ -275,7 +271,6 @@ private fun MemberRows(
 ) {
     for (member in members) {
         val isMe = member.id == group.memberId
-        val freshness = memberFreshness(member, now)
         MemberRow(
             name = member.name,
             nameSuffix = if (isMe) stringResource(R.string.map_you) else null,
@@ -283,8 +278,6 @@ private fun MemberRows(
             supporting = memberStatus(member, now).asString(),
             isMe = isMe,
             activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
-            paused = freshness == LastSeenFreshness.Stale,
-            statusColor = freshness.dotColor(),
             battery = member.lastLocationRecord?.battery,
             onClick = { actions.onSelectMember(member.id) },
             trailing =

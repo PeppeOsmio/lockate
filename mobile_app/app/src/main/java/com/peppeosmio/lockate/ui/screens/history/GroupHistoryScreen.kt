@@ -248,7 +248,7 @@ private fun MemberAtTime(mapState: MapState, member: MemberDay, time: Instant) {
                     id = member.id,
                     name = member.name,
                     coordinates = position,
-                    isOld = !isKnown,
+                    isFaded = !isKnown,
                     isSelected = false,
                     activity =
                         (member.timeline.entryAt(time) as? Move)?.activity ?: UserActivity.Still,

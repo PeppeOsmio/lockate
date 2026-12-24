@@ -6,9 +6,7 @@ import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.domain.anonymous_group.nearestContaining
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.AGDetailsState
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.label
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.lastSeenFreshness
 import com.peppeosmio.lockate.utils.DateTimeUtils
 import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.ExperimentalTime
@@ -79,28 +77,26 @@ fun opensSheet(previous: SheetContent?, next: SheetContent): Boolean =
     }
 
 /**
- * One line about a member: how (moving) and how long ago, e.g. "Still · just now" or "On foot · 1
- * min ago". The place is shown apart, at the end of the row or in Last location. An old position
- * reads the same, with its age: the grey dot and avatar say it is old.
+ * One line about a member: how they were moving and how long ago we knew it, e.g. "Still · just
+ * now" or "In a vehicle · updated 3 h ago". The place is shown apart, at the end of the row or in
+ * Last location.
  */
 @OptIn(ExperimentalTime::class)
 fun memberStatus(member: AGMember, now: Instant): UiText {
     val record = member.lastLocationRecord ?: return UiText.Res(R.string.map_no_location_yet)
     val ago = DateTimeUtils.formatRelative(record.timestamp.toInstant(TimeZone.UTC), now)
     val activity = record.activity.takeIf { it != UserActivity.Unknown }?.label
-    return listOfNotNull(activity, ago).reduce { first, second ->
-        UiText.Res(R.string.map_join_dot, first, second)
+    val isNow = ago == UiText.Res(R.string.map_ago_just_now)
+    return when {
+        activity == null -> if (isNow) ago else UiText.Res(R.string.map_updated, ago)
+        isNow -> UiText.Res(R.string.map_join_dot, activity, ago)
+        else -> UiText.Res(R.string.map_activity_updated, activity, ago)
     }
 }
 
 /** The place the member's last position is in, if any */
 fun memberPlace(member: AGMember, places: List<Place>): Place? =
     member.lastLocationRecord?.let { places.nearestContaining(it.coordinates) }
-
-/** Whether the member's last position is recent, for the dot next to their status */
-@OptIn(ExperimentalTime::class)
-fun memberFreshness(member: AGMember, now: Instant): LastSeenFreshness =
-    lastSeenFreshness(member.lastLocationRecord?.timestamp, now)
 
 /** Who is inside each place, for the places that have someone in them */
 fun occupiedPlaces(

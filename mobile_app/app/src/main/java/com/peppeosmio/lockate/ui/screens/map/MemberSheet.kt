@@ -51,8 +51,6 @@ import com.peppeosmio.lockate.ui.composables.CheckSwitch
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
 import com.peppeosmio.lockate.ui.composables.NameLine
 import com.peppeosmio.lockate.ui.composables.StatusLine
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LastSeenFreshness
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.dotColor
 import com.peppeosmio.lockate.utils.UiText
 import com.peppeosmio.lockate.utils.friendlyDateTime
 import com.peppeosmio.lockate.utils.friendlyDay
@@ -67,7 +65,6 @@ import kotlin.time.Instant
 private fun MemberTitle(
     member: AGMember,
     isMe: Boolean,
-    freshness: LastSeenFreshness,
     onBack: () -> Unit,
     backDescription: String,
     text: @Composable () -> Unit,
@@ -88,7 +85,6 @@ private fun MemberTitle(
             memberId = member.id,
             isMe = isMe,
             activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
-            paused = freshness == LastSeenFreshness.Stale,
             size = 48.dp,
         )
         Spacer(Modifier.size(16.dp))
@@ -106,13 +102,11 @@ fun MemberHeader(
     isMe: Boolean,
     isFollowing: Boolean,
     status: UiText,
-    freshness: LastSeenFreshness,
     actions: MapSheetActions,
 ) {
     MemberTitle(
         member,
         isMe,
-        freshness,
         onBack = actions.onBackToGroup,
         backDescription = stringResource(R.string.map_back_to_group),
     ) {
@@ -123,7 +117,6 @@ fun MemberHeader(
         )
         StatusLine(
             text = status.asString(),
-            dotColor = freshness.dotColor(),
             modifier = Modifier.padding(top = 2.dp),
             maxLines = 2,
             battery = member.lastLocationRecord?.battery,
@@ -260,13 +253,11 @@ fun MemberBody(
 fun MemberSettingsHeader(
     member: AGMember,
     isMe: Boolean,
-    freshness: LastSeenFreshness,
     onBack: () -> Unit,
 ) {
     MemberTitle(
         member,
         isMe,
-        freshness,
         onBack = onBack,
         backDescription = stringResource(R.string.common_back),
     ) {

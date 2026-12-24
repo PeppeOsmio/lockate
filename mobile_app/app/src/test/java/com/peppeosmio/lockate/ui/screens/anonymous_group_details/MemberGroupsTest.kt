@@ -15,7 +15,6 @@ class MemberGroupsTest {
             id = id,
             name = name,
             coordinates = Coordinates(41.89, 12.49),
-            isOld = false,
             isSelected = false,
         )
 

@@ -189,7 +189,6 @@ private fun HistoryMap(
                             id = state.memberId,
                             name = state.memberName,
                             coordinates = position,
-                            isOld = false,
                             isSelected = true,
                             activity =
                                 (state.timeline.entryAt(state.selectedTime) as? Move)?.activity

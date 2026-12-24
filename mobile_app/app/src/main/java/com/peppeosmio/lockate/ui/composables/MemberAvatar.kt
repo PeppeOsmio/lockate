@@ -26,7 +26,7 @@ import com.peppeosmio.lockate.ui.theme.memberColor
 
 /**
  * The initials of a member on their own colour (primary for this phone's member). A moving
- * [activity] adds a badge in its colour; a member who [paused] sharing is greyed out.
+ * [activity] adds a badge in its colour; [isFaded] greys them out.
  */
 @Composable
 fun MemberAvatar(
@@ -35,13 +35,13 @@ fun MemberAvatar(
     modifier: Modifier = Modifier,
     isMe: Boolean = false,
     activity: UserActivity = UserActivity.Unknown,
-    paused: Boolean = false,
+    isFaded: Boolean = false,
     size: Dp = 40.dp,
 ) {
     val scheme = MaterialTheme.colorScheme
     val (container, content) =
         when {
-            paused -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
+            isFaded -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
             isMe -> scheme.primary to scheme.onPrimary
             else -> memberColor(memberId).let { it.color to it.onColor }
         }
@@ -58,7 +58,7 @@ fun MemberAvatar(
                 color = content,
             )
         }
-        val badge = if (paused) null else activity.badgeIcon()
+        val badge = if (isFaded) null else activity.badgeIcon()
         if (badge != null) {
             Box(
                 modifier =
@@ -110,7 +110,7 @@ private fun MemberAvatarPreview() {
             MemberAvatar(name = "Marco", memberId = "a", activity = UserActivity.InVehicle)
             MemberAvatar(name = "Sara Rossi", memberId = "b", activity = UserActivity.OnFoot)
             MemberAvatar(name = "Luca", memberId = "c", activity = UserActivity.OnBicycle)
-            MemberAvatar(name = "Anna", memberId = "d", paused = true)
+            MemberAvatar(name = "Anna", memberId = "d", isFaded = true)
         }
     }
 }
