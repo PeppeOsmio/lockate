@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
@@ -120,6 +121,26 @@ class AGPushSenderTest {
             AGFrameDto.class);
     assertThat(opened.type()).isEqualTo(AGFrameDto.GROUP_DELETED);
     verifyNoInteractions(agMemberRepository);
+  }
+
+  private JsonNode relayBodyOf(AGFrameDto frame) {
+    relayBodies.clear();
+    sender(relayUrl()).send(List.of(target()), frame);
+    return objectMapper.readTree(relayBodies.getFirst());
+  }
+
+  @Test
+  void send_whatIsOnlyWorthKnowingAtOnce_expires() {
+    var placeEvent = AGFrameDto.placeEventOf(memberId, null);
+
+    assertThat(relayBodyOf(AGFrameDto.locationRequest()).get("ttlSeconds").asInt()).isEqualTo(60);
+    assertThat(relayBodyOf(placeEvent).get("ttlSeconds").asInt()).isEqualTo(3600);
+  }
+
+  @Test
+  void send_aRemovalOrADeletedGroup_waitsForThePhone() {
+    assertThat(relayBodyOf(AGFrameDto.memberLeft(memberId)).has("ttlSeconds")).isFalse();
+    assertThat(relayBodyOf(AGFrameDto.groupDeleted()).has("ttlSeconds")).isFalse();
   }
 
   @Test

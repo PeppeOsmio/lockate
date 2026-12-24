@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,7 @@ class PushResourceTest {
   @Test
   void aPushFcmTakesIs200() {
     var token = token();
-    when(fcmClient.send(anyString(), any())).thenReturn(FcmClient.Result.SENT);
+    when(fcmClient.send(anyString(), any(), any())).thenReturn(FcmClient.Result.SENT);
 
     given()
         .contentType("application/json")
@@ -42,12 +43,36 @@ class PushResourceTest {
         .then()
         .statusCode(200);
 
-    verify(fcmClient).send(token, Map.of("r", "id", "c", "sealed"));
+    verify(fcmClient).send(token, Map.of("r", "id", "c", "sealed"), null);
+  }
+
+  @Test
+  void theTtlIsPassedToFcm() {
+    var token = token();
+    when(fcmClient.send(anyString(), any(), any())).thenReturn(FcmClient.Result.SENT);
+    var body = push(token, Map.of("c", "x"));
+    body.put("ttlSeconds", 60);
+
+    given().contentType("application/json").body(body).post("/v1/push").then().statusCode(200);
+
+    verify(fcmClient).send(token, Map.of("c", "x"), 60);
+  }
+
+  @Test
+  void aTtlFcmWouldRefuseIs400() {
+    for (var ttl : List.of(-1, PushResource.MAX_TTL_SECONDS + 1)) {
+      var body = push(token(), Map.of("c", "x"));
+      body.put("ttlSeconds", ttl);
+
+      given().contentType("application/json").body(body).post("/v1/push").then().statusCode(400);
+    }
+
+    verify(fcmClient, never()).send(anyString(), any(), any());
   }
 
   @Test
   void anUnregisteredTokenIs404() {
-    when(fcmClient.send(anyString(), any())).thenReturn(FcmClient.Result.UNREGISTERED);
+    when(fcmClient.send(anyString(), any(), any())).thenReturn(FcmClient.Result.UNREGISTERED);
 
     given()
         .contentType("application/json")
@@ -59,7 +84,7 @@ class PushResourceTest {
 
   @Test
   void anFcmFailureIs502() {
-    when(fcmClient.send(anyString(), any())).thenReturn(FcmClient.Result.FAILED);
+    when(fcmClient.send(anyString(), any(), any())).thenReturn(FcmClient.Result.FAILED);
 
     given()
         .contentType("application/json")
@@ -84,7 +109,7 @@ class PushResourceTest {
         .then()
         .statusCode(400);
 
-    verify(fcmClient, never()).send(anyString(), any());
+    verify(fcmClient, never()).send(anyString(), any(), any());
   }
 
   @Test
@@ -96,13 +121,13 @@ class PushResourceTest {
         .then()
         .statusCode(400);
 
-    verify(fcmClient, never()).send(anyString(), any());
+    verify(fcmClient, never()).send(anyString(), any(), any());
   }
 
   @Test
   void overThePerTokenLimitIs429() {
     var token = token();
-    when(fcmClient.send(anyString(), any())).thenReturn(FcmClient.Result.SENT);
+    when(fcmClient.send(anyString(), any(), any())).thenReturn(FcmClient.Result.SENT);
     for (int i = 0; i < 30; i++) {
       given()
           .contentType("application/json")

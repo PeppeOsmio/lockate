@@ -8,6 +8,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.Map;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
@@ -40,13 +41,16 @@ public class FcmClient {
   }
 
   /** High priority: a push is a notification, or asks a phone that may be in Doze where it is. */
-  public Result send(String token, Map<String, String> data) {
+  public Result send(String token, Map<String, String> data, Integer ttlSeconds) {
+    var android = new HashMap<String, String>();
+    android.put("priority", "HIGH");
+    if (ttlSeconds != null) {
+      android.put("ttl", ttlSeconds + "s");
+    }
     try {
       var body =
           objectMapper.writeValueAsString(
-              Map.of(
-                  "message",
-                  Map.of("token", token, "data", data, "android", Map.of("priority", "HIGH"))));
+              Map.of("message", Map.of("token", token, "data", data, "android", android)));
       var request =
           HttpRequest.newBuilder(sendUri)
               .timeout(Duration.ofSeconds(10))

@@ -21,6 +21,8 @@ public class PushResource {
   static final int MAX_DATA_ENTRIES = 8;
   // FCM takes 4 KB; the backend's payloads are well under it
   static final int MAX_DATA_CHARS = 3072;
+  // the longest FCM keeps a message: 28 days
+  static final int MAX_TTL_SECONDS = 2_419_200;
 
   private final FcmClient fcmClient;
   private final RateLimiter rateLimiter;
@@ -53,7 +55,7 @@ public class PushResource {
         || !rateLimiter.allow("token:" + request.token(), perTokenPerMinute)) {
       return Response.status(Response.Status.TOO_MANY_REQUESTS).build();
     }
-    return switch (fcmClient.send(request.token(), request.data())) {
+    return switch (fcmClient.send(request.token(), request.data(), request.ttlSeconds())) {
       case SENT -> Response.ok().build();
       case UNREGISTERED -> Response.status(Response.Status.NOT_FOUND).build();
       case FAILED -> Response.status(Response.Status.BAD_GATEWAY).build();
@@ -67,7 +69,9 @@ public class PushResource {
         || request.token().length() > MAX_TOKEN_LENGTH
         || request.data() == null
         || request.data().isEmpty()
-        || request.data().size() > MAX_DATA_ENTRIES) {
+        || request.data().size() > MAX_DATA_ENTRIES
+        || (request.ttlSeconds() != null
+            && (request.ttlSeconds() < 0 || request.ttlSeconds() > MAX_TTL_SECONDS))) {
       return false;
     }
     var chars = 0;

@@ -1,6 +1,7 @@
 package com.peppeosmio.lockate.relay;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
@@ -27,7 +28,7 @@ class FcmClientTest {
 
   @Test
   void sendsAHighPriorityDataMessageWithTheAccessToken() throws Exception {
-    var result = client.send("phone-token", Map.of("r", "abc", "c", "sealed"));
+    var result = client.send("phone-token", Map.of("r", "abc", "c", "sealed"), null);
 
     assertEquals(FcmClient.Result.SENT, result);
     var request = fcm.requests.getFirst();
@@ -42,25 +43,42 @@ class FcmClientTest {
   }
 
   @Test
+  void withoutATtlFcmKeepsItsOwn() throws Exception {
+    client.send("t", Map.of("c", "x"), null);
+
+    var android = objectMapper.readTree(fcm.requests.getFirst().body()).at("/message/android");
+    assertFalse(android.has("ttl"));
+  }
+
+  @Test
+  void aTtlIsSentInSeconds() throws Exception {
+    client.send("t", Map.of("c", "x"), 60);
+
+    var android = objectMapper.readTree(fcm.requests.getFirst().body()).at("/message/android");
+    assertEquals("60s", android.get("ttl").asText());
+    assertEquals("HIGH", android.get("priority").asText());
+  }
+
+  @Test
   void aTokenFcmDoesntKnowIsUnregistered() {
     fcm.status = 404;
 
-    assertEquals(FcmClient.Result.UNREGISTERED, client.send("t", Map.of("c", "x")));
+    assertEquals(FcmClient.Result.UNREGISTERED, client.send("t", Map.of("c", "x"), null));
   }
 
   @Test
   void anyOtherErrorIsAFailure() {
     fcm.status = 400;
-    assertEquals(FcmClient.Result.FAILED, client.send("t", Map.of("c", "x")));
+    assertEquals(FcmClient.Result.FAILED, client.send("t", Map.of("c", "x"), null));
 
     fcm.status = 503;
-    assertEquals(FcmClient.Result.FAILED, client.send("t", Map.of("c", "x")));
+    assertEquals(FcmClient.Result.FAILED, client.send("t", Map.of("c", "x"), null));
   }
 
   @Test
   void anUnreachableFcmIsAFailure() {
     fcm.close();
 
-    assertEquals(FcmClient.Result.FAILED, client.send("t", Map.of("c", "x")));
+    assertEquals(FcmClient.Result.FAILED, client.send("t", Map.of("c", "x"), null));
   }
 }
