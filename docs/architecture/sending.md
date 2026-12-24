@@ -27,13 +27,19 @@ different threads. The GPS runs at the pace of the activity (`fixIntervalMillis`
 | Activity | Interval |
 |---|---|
 | In a vehicle, by bike | 2 s |
-| Unknown | 5 s |
+| Unknown | 5 s, or 60 s after 5 minutes in one spot |
 | On foot | 15 s |
 
 Every fix goes to the group's geofence tracker, but only some are posted (`SendFilter`): the ones at
 least 50 m from the last one the server got, the ones that bring a place event or a new activity.
 So a car posts every few seconds, a walk every half a minute, and a red light nothing. After a
 failed post the next ones wait 10 s, so a server that is down isn't asked at every fix.
+
+**A failed post** is sent again until it gets through or a newer position replaces it (`postEach`),
+since after a stop no other comes: at once when the network returns, and otherwise (the server is
+restarting) after 10 s, 30 s, 1 minute, 5 minutes, then every 10. The CPU is kept on for the first
+three waits. The later ones count the time the phone sleeps (`delayWhileAsleep`) but don't wake it:
+the post goes the first time that something else does.
 
 Posts go one at a time, so they reach the server in order. OkHttp keeps the connection open between
 posts (HTTP/2 over TLS when the server or its proxy offers it, HTTP/1.1 keep-alive otherwise; the
@@ -59,8 +65,9 @@ confidence of 75, since a wrong one turns the GPS off while moving (a car at a l
 from 51, since at 50 or less Google says another activity may be as likely, and a wrong one only
 costs what the unknown activity costs. A guess never replaces the activity of a transition.
 Google warns that on phones with a significant-motion sensor the guesses may stop while the phone
-stays still for long; a still phone that gets no first guess stays moving until it moves, as
-before.
+stays still for long. A still phone that gets no first guess stays moving until it moves, so the
+GPS, every 5 s at first, slows to 60 s once we have been in one spot for 5 minutes, and is back to
+5 s when we leave it (`UnknownActivityPace`).
 
 ## Answering a request
 
@@ -107,7 +114,7 @@ or guess changes the activity, `ActivityService` takes a 30 s wake lock: enough 
 we stopped and for the send loops to reach their post. Without it the CPU could sleep first, and
 nothing would wake it until we move. It isn't released by hand, since nothing knows when every
 group's send loop has taken its own. A request that comes by push holds the CPU for at most 20 s
-while the fix is taken.
+while the fix is taken, and for 5 s more so that the send loop reaches its post.
 
 Each send then holds its own wake lock until it is done (`WakeLockService`, at most 1 minute), and
 every post has a 15 s timeout, set per request with Ktor's `HttpTimeout` (OkHttp's `callTimeout`

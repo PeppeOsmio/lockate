@@ -54,14 +54,14 @@ private const val MAP_FIX_INTERVAL_MILLIS = 2_000L
 /**
  * How often the GPS looks for a fix: a car makes the 50 m between two posts in a few seconds, on
  * foot they take half a minute and the GPS can rest. Still is the moment we stop, when one fix is
- * wanted soon.
+ * wanted soon. Unknown starts at this pace, then follows [UnknownActivityPace].
  */
 internal fun fixIntervalMillis(activity: UserActivity): Long =
     when (activity) {
         UserActivity.InVehicle,
         UserActivity.OnBicycle,
         UserActivity.Still -> 2_000L
-        UserActivity.Unknown -> 5_000L
+        UserActivity.Unknown -> UnknownActivityPace.FAST_INTERVAL_MILLIS
         UserActivity.OnFoot -> 15_000L
     }
 
@@ -89,11 +89,13 @@ class LocationService(
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
         )
 
-    // Plain fields are enough: only the synchronized onCollectorAdded and onCollectorRemoved
+    // Plain fields are enough: only the synchronized onCollectorAdded, onCollectorRemoved and onFix
     // change them.
     private var activeCollectors = 0
     private var locationCallback: LocationCallback? = null
     private var requestedActivity: UserActivity? = null
+    private var requestedIntervalMillis = 0L
+    private var unknownPace = UnknownActivityPace()
 
     private fun checkPermissions() {
         if (
@@ -238,16 +240,30 @@ class LocationService(
         if (activeCollectors == 0) stopLocationUpdates()
     }
 
+    @Synchronized
     private fun onFix(loc: Location) {
         val fix = loc.toFix()
         _locationFixes.tryEmit(fix)
         _passiveFixes.tryEmit(fix)
+        // not Unknown also when the last collector left before this fix came
+        if (requestedActivity != UserActivity.Unknown) return
+        val intervalMillis = unknownPace.intervalAfter(fix)
+        if (intervalMillis == requestedIntervalMillis) return
+        try {
+            requestUpdates(UserActivity.Unknown, intervalMillis)
+        } catch (e: NoPermissionException) {
+            // as in onCollectorAdded
+        }
     }
 
     @Throws(NoPermissionException::class)
-    private fun requestUpdates(activity: UserActivity) {
+    private fun requestUpdates(
+        activity: UserActivity,
+        intervalMillis: Long = fixIntervalMillis(activity),
+    ) {
+        if (activity != requestedActivity) unknownPace = UnknownActivityPace()
         requestedActivity = activity
-        val intervalMillis = fixIntervalMillis(activity)
+        requestedIntervalMillis = intervalMillis
         sendLoopLog.log("gps on activity=$activity interval=${intervalMillis / 1000}s")
         try {
             // on the same callback Fused replaces the request

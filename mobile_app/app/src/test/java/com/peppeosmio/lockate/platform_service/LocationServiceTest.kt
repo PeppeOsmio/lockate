@@ -103,12 +103,12 @@ class LocationServiceTest {
         collector.cancel()
     }
 
-    private fun location(speed: Float?, speedAccuracy: Float? = null) =
+    private fun location(speed: Float?, speedAccuracy: Float? = null, atMillis: Long = 0) =
         mockk<Location> {
             every { latitude } returns 45.0
             every { longitude } returns 9.0
             every { accuracy } returns 5f
-            every { time } returns 0L
+            every { time } returns atMillis
             every { hasSpeed() } returns (speed != null)
             every { getSpeed() } returns (speed ?: 0f)
             every { hasSpeedAccuracy() } returns (speedAccuracy != null)
@@ -173,6 +173,29 @@ class LocationServiceTest {
             third.cancelAndJoin()
             assertEquals(0, registered.size)
         }
+
+    @Test
+    fun `with an unknown activity a phone that stays put is looked for less often`() = runBlocking {
+        val first = collector(UserActivity.Unknown)
+        deliver(location(null, atMillis = 0))
+        assertEquals(1, requests.size)
+
+        deliver(location(null, atMillis = 5 * 60_000L))
+        deliver(location(null, atMillis = 6 * 60_000L))
+        // another group that starts keeps the pace
+        val second = collector(UserActivity.Unknown)
+
+        assertEquals(listOf(5_000L, 60_000L), requests.map { it.intervalMillis })
+        assertEquals(1, registered.size)
+
+        val onFoot = collector(UserActivity.OnFoot)
+        deliver(location(null, atMillis = 60 * 60_000L))
+        assertEquals(15_000L, requests.last().intervalMillis)
+        first.cancelAndJoin()
+        second.cancelAndJoin()
+        onFoot.cancelAndJoin()
+        assertEquals(0, registered.size)
+    }
 
     // the send loop's callback: the request that isn't the map's 2 s one
     private fun sendLoopCallback(map: LocationCallback) = registered.single { it != map }
