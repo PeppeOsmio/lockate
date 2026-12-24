@@ -78,7 +78,7 @@
     <string name="groups_settings_place_events">Avvisa gli altri dei miei luoghi</string>
     <string name="groups_settings_place_events_body">Ricevono una notifica quando arrivi in un luogo o ne esci</string>
     <string name="groups_settings_notifications">Notifiche da %1$s</string>
-    <string name="groups_settings_notifications_body">Arrivi, partenze e condivisione</string>
+    <string name="groups_settings_notifications_body">Arrivi e partenze</string>
     <string name="groups_settings_leave">Esci dal gruppo</string>
     <string name="groups_settings_delete">Elimina gruppo</string>
     <string name="groups_settings_delete_body">Per tutti · solo admin</string>

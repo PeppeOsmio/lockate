@@ -33,12 +33,4 @@ class UnknownTargetsTest {
     fun `a place event in an unknown place names something unknown`() {
         assertTrue(namesUnknown(event("m", "new"), members = setOf("m"), places = setOf("c")))
     }
-
-    @Test
-    fun `a sharing change looks only at the member`() {
-        val presence = AGChannelFrame.MemberPresence("m", true, null)
-
-        assertFalse(namesUnknown(presence, members = setOf("m"), places = emptySet()))
-        assertTrue(namesUnknown(presence, members = emptySet(), places = emptySet()))
-    }
 }

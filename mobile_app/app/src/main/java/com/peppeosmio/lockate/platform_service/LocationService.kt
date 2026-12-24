@@ -186,8 +186,9 @@ class LocationService(
     }
 
     /**
-     * Our position for the map on screen, every 2 s, from a request of its own: the send loops keep
-     * the pace of [getLocationUpdates], so looking at the map doesn't make us send faster.
+     * Our position every 2 s from a request of its own, for the map on screen and to answer who
+     * asks for it: the send loops keep the pace of [getLocationUpdates], so neither makes us send
+     * faster.
      */
     fun getMapLocationUpdates(): Flow<LocationFix> = callbackFlow {
         val callback =

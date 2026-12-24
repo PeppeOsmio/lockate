@@ -20,6 +20,8 @@
     <string name="map_activity_on_bicycle">In bici</string>
     <string name="map_activity_in_vehicle">In auto</string>
     <!-- Member status line and dates -->
+    <!-- In place of the age, while we wait for the member's phone to answer -->
+    <string name="map_updating">aggiornamento…</string>
     <string name="map_ago_just_now">adesso</string>
     <string name="map_ago_minutes">%1$d min fa</string>
     <string name="map_ago_hours">%1$d h fa</string>
@@ -97,7 +99,7 @@
     <string name="map_action_follow">Segui</string>
     <string name="map_action_maps">Mappe</string>
     <string name="map_member_notifications">Notifiche su %1$s</string>
-    <string name="map_member_notifications_hint">Luoghi e condivisione</string>
+    <string name="map_member_notifications_hint">Arrivi e partenze</string>
     <string name="map_member_last_location">Ultima posizione</string>
     <string name="map_member_copy_coordinates">Copia coordinate</string>
     <string name="map_member_role_admin">Admin</string>

@@ -8,16 +8,20 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal const val GOOD_ACCURACY_METERS = 30f
 internal const val STALE_FIX_MILLIS = 60_000L
 internal const val WARM_UP_MILLIS = 20_000L
 internal const val STILL_ACQUIRE_MILLIS = 20_000L
+internal const val ANSWER_MILLIS = 15_000L
 
 private val LocationFix.isAccurate
     get() = accuracyMeters <= GOOD_ACCURACY_METERS
@@ -32,8 +36,20 @@ internal fun pickGoodFix(current: LocationFix?, candidate: LocationFix): Locatio
         else -> current
     }
 
-/** [isFresh] is false when [fix] is the remembered one and not a new GPS fix */
-data class Position(val fix: LocationFix, val isFresh: Boolean, val activity: UserActivity)
+/**
+ * [isFresh] is false when [fix] is the remembered one and not a new GPS fix. [isRequested]:
+ * somebody is looking at the map and asked for it.
+ */
+data class Position(
+    val fix: LocationFix,
+    val isFresh: Boolean,
+    val activity: UserActivity,
+    val isRequested: Boolean = false,
+) {
+    /** The fix of where we just stopped. A requested one may come after hours of stillness. */
+    val isStopFix
+        get() = activity == UserActivity.Still && isFresh && !isRequested
+}
 
 /**
  * Our positions, led by the activity; the send loops choose which ones to post. While the user
@@ -47,11 +63,14 @@ data class Position(val fix: LocationFix, val isFresh: Boolean, val activity: Us
 class PositionProvider(
     private val gpsFixes: (UserActivity) -> Flow<LocationFix>,
     private val passiveFixes: () -> Flow<LocationFix>,
+    private val oneShotFixes: () -> Flow<LocationFix>,
     private val activities: () -> Flow<UserActivity>,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     // shared by the groups' send loops, so a group that starts later is still right away
     @Volatile private var lastGoodFix: LocationFix? = null
+    @Volatile private var lastActivity = UserActivity.Unknown
+    private val answering = Mutex()
 
     private fun remember(fix: LocationFix) {
         lastGoodFix = pickGoodFix(lastGoodFix, fix)
@@ -67,11 +86,46 @@ class PositionProvider(
             activities().distinctUntilChanged().flatMapLatest { activity ->
                 val resumedFromStill = previous == UserActivity.Still
                 previous = activity
+                lastActivity = activity
                 if (activity == UserActivity.Still) stillPositions()
                 else movingPositions(activity, resumedFromStill)
             }
         )
     }
+
+    /**
+     * Where we are, for somebody who asked: the last accurate fix if it's recent, or else one taken
+     * now. Without an accurate one within [ANSWER_MILLIS], a still phone gives again the last fix
+     * it had, since it hasn't moved, and a moving one the best it got. Null if there is none.
+     */
+    suspend fun answer(): Position? =
+        // the groups are asked together, and one fix answers all of them
+        answering.withLock {
+            val known = lastGoodFix
+            recentFix()
+                ?.takeIf { it.isAccurate }
+                ?.let {
+                    return@withLock Position(it, isFresh = false, lastActivity, isRequested = true)
+                }
+            val oldest = now() - STALE_FIX_MILLIS
+            var best: LocationFix? = null
+            withTimeoutOrNull(ANSWER_MILLIS) {
+                oneShotFixes()
+                    // Fused may begin with one it had from before
+                    .filter { it.atMillis >= oldest }
+                    .onEach { best = pickGoodFix(best, it) }
+                    .first { it.isAccurate }
+            }
+            val taken = best
+            when {
+                taken != null && (taken.isAccurate || lastActivity != UserActivity.Still) ->
+                    Position(taken, isFresh = true, lastActivity, isRequested = true)
+                lastActivity == UserActivity.Still && known != null ->
+                    Position(known, isFresh = false, lastActivity, isRequested = true)
+                taken != null -> Position(taken, isFresh = true, lastActivity, isRequested = true)
+                else -> null
+            }?.also { if (it.fix.isAccurate) remember(it.fix) }
+        }
 
     private fun stillPositions(): Flow<Position> = channelFlow {
         val sent = recentFix()?.takeIf { it.isAccurate }
@@ -88,7 +142,13 @@ class PositionProvider(
             send(Position(best, isFresh = false, UserActivity.Still))
         }
 
-        passiveFixes().collect(::remember)
+        // while still a worse fix is only worse, however old the good one is
+        passiveFixes().collect { fix ->
+            val known = lastGoodFix
+            if (known == null || fix.isAccurate || fix.accuracyMeters <= known.accuracyMeters) {
+                lastGoodFix = fix
+            }
+        }
     }
 
     private fun movingPositions(activity: UserActivity, resumedFromStill: Boolean): Flow<Position> =

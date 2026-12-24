@@ -10,6 +10,5 @@ fun namesUnknown(frame: AGChannelFrame, members: Set<String>, places: Set<String
     when (frame) {
         is AGChannelFrame.PlaceEvent ->
             frame.memberId !in members || frame.transition.placeId !in places
-        is AGChannelFrame.MemberPresence -> frame.memberId !in members
         else -> false
     }

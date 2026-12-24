@@ -51,6 +51,15 @@ class SendFilterTest {
     }
 
     @Test
+    fun `a requested position is sent without moving, also right after a failed post`() {
+        filter.onPosted(position(0.0), delivered = true, 0)
+        filter.onPosted(position(0.0), delivered = false, 0)
+
+        assertTrue(shouldSend(position(0.0).copy(isRequested = true), at = 1_000))
+        assertFalse(shouldSend(position(60.0), at = 1_000))
+    }
+
+    @Test
     fun `a place event is sent without moving 50 m`() {
         filter.onPosted(position(0.0), delivered = true, 0)
 

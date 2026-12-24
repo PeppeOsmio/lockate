@@ -27,6 +27,8 @@ data class AGDetailsState(
     val dialogError: SnackbarErrorMessage? = null,
     val remoteDataLoadingState: LoadingState = LoadingState.IsLoading,
     val locationStreamState: LocationStreamState = LocationStreamState.Connecting,
+    // the map has just opened, and the phones of the silent members may still answer
+    val isAskingLocations: Boolean = false,
     // this is LocationRecord and not Coordinates so that we can understand if the
     // coordinates are newer even if they are equal to the previous ones
     val myLocationRecordFromGPS: LocationRecord? = null,

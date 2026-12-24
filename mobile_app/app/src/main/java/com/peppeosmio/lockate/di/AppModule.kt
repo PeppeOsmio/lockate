@@ -185,6 +185,7 @@ val appModule = module {
         PositionProvider(
             gpsFixes = locationService::getLocationUpdates,
             passiveFixes = locationService::getPassiveLocationUpdates,
+            oneShotFixes = locationService::getMapLocationUpdates,
             activities = activityService::getActivityUpdates,
         )
     }

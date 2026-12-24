@@ -19,11 +19,4 @@
     <string name="system_health_app_too_old_text">It runs a newer version of Lockate, so your groups on it aren\'t updated.</string>
     <string name="system_place_arrived">%1$s arrived at %2$s</string>
     <string name="system_place_left">%1$s left %2$s</string>
-    <string name="system_presence_online">%1$s is sharing their location again</string>
-    <string name="system_presence_offline">%1$s stopped sharing their location</string>
-    <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
-    <plurals name="system_presence_offline_since">
-        <item quantity="one">%1$s stopped sharing their location (last seen %2$s)</item>
-        <item quantity="other">%1$s stopped sharing their location (last seen %2$s)</item>
-    </plurals>
 </resources>

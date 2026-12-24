@@ -20,6 +20,8 @@
     <string name="map_activity_on_bicycle">By bike</string>
     <string name="map_activity_in_vehicle">In a vehicle</string>
     <!-- Member status line and dates -->
+    <!-- In place of the age, while we wait for the member's phone to answer -->
+    <string name="map_updating">updating…</string>
     <string name="map_ago_just_now">just now</string>
     <string name="map_ago_minutes">%1$d min ago</string>
     <string name="map_ago_hours">%1$d h ago</string>
@@ -94,7 +96,7 @@
     <string name="map_action_follow">Follow</string>
     <string name="map_action_maps">Maps</string>
     <string name="map_member_notifications">Notifications about %1$s</string>
-    <string name="map_member_notifications_hint">Places and sharing</string>
+    <string name="map_member_notifications_hint">Arrivals and departures</string>
     <string name="map_member_last_location">Last location</string>
     <string name="map_member_copy_coordinates">Copy coordinates</string>
     <string name="map_member_role_admin">Admin</string>

@@ -4,6 +4,7 @@ import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.LocationFix
 import com.peppeosmio.lockate.domain.UserActivity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,6 +55,7 @@ class PositionProviderTest {
     private class Fakes {
         val gps = MutableSharedFlow<LocationFix>()
         val passive = MutableSharedFlow<LocationFix>()
+        val oneShot = MutableSharedFlow<LocationFix>()
         val activity = MutableStateFlow(UserActivity.Unknown)
         var gpsCollectors = 0
         val gpsActivities = mutableListOf<UserActivity>()
@@ -65,6 +67,7 @@ class PositionProviderTest {
                     gps.onStart { gpsCollectors++ }.onCompletion { gpsCollectors-- }
                 },
                 passiveFixes = { passive },
+                oneShotFixes = { oneShot },
                 activities = { activity },
                 now = { scope.testScheduler.currentTime },
             )
@@ -352,5 +355,103 @@ class PositionProviderTest {
 
         assertTrue(positions.last().isFresh)
         assertEquals(2.0, positions.last().fix.coordinates.latitude, 0.0)
+    }
+
+    private fun TestScope.ask(provider: PositionProvider) =
+        backgroundScope.async { provider.answer() }.also { runCurrent() }
+
+    /** Still since the start, with an accurate fix at latitude 1 taken then */
+    private fun TestScope.stillSince(fakes: Fakes, elapsedMillis: Long): PositionProvider {
+        val provider = fakes.provider(this)
+        fakes.activity.value = UserActivity.Still
+        collect(provider.positions())
+        backgroundScope.launch { fakes.gps.emit(fix(1.0, 5f, 0)) }
+        runCurrent()
+        advanceTimeBy(elapsedMillis)
+        return provider
+    }
+
+    @Test
+    fun `asked soon after an accurate fix, it is given again`() = runTest {
+        val fakes = Fakes()
+        val provider = stillSince(fakes, 30_000)
+
+        val answer = ask(provider).await()!!
+
+        assertEquals(1.0, answer.fix.coordinates.latitude, 0.0)
+        assertEquals(UserActivity.Still, answer.activity)
+        assertTrue(answer.isRequested)
+        assertFalse(answer.isFresh)
+    }
+
+    @Test
+    fun `asked after hours of stillness, an accurate fix is taken and is no stop`() = runTest {
+        val fakes = Fakes()
+        val provider = stillSince(fakes, 3_600_000)
+
+        val answer = ask(provider)
+        // what Fused had from before, and a poor one
+        fakes.oneShot.emit(fix(9.0, 5f, currentTime - 61_000))
+        fakes.oneShot.emit(fix(8.0, 80f, currentTime))
+        fakes.oneShot.emit(fix(2.0, 5f, currentTime))
+
+        val position = answer.await()!!
+        assertEquals(2.0, position.fix.coordinates.latitude, 0.0)
+        assertTrue(position.isFresh)
+        assertFalse(position.isStopFix)
+    }
+
+    @Test
+    fun `asked while still without an accurate fix, the last good one is given every time`() =
+        runTest {
+            val fakes = Fakes()
+            val provider = stillSince(fakes, 3_600_000)
+
+            repeat(2) {
+                val answer = ask(provider)
+                val poor = fix(8.0, 80f, currentTime)
+                fakes.passive.emit(poor)
+                fakes.oneShot.emit(poor)
+                advanceTimeBy(ANSWER_MILLIS + 1)
+
+                assertEquals(1.0, answer.await()!!.fix.coordinates.latitude, 0.0)
+                advanceTimeBy(300_000)
+            }
+        }
+
+    @Test
+    fun `asked while moving without an accurate fix, the best one is given`() = runTest {
+        val fakes = Fakes()
+        val provider = fakes.provider(this)
+        fakes.activity.value = UserActivity.OnFoot
+        collect(provider.positions())
+
+        val answer = ask(provider)
+        fakes.oneShot.emit(fix(8.0, 60f, 0))
+        fakes.oneShot.emit(fix(9.0, 80f, 1_000))
+        advanceTimeBy(ANSWER_MILLIS + 1)
+
+        assertEquals(8.0, answer.await()!!.fix.coordinates.latitude, 0.0)
+    }
+
+    @Test
+    fun `asked without any fix, there is no answer`() = runTest {
+        val answer = ask(Fakes().provider(this))
+        advanceTimeBy(ANSWER_MILLIS + 1)
+
+        assertEquals(null, answer.await())
+    }
+
+    @Test
+    fun `two groups asking together share one fix`() = runTest {
+        val fakes = Fakes()
+        val provider = fakes.provider(this)
+        val first = ask(provider)
+        val second = ask(provider)
+
+        fakes.oneShot.emit(fix(2.0, 5f, 0))
+        runCurrent()
+
+        assertEquals(first.await()!!.fix, second.await()!!.fix)
     }
 }

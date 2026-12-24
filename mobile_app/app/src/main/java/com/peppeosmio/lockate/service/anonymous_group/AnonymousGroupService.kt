@@ -61,7 +61,6 @@ import com.peppeosmio.lockate.service.crypto.CryptoService
 import com.peppeosmio.lockate.service.geofence.GeofenceTracker
 import com.peppeosmio.lockate.service.geofence.PlaceEvents
 import com.peppeosmio.lockate.service.geofence.placeEventTexts
-import com.peppeosmio.lockate.service.geofence.presenceText
 import com.peppeosmio.lockate.service.location.Position
 import com.peppeosmio.lockate.service.location.PositionProvider
 import com.peppeosmio.lockate.service.push.namesUnknown
@@ -95,13 +94,13 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.io.encoding.Base64
 import kotlin.math.min
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
@@ -113,6 +112,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.update
@@ -148,10 +149,15 @@ internal fun classifyStreamFailure(e: Throwable?, isNetworkAvailable: Boolean): 
 
 internal fun nextBackoffSeconds(retries: Int): Long = min(5L * retries, 60L)
 
-private val PAUSE_TIMEOUT = 10.seconds
-
 // a group whose places keep changing while we post gives up until the next position
 private const val MAX_PLACE_REFRESHES = 2
+
+// the server asks a member at most every 4 minutes, so an open map gets an answer at every turn
+private val LOCATION_REQUEST_INTERVAL = 5.minutes
+private val LOCATION_REQUEST_RETRY = 30.seconds
+
+// longer than the fix may take
+private const val ANSWER_WAKE_LOCK_MILLIS = 20_000L
 
 // A post on a connection that died silently (NAT dropped, no FIN) waits for an answer that never
 // comes; it must fail while the phone is awake, so the next fix gets a new connection
@@ -694,6 +700,9 @@ class AnonymousGroupService(
 
     private val _groupFrames = MutableSharedFlow<GroupFrame>(extraBufferCapacity = 64)
 
+    // the internal ids of the groups where somebody asked for our position
+    private val locationRequests = MutableSharedFlow<Long>(extraBufferCapacity = 64)
+
     /**
      * What happens in the groups whose stream is open, and the snapshots fetched for a push,
      * already applied to the local database.
@@ -786,14 +795,6 @@ class AnonymousGroupService(
         } finally {
             channel.status.update {
                 it.copy(isLocationDisabled = false)
-            }
-            // The sending stops only when we stop sharing (or the group is gone), so the others
-            // learn it now instead of after the server's timeout. The location posts run in this
-            // loop, so none can follow it. If it fails, the timeout tells them.
-            withContext(NonCancellable) {
-                withTimeoutOrNull(PAUSE_TIMEOUT) {
-                    postAsMember(anonymousGroup, connectionSettings, "members/pause", null)
-                }
             }
         }
     }
@@ -1003,8 +1004,17 @@ class AnonymousGroupService(
         // must not go back
         val latest = AtomicReference<Position>()
 
-        positionProvider
-            .positions()
+        val requested =
+            locationRequests
+                .filter { it == anonymousGroup.internalId }
+                .mapNotNull {
+                    sendLoopLog.log("channel ${anonymousGroup.id} location requested")
+                    wakeLockService.held("lockate:answer", ANSWER_WAKE_LOCK_MILLIS) {
+                        positionProvider.answer()
+                    }
+                }
+
+        merge(positionProvider.positions(), requested)
             .onEach { position ->
                 latest.set(position)
                 val mode = position.activity to position.isFresh
@@ -1048,13 +1058,12 @@ class AnonymousGroupService(
             )
     }
 
-    // a fresh fix while still is the one of where we stopped
     private fun GeofenceTracker.lookAt(position: Position, nowMillis: Long) =
         update(
             position.fix,
             position.activity,
             nowMillis,
-            isStopFix = position.activity == UserActivity.Still && position.isFresh,
+            isStopFix = position.isStopFix,
         )
 
     private suspend fun decryptSnapshot(
@@ -1208,11 +1217,6 @@ class AnonymousGroupService(
                         )
                     }
 
-                    AGFrameDto.MEMBER_PRESENCE -> {
-                        if (dto.memberId == anonymousGroup.memberId) return
-                        AGChannelFrame.MemberPresence(dto.memberId!!, dto.online!!, dto.lastSeen)
-                    }
-
                     AGFrameDto.PLACE_UPSERTED -> {
                         val place =
                             PlaceMapper.dtoToDomain(
@@ -1241,10 +1245,10 @@ class AnonymousGroupService(
 
     /**
      * Streams the group for as long as the caller is suspended here: first its snapshot, then its
-     * changes and the others' place events and sharing changes, all emitted on [groupFrames], and
-     * the live positions, handed to [onLocations]. Only the screens showing the group hold it, so
-     * the phone receives the group live only while someone looks at it. Everything is saved locally
-     * before it is handed over. A removal or a deleted group marks the group and ends it.
+     * changes and the others' place events, all emitted on [groupFrames], and the live positions,
+     * handed to [onLocations]. Only the screens showing the group hold it, so the phone receives
+     * the group live only while someone looks at it. Everything is saved locally before it is
+     * handed over. A removal or a deleted group marks the group and ends it.
      */
     suspend fun holdGroupStream(
         anonymousGroup: AnonymousGroup,
@@ -1256,6 +1260,8 @@ class AnonymousGroupService(
                 connectionService.getConnectionSettingsById(anonymousGroup.connectionId)
             val maxRetries = 10
             var retries = 0
+            // apart from the stream, whose reconnections would ask again
+            val asking = launch { askForLocations(anonymousGroup, connectionSettings) }
             while (true) {
                 try {
                     httpClient.sse(
@@ -1286,6 +1292,7 @@ class AnonymousGroupService(
                                             (dto.type == AGFrameDto.MEMBER_LEFT &&
                                                 dto.memberId == anonymousGroup.memberId)
                                     if (ended) {
+                                        asking.cancel()
                                         onState(ChannelState.Stopped)
                                         awaitCancellation()
                                     }
@@ -1337,6 +1344,7 @@ class AnonymousGroupService(
                         classifyStreamFailure(failure, connectivityService.isNetworkAvailable())
                     ) {
                         StreamRetryAction.Stop -> {
+                            asking.cancel()
                             onState(ChannelState.Stopped)
                             awaitCancellation()
                         }
@@ -1357,6 +1365,42 @@ class AnonymousGroupService(
                 }
             }
         }
+
+    /**
+     * Asks the silent members for their position for as long as the group is on screen: a still
+     * phone sends nothing by itself. The server decides who to ask, and how often.
+     */
+    private suspend fun askForLocations(
+        anonymousGroup: AnonymousGroup,
+        connectionSettings: Connection,
+    ) {
+        while (true) {
+            val asked =
+                try {
+                    httpClient
+                        .post {
+                            url(
+                                "${connectionSettings.url}/api/v1/anonymous-groups/${anonymousGroup.id}/location-requests"
+                            )
+                            headers {
+                                connectionSettings.apiKey?.let { ak -> append("X-API-KEY", ak) }
+                                append(
+                                    HttpHeaders.Authorization,
+                                    "AGMember ${anonymousGroup.memberId} ${Base64.encode(anonymousGroup.memberToken)}",
+                                )
+                            }
+                        }
+                        .status
+                        .isSuccess()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("", "Can't ask the locations of ${anonymousGroup.id}", e)
+                    false
+                }
+            delay(if (asked) LOCATION_REQUEST_INTERVAL else LOCATION_REQUEST_RETRY)
+        }
+    }
 
     @OptIn(ExperimentalTime::class)
     private suspend fun saveLocations(
@@ -1686,62 +1730,39 @@ class AnonymousGroupService(
         }
 
     /**
-     * What to notify for a live frame, with the group and the member: a place event or a member
-     * that stopped or started sharing. Both go in the member's one notification.
+     * What to notify for a live frame, with the group and the member: only a place event has
+     * something.
      */
     suspend fun describeNotification(groupFrame: GroupFrame): PlaceEvents? =
         withContext(Dispatchers.IO) {
-            val memberId =
-                when (val frame = groupFrame.frame) {
-                    is AGChannelFrame.PlaceEvent -> frame.memberId
-                    is AGChannelFrame.MemberPresence -> frame.memberId
-                    else -> return@withContext null
-                }
+            val frame = groupFrame.frame as? AGChannelFrame.PlaceEvent ?: return@withContext null
             val group =
                 anonymousGroupDao
                     .getAGByInternalId(groupFrame.anonymousGroupInternalId)
                     ?.takeUnless { it.notificationsMuted } ?: return@withContext null
             val member =
                 anonymousGroupDao.getAGMemberByIdAndAGInternalId(
-                    memberId,
+                    frame.memberId,
                     groupFrame.anonymousGroupInternalId,
                 ) ?: return@withContext null
-            val mutedTargets = listMutedTargets(group.internalId)
             val texts =
-                when (val frame = groupFrame.frame) {
-                    is AGChannelFrame.PlaceEvent ->
-                        placeEventTexts(
-                            memberId = member.id,
-                            memberName = member.name,
-                            transitions = listOf(frame.transition),
-                            places = listPlaces(group.internalId).associateBy { it.id },
-                            mutedTargets = mutedTargets,
-                        )
-
-                    is AGChannelFrame.MemberPresence ->
-                        if (member.id in mutedTargets) emptyList()
-                        else {
-                            listOf(
-                                presenceText(
-                                    member.name,
-                                    frame.online,
-                                    frame.lastSeen,
-                                    TimeZone.currentSystemDefault(),
-                                )
-                            )
-                        }
-
-                    else -> return@withContext null
-                }
+                placeEventTexts(
+                    memberId = member.id,
+                    memberName = member.name,
+                    transitions = listOf(frame.transition),
+                    places = listPlaces(group.internalId).associateBy { it.id },
+                    mutedTargets = listMutedTargets(group.internalId),
+                )
             if (texts.isEmpty()) null
             else PlaceEvents(group.id, group.internalId, group.name, member.id, texts)
         }
 
     /**
      * A push from a server, `{r, iv, c}`: the frame sealed with the key of the registration [r]
-     * names (see `PushRegistrationService`). Applies a removal or a deleted group, and returns what
-     * to notify for a place event or a sharing change. Null for anything that doesn't open: an
-     * unknown registration (a group we left) or a push that wasn't sealed with our key.
+     * names (see `PushRegistrationService`). Applies a removal or a deleted group, passes a request
+     * for our position to the send loop, and returns what to notify for a place event. Null for
+     * anything that doesn't open: an unknown registration (a group we left) or a push that wasn't
+     * sealed with our key.
      */
     suspend fun openPush(data: Map<String, String>): PlaceEvents? =
         withContext(Dispatchers.IO) {
@@ -1793,12 +1814,11 @@ class AnonymousGroupService(
                             timestamp = frame.placeEvent.timestamp,
                         )
 
-                    AGFrameDto.MEMBER_PRESENCE ->
-                        AGChannelFrame.MemberPresence(
-                            frame.memberId!!,
-                            frame.online!!,
-                            frame.lastSeen,
-                        )
+                    AGFrameDto.LOCATION_REQUEST -> {
+                        // nobody listens when we aren't sharing with the group
+                        locationRequests.tryEmit(internalId)
+                        return@withContext null
+                    }
 
                     else -> return@withContext null
                 }
