@@ -17,9 +17,8 @@ import com.peppeosmio.lockate.service.geofence.PlaceNotificationUpdate
 private const val PLACE_NOTIFICATION_ID = 100
 
 /**
- * Shows the members' arrivals, departures and sharing changes, whether they came on a group socket
- * or in a push: one notification per member that each new event replaces, under one summary per
- * group.
+ * Shows the members' arrivals and departures, whether they came on a group socket or in a push: one
+ * notification per member that each new event replaces, under one summary per group.
  */
 class PlaceNotifier(private val context: Context) {
     private val book = PlaceNotificationBook(System::currentTimeMillis)

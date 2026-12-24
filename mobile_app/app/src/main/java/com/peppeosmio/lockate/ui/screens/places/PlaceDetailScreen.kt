@@ -42,7 +42,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +71,7 @@ import com.peppeosmio.lockate.ui.composables.CollapsibleSheetScaffold
 import com.peppeosmio.lockate.ui.composables.FloatingTopBar
 import com.peppeosmio.lockate.ui.composables.MemberRow
 import com.peppeosmio.lockate.ui.composables.SHEET_DRAG_HANDLE_HEIGHT
+import com.peppeosmio.lockate.ui.composables.currentTime
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MyMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlaceOverlay
@@ -85,11 +85,8 @@ import com.peppeosmio.lockate.ui.screens.map.zoomToFitPlace
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.LockateTheme
 import com.peppeosmio.lockate.ui.theme.rememberMemberColorSlots
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
-import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.map.MaplibreMap
@@ -158,13 +155,7 @@ fun PlaceDetailScreen(
         val isOnTop = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
         LaunchedEffect(isGone, isOnTop) { if (isGone && isOnTop) navigateBack() }
 
-        val now by
-            produceState(Clock.System.now()) {
-                while (true) {
-                    value = Clock.System.now()
-                    delay(30.seconds)
-                }
-            }
+        val now by currentTime()
 
         if (place == null) {
             Box(Modifier.fillMaxSize()) {
@@ -194,6 +185,7 @@ fun PlaceDetailScreen(
                     place = place,
                     inside = inside,
                     state = state,
+                    now = now,
                     openSheetHeight = openSheetHeight,
                     sheetPeekHeight = sheetPeekHeight,
                     onTapMember = navigateToMember,
@@ -242,6 +234,7 @@ private fun PlaceMap(
     place: Place,
     inside: List<AGMember>,
     state: PlacesScreenState,
+    now: Instant,
     openSheetHeight: Dp,
     sheetPeekHeight: Dp,
     onTapMember: (memberId: String) -> Unit,
@@ -275,7 +268,6 @@ private fun PlaceMap(
                             .toDpPadding(LayoutDirection.Ltr),
                 ),
         )
-    val now = Clock.System.now()
     val others = memberPoints(inside, state.myMemberId, now)
     val me = inside.firstOrNull { it.id == state.myMemberId }
 

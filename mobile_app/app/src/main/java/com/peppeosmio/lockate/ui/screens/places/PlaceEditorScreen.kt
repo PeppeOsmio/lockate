@@ -96,6 +96,7 @@ import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.service.SearchResult
 import com.peppeosmio.lockate.ui.composables.CollapsibleSheetScaffold
 import com.peppeosmio.lockate.ui.composables.FormField
+import com.peppeosmio.lockate.ui.composables.currentTime
 import com.peppeosmio.lockate.ui.composables.listRoomPx
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MyMarker
@@ -745,7 +746,8 @@ private fun EditorMap(
     }
 
     state.otherPlaces.forEach { PlaceOverlay(mapState, it, PlaceStyle.Faint) }
-    state.members.forEach { member ->
+    val now by currentTime()
+    memberPoints(state.members, state.myMemberId, now).forEach { member ->
         key(member.id) {
             val projection by
                 remember(mapState.cameraPosition, member) {
