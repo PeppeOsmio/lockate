@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -77,6 +76,8 @@ import com.peppeosmio.lockate.domain.history.NO_DATA_TIMEOUT
 import com.peppeosmio.lockate.domain.history.TrackKind
 import com.peppeosmio.lockate.domain.history.TrackSegment
 import com.peppeosmio.lockate.domain.history.kindAt
+import com.peppeosmio.lockate.domain.history.knownEntryAt
+import com.peppeosmio.lockate.domain.history.lastSeenAt
 import com.peppeosmio.lockate.ui.composables.DayChips
 import com.peppeosmio.lockate.ui.composables.FloatingTopBar
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
@@ -238,8 +239,8 @@ private fun MemberAtTime(mapState: MapState, member: MemberDay, time: Instant) {
     if (points.isEmpty() || time < points.first().time) return
     val isKnown = member.track.kindAt(time) != TrackKind.NoData
     val position =
-        (if (isKnown) member.timeline.positionAt(time)
-        else points.lastOrNull { it.time <= time }?.coordinates) ?: return
+        (if (isKnown) member.timeline.positionAt(time) else member.timeline.lastSeenAt(time))
+            ?: return
     ProjectedAt(mapState, position) { tip ->
         MemberMarker(
             tip = tip,
@@ -251,7 +252,8 @@ private fun MemberAtTime(mapState: MapState, member: MemberDay, time: Instant) {
                     isFaded = !isKnown,
                     isSelected = false,
                     activity =
-                        (member.timeline.entryAt(time) as? Move)?.activity ?: UserActivity.Still,
+                        (member.timeline.knownEntryAt(time) as? Move)?.activity
+                            ?: UserActivity.Still,
                 ),
             onClick = {},
             // the avatars and the colours of the time sheet say who is who, and labels would cover
@@ -485,21 +487,8 @@ private fun TrackBar(
                             Size(maxOf(x1 - x0, 2.dp.toPx()), size.height),
                         )
                     TrackKind.Still -> drawRect(still, Offset(x0, 0f), Size(x1 - x0, size.height))
-                    TrackKind.NoData -> {
-                        drawRect(noData, Offset(x0, 0f), Size(x1 - x0, size.height))
-                        clipRect(x0, 0f, x1, size.height) {
-                            var x = x0 - size.height
-                            while (x < x1) {
-                                drawLine(
-                                    stripe,
-                                    Offset(x, size.height),
-                                    Offset(x + size.height, 0f),
-                                    2.dp.toPx(),
-                                )
-                                x += 6.dp.toPx()
-                            }
-                        }
-                    }
+                    TrackKind.NoData ->
+                        drawNoData(noData, stripe, Offset(x0, 0f), Size(x1 - x0, size.height))
                 }
             }
         }
@@ -539,19 +528,7 @@ private fun Legend() {
                             when (i) {
                                 0 -> drawRect(grey)
                                 1 -> drawRect(grey.copy(alpha = 0.22f))
-                                else -> {
-                                    drawRect(noData)
-                                    var x = -size.height
-                                    while (x < size.width) {
-                                        drawLine(
-                                            stripe,
-                                            Offset(x, size.height),
-                                            Offset(x + size.height, 0f),
-                                            2.dp.toPx(),
-                                        )
-                                        x += 4.dp.toPx()
-                                    }
-                                }
+                                else -> drawNoData(noData, stripe, stripeSpacing = 4.dp)
                             }
                         }
                     }

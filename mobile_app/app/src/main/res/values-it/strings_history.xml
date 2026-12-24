@@ -55,7 +55,6 @@
     <string name="history_member_you">%1$s (tu)</string>
 
     <!-- Lines of the day -->
-    <string name="history_no_position_at_time">Nessuna posizione salvata a quest\'ora</string>
     <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
     <plurals name="history_at_since">
         <item quantity="one">A %1$s dall\'%2$s</item>

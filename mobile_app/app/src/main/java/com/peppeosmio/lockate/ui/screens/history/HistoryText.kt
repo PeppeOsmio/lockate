@@ -105,7 +105,7 @@ internal fun summaryLine(
 @OptIn(ExperimentalTime::class)
 internal fun doingLine(timeline: DayTimeline, entry: TimelineEntry?, timeZone: TimeZone): UiText =
     when (entry) {
-        null -> UiText.Res(R.string.history_no_position_at_time)
+        null -> UiText.Res(R.string.history_no_data)
         is Stay ->
             if (entry.place != null)
                 atTime(R.plurals.history_at_since, entry.start, timeZone, entry.name)

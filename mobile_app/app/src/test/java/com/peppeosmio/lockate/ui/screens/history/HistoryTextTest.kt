@@ -110,10 +110,7 @@ class HistoryTextTest {
             doingLine(day, afterStop, utc),
         )
         assertEquals(onFoot, doingLine(DayTimeline(listOf(walk), emptyList()), walk, utc))
-        assertEquals(
-            UiText.Res(R.string.history_no_position_at_time),
-            doingLine(timeline, null, utc),
-        )
+        assertEquals(noData, doingLine(timeline, null, utc))
     }
 
     @Test

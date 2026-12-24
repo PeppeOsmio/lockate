@@ -83,7 +83,8 @@ In the list a stay or move lasts from its start to its end as they are shown, to
 From the member sheet, History opens the day on the map: the moves in their activity's colour
 ([App UI](app-ui.md)), the stops as rings, the places as pins and the member at the selected time,
 between two saved positions on the straight line joining them. Before the day's first position
-and after its last, the member is shown at that position.
+and after its last, the member is shown at that position. While there is no data (see the bar
+below) they are shown faded, where they were last seen, or at the day's first position before it.
 When the history can't be loaded, the time sheet (or the list) holds only one error row. It
 says "Can't reach the server" when the connection fails or the server's address doesn't resolve, and "Can't load the history" for any
 other failure. Both come with Retry, which loads the same day again. When the phone's member was
@@ -99,7 +100,10 @@ between the stop's first and last position (`DayTimeline.stayAt`). So the ring o
 going on is hidden at the end of the day, where the pin stays on its last position, and comes
 back as soon as the selected time moves out of the stop, while playing too.
 
-The bar under the map is the day coloured by activity; tapping or dragging it picks a time, and
+The bar under the map is the day coloured by activity, and hatched where there is no data, by the
+same rule as [the whole group's](#the-whole-group): before the first known position, and on the move
+from 30 minutes after a position until the next one. There the line under the time says "No data"
+(`DayTimeline.knownEntryAt`). Tapping or dragging it picks a time, and
 play runs the day's positions in 20 seconds. "See as list" shows the same day as stays and moves;
 a stop outside every place offers "Add place here", which opens the place editor centred on the
 stop; back on the history, the new place names the stay.

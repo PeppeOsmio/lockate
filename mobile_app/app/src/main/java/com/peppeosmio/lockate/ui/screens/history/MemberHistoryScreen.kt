@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -74,6 +76,11 @@ import com.peppeosmio.lockate.domain.history.DayTimeline
 import com.peppeosmio.lockate.domain.history.Move
 import com.peppeosmio.lockate.domain.history.Stay
 import com.peppeosmio.lockate.domain.history.TimelineEntry
+import com.peppeosmio.lockate.domain.history.TrackKind
+import com.peppeosmio.lockate.domain.history.knownEntryAt
+import com.peppeosmio.lockate.domain.history.knownUntil
+import com.peppeosmio.lockate.domain.history.lastSeenAt
+import com.peppeosmio.lockate.domain.history.trackSegments
 import com.peppeosmio.lockate.ui.composables.DayChips
 import com.peppeosmio.lockate.ui.composables.FloatingTopBar
 import com.peppeosmio.lockate.ui.composables.badgeIcon
@@ -180,7 +187,10 @@ private fun HistoryMap(
             PlacePin(mapState, place, isSelected = false, onClick = {})
         }
         RouteOverlay(mapState, state.timeline, state.selectedTime)
-        state.timeline.positionAt(state.selectedTime)?.let { position ->
+        val entry = state.timeline.knownEntryAt(state.selectedTime)
+        // without data the member is held where they were last seen, as on the group's history
+        val lastSeen = if (entry == null) state.timeline.lastSeenAt(state.selectedTime) else null
+        (lastSeen ?: state.timeline.positionAt(state.selectedTime))?.let { position ->
             ProjectedAt(mapState, position) { tip ->
                 MemberMarker(
                     tip = tip,
@@ -189,10 +199,9 @@ private fun HistoryMap(
                             id = state.memberId,
                             name = state.memberName,
                             coordinates = position,
+                            isFaded = entry == null,
                             isSelected = true,
-                            activity =
-                                (state.timeline.entryAt(state.selectedTime) as? Move)?.activity
-                                    ?: UserActivity.Still,
+                            activity = (entry as? Move)?.activity ?: UserActivity.Still,
                         ),
                     onClick = {},
                     // the top bar names them, and a label would cover the places' names
@@ -325,7 +334,7 @@ private fun TimeSheet(
     onRetry: () -> Unit,
 ) {
     val timeline = state.timeline
-    val entry = timeline.entryAt(state.selectedTime)
+    val entry = timeline.knownEntryAt(state.selectedTime)
     Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp)) {
         Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
             Box(
@@ -431,7 +440,10 @@ private fun TimeSheet(
     }
 }
 
-/** The day as a bar coloured by activity, with the selected time on it; drag or tap to move it */
+/**
+ * The day as a bar coloured by activity and hatched without data, with the selected time on it;
+ * drag or tap to move it
+ */
 @OptIn(ExperimentalTime::class)
 @Composable
 private fun ActivityBar(
@@ -445,6 +457,11 @@ private fun ActivityBar(
     val timeOfDay = stringResource(R.string.history_time_of_day)
     val colors = LockateTheme.colors
     val empty = MaterialTheme.colorScheme.surfaceContainerHighest
+    val stripe = MaterialTheme.colorScheme.outlineVariant
+    val withoutData =
+        remember(state.timeline, start, state.dayEnd) {
+            state.timeline.trackSegments(start, state.dayEnd).filter { it.kind == TrackKind.NoData }
+        }
     val cursor = MaterialTheme.colorScheme.onSurface
     val cursorRing = MaterialTheme.colorScheme.surfaceContainerLow
     fun fractionOf(time: Instant) = ((time - start) / span).toFloat().coerceIn(0f, 1f)
@@ -493,10 +510,24 @@ private fun ActivityBar(
                     Offset(0f, top),
                     androidx.compose.ui.geometry.Size(size.width, barHeight),
                 )
+                withoutData.forEach { segment ->
+                    val x0 = fractionOf(segment.start) * size.width
+                    val x1 = fractionOf(segment.end) * size.width
+                    drawNoData(
+                        empty,
+                        stripe,
+                        Offset(x0, top),
+                        androidx.compose.ui.geometry.Size(x1 - x0, barHeight),
+                    )
+                }
                 state.timeline.entries.forEach { entry ->
                     val x0 = fractionOf(entry.start) * size.width
                     // a stay of a minute still shows
-                    val x1 = maxOf(fractionOf(entry.end) * size.width, x0 + 2.dp.toPx())
+                    val x1 =
+                        maxOf(
+                            fractionOf(state.timeline.knownUntil(entry)) * size.width,
+                            x0 + 2.dp.toPx(),
+                        )
                     drawRect(
                         entryColor(entry, colors),
                         Offset(x0, top),
@@ -537,19 +568,26 @@ private fun entryColor(
 @Composable
 private fun Legend() {
     val colors = LockateTheme.colors
-    Row(
+    val noData = MaterialTheme.colorScheme.surfaceContainerHighest
+    val stripe = MaterialTheme.colorScheme.outlineVariant
+    FlowRow(
         modifier = Modifier.padding(top = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         listOf(
                 UiText.Res(R.string.history_still) to colors.still,
                 UserActivity.OnFoot.moveLabel to colors.onFoot,
                 UserActivity.OnBicycle.moveLabel to colors.onBicycle,
                 UserActivity.InVehicle.moveLabel to colors.inVehicle,
+                UiText.Res(R.string.history_no_data) to null,
             )
             .forEach { (label, color) ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).background(color, CircleShape))
+                    Canvas(Modifier.size(10.dp).clip(CircleShape)) {
+                        if (color != null) drawRect(color)
+                        else drawNoData(noData, stripe, stripeSpacing = 4.dp)
+                    }
                     Spacer(Modifier.width(6.dp))
                     Text(
                         label.asString(),
