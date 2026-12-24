@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.domain.history
 
+import com.peppeosmio.lockate.domain.Coordinates
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
@@ -48,6 +49,27 @@ fun DayTimeline.trackSegments(dayStart: Instant, dayEnd: Instant): List<TrackSeg
     }
     return segments.filter { it.end > it.start }.mergeNeighbours()
 }
+
+/**
+ * How long [entry] holds: on the move, for [NO_DATA_TIMEOUT] after its last position unless another
+ * entry begins before
+ */
+@OptIn(ExperimentalTime::class)
+fun DayTimeline.knownUntil(entry: TimelineEntry): Instant {
+    val timeout = entry.end + NO_DATA_TIMEOUT
+    val next = entries.getOrNull(entries.indexOf(entry) + 1) ?: return timeout
+    return minOf(next.start, timeout)
+}
+
+/** What the member was doing at [time], or null where [trackSegments] has no data */
+@OptIn(ExperimentalTime::class)
+fun DayTimeline.knownEntryAt(time: Instant): TimelineEntry? =
+    entryAt(time) ?: entries.lastOrNull { it.start <= time }?.takeIf { time < knownUntil(it) }
+
+/** The last position saved by [time], where the member is held while there is no data */
+@OptIn(ExperimentalTime::class)
+fun DayTimeline.lastSeenAt(time: Instant): Coordinates? =
+    points.lastOrNull { it.time <= time }?.coordinates
 
 @OptIn(ExperimentalTime::class)
 private fun DayTimeline.kindOfEntryAt(time: Instant): TrackKind? =

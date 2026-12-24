@@ -3,6 +3,7 @@ package com.peppeosmio.lockate.domain.history
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.UserActivity
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
@@ -106,5 +107,60 @@ class DayTrackTest {
         assertEquals(TrackKind.NoData, track.kindAt(instant(8, 59)))
         assertEquals(TrackKind.Moving, track.kindAt(instant(9, 0)))
         assertEquals(TrackKind.Moving, track.kindAt(instant(12, 0)))
+    }
+
+    // on foot until 9:25, silence, a drive that ends at a stop at 11:10
+    private val dayWithGap =
+        listOf(
+            record(9, 0, 0, UserActivity.Still),
+            record(9, 10, 0, UserActivity.Still),
+            record(9, 20, 5, UserActivity.OnFoot),
+            record(9, 25, 10, UserActivity.OnFoot),
+            record(11, 0, 40, UserActivity.InVehicle),
+            record(11, 5, 60, UserActivity.InVehicle),
+            record(11, 10, 80, UserActivity.Still),
+        )
+
+    @Test
+    fun `on the move the last entry is known for 30 minutes, then there is no data`() {
+        val timeline = buildTimeline(dayWithGap, emptyList(), instant(0, 0), instant(12, 0))
+
+        assertEquals(null, timeline.knownEntryAt(instant(8, 59)))
+        val walk = timeline.knownEntryAt(instant(9, 22)) as Move
+        assertEquals(UserActivity.OnFoot, walk.activity)
+        assertEquals(walk, timeline.knownEntryAt(instant(9, 54)))
+        assertEquals(instant(9, 55), timeline.knownUntil(walk))
+        assertEquals(null, timeline.knownEntryAt(instant(9, 55)))
+        assertEquals(null, timeline.knownEntryAt(instant(10, 59)))
+        assertEquals(
+            UserActivity.InVehicle,
+            (timeline.knownEntryAt(instant(11, 0)) as Move).activity,
+        )
+        assertEquals(true, timeline.knownEntryAt(instant(11, 59)) is Stay)
+    }
+
+    @Test
+    fun `an entry is known exactly where the track has data`() {
+        val start = instant(0, 0)
+        val end = instant(12, 0)
+        val timeline = buildTimeline(dayWithGap, emptyList(), start, end)
+        val track = timeline.trackSegments(start, end)
+
+        for (minute in 0 until 12 * 60) {
+            val time = start + minute.minutes
+            assertEquals(
+                "$time",
+                track.kindAt(time) == TrackKind.NoData,
+                timeline.knownEntryAt(time) == null,
+            )
+        }
+    }
+
+    @Test
+    fun `without data the member is where they were last seen`() {
+        val timeline = buildTimeline(dayWithGap, emptyList(), instant(0, 0), instant(12, 0))
+
+        assertEquals(north(10), timeline.lastSeenAt(instant(10, 30)))
+        assertEquals(null, timeline.lastSeenAt(instant(8, 0)))
     }
 }

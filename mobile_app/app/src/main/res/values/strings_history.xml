@@ -54,7 +54,6 @@
     <string name="history_member_you">%1$s (you)</string>
 
     <!-- Lines of the day -->
-    <string name="history_no_position_at_time">No position saved at this time</string>
     <!-- quantity is the hour: Italian elides the article before 1 o'clock ("all'1:05") -->
     <plurals name="history_at_since">
         <item quantity="one">At %1$s since %2$s</item>
