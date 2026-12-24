@@ -52,10 +52,17 @@ class ConnectivityService(private val context: Context) {
         val callback =
             object : ConnectivityManager.NetworkCallback() {
                 private var isValidated = false
-                private var isBlocked = false
+                // null until Android says it, which it does after the capabilities
+                private var isBlocked: Boolean? = null
 
                 private fun update(network: Network) {
+                    val isBlocked = isBlocked ?: return
                     trySend(network.takeIf { isValidated && !isBlocked })
+                }
+
+                override fun onAvailable(network: Network) {
+                    isValidated = false
+                    isBlocked = null
                 }
 
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
@@ -70,7 +77,7 @@ class ConnectivityService(private val context: Context) {
 
                 override fun onLost(network: Network) {
                     isValidated = false
-                    update(network)
+                    trySend(null)
                 }
             }
         connectivityManager.registerDefaultNetworkCallback(callback)

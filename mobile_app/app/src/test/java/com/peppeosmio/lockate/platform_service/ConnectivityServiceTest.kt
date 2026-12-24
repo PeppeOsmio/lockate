@@ -194,4 +194,34 @@ class ConnectivityServiceTest {
             runCurrent()
             assertFalse(dozing.isActive)
         }
+
+    @Test
+    fun `awaitNetworkReturn keeps waiting on a network that is blocked from the start`() = runTest {
+        val network = mockk<Network>()
+        // what Android says of a network it keeps us off
+        every { connectivityManager.activeNetwork } returns null
+        val callback = slot<ConnectivityManager.NetworkCallback>()
+        every { connectivityManager.registerDefaultNetworkCallback(capture(callback)) } just Runs
+        every {
+            connectivityManager.unregisterNetworkCallback(
+                any<ConnectivityManager.NetworkCallback>()
+            )
+        } just Runs
+
+        val job = launch { service.awaitNetworkReturn() }
+        runCurrent()
+        // the block is only told after the network
+        callback.captured.onAvailable(network)
+        callback.captured.onCapabilitiesChanged(
+            network,
+            capabilities(internet = true, validated = true),
+        )
+        callback.captured.onBlockedStatusChanged(network, true)
+        runCurrent()
+        assertTrue(job.isActive)
+
+        callback.captured.onBlockedStatusChanged(network, false)
+        runCurrent()
+        assertFalse(job.isActive)
+    }
 }
