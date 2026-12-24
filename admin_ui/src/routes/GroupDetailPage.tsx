@@ -4,7 +4,6 @@ import CheckIcon from '@mui/icons-material/Check'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import PersonRemoveOutlinedIcon from '@mui/icons-material/PersonRemoveOutlined'
 import Alert from '@mui/material/Alert'
-import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Switch from '@mui/material/Switch'
@@ -129,7 +128,6 @@ export function GroupDetailPage() {
           columns={[
             { header: 'Member', render: (m) => <Id value={m.id} /> },
             { header: 'Joined', render: (m) => <Time value={m.createdAt} /> },
-            { header: 'Status', render: (m) => <Online online={m.online} /> },
             {
               header: 'Notifications',
               render: (m) =>
@@ -213,34 +211,12 @@ export function GroupDetailPage() {
   )
 }
 
-function Online({ online }: { online: boolean }) {
-  return (
-    <Tooltip
-      title={online ? 'Sent a position in the last 30 minutes' : 'No position for 30 minutes'}
-    >
-      <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
-        <Box
-          component="span"
-          sx={{
-            width: 8,
-            height: 8,
-            borderRadius: '50%',
-            bgcolor: online ? 'success.main' : 'action.disabled',
-          }}
-        />
-        {online ? 'Online' : 'Offline'}
-      </Box>
-    </Tooltip>
-  )
-}
-
 function GroupStats({ group }: { group: AdminGroup }) {
   return (
     <Stats
       stats={[
         { label: 'Created', value: <Time value={group.createdAt} /> },
         { label: 'Members', value: group.memberCount },
-        { label: 'Online', value: group.onlineCount },
         { label: 'Admins', value: group.adminCount, warning: group.adminCount === 0 },
         { label: 'Places', value: group.placeCount },
         { label: 'Notifications', value: `${group.pushRegisteredCount} of ${group.memberCount}` },

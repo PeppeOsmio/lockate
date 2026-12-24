@@ -24,7 +24,6 @@ const healthy: Overview = {
     savedLocations: 120,
     apiKeys: 5,
   },
-  onlineMembers: 2,
   locationRetention: { lastRunAt: '2026-11-20T00:00:00', lastCount: 3, overdue: false },
 }
 
@@ -40,8 +39,7 @@ describe('OverviewPage', () => {
   it('shows the counts, linking to the groups they count', async () => {
     renderOverview(healthy)
 
-    expect(await screen.findByText('2 online now')).toBeInTheDocument()
-    expect(screen.getByText('6 of 9')).toBeInTheDocument()
+    expect(await screen.findByText('6 of 9')).toBeInTheDocument()
     expect(screen.getByText('Without an admin').closest('a')).toHaveAttribute(
       'href',
       '/groups?admin=none',
@@ -58,7 +56,6 @@ describe('OverviewPage', () => {
       ...healthy,
       databaseUp: false,
       counts: null,
-      onlineMembers: null,
       locationRetention: null,
       pushRelayUrl: null,
       requireApiKey: false,
@@ -68,7 +65,6 @@ describe('OverviewPage', () => {
     expect(screen.getByText(/No push relay/)).toBeInTheDocument()
     expect(screen.getByText(/Any app can use this server/)).toBeInTheDocument()
     expect(screen.getAllByText('Unknown')).toHaveLength(1)
-    expect(screen.queryByText(/online now/)).not.toBeInTheDocument()
   })
 
   it('flags a late job', async () => {

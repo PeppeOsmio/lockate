@@ -253,25 +253,23 @@ class AGStreamsTest {
   }
 
   @Test
-  void othersPlaceEventsAndSharingChanges_areSent() throws Exception {
+  void othersPlaceEvents_areSent() throws Exception {
     var emitter = open(emptySnapshot());
     var other = UUID.randomUUID();
 
-    events.getValue().accept(json(AGFrameDto.memberPresence(other, true, null)));
     events
         .getValue()
         .accept(
             json(
                 AGFrameDto.placeEventOf(other, new PlaceEventDto(blob("e"), LocalDateTime.now()))));
 
-    assertThat(emitter.awaitSent(3)).hasSize(3);
+    assertThat(emitter.awaitSent(2)).hasSize(2);
   }
 
   @Test
-  void ownPlaceEventsAndSharingChanges_areNotSent() throws Exception {
+  void ownPlaceEvents_areNotSent() throws Exception {
     var emitter = open(emptySnapshot());
 
-    events.getValue().accept(json(AGFrameDto.memberPresence(memberId, true, null)));
     events
         .getValue()
         .accept(

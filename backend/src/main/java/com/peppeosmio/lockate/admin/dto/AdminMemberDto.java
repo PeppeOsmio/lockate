@@ -7,6 +7,5 @@ public record AdminMemberDto(
     UUID id,
     LocalDateTime createdAt,
     boolean isAGAdmin,
-    boolean online,
     boolean pushRegistered,
     LocalDateTime lastLocationAt) {}

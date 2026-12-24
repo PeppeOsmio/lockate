@@ -3,6 +3,7 @@ package com.peppeosmio.lockate.anonymous_group.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
@@ -19,7 +20,6 @@ import com.peppeosmio.lockate.anonymous_group.dto.AGMemberMessageReqDto;
 import com.peppeosmio.lockate.anonymous_group.dto.AGPlaceEventReqDto;
 import com.peppeosmio.lockate.anonymous_group.dto.AGPostLocationReqDto;
 import com.peppeosmio.lockate.anonymous_group.exceptions.PlacesChangedException;
-import com.peppeosmio.lockate.anonymous_group.presence.AGPresenceService;
 import com.peppeosmio.lockate.anonymous_group.security.AGMemberAuthentication;
 import com.peppeosmio.lockate.common.dto.EncryptedDataDto;
 import com.peppeosmio.lockate.common.exceptions.InvalidEncryptedDataException;
@@ -40,7 +40,6 @@ import org.slf4j.LoggerFactory;
 class AGMemberMessageServiceTest {
 
   @Mock private AnonymousGroupService anonymousGroupService;
-  @Mock private AGPresenceService presenceService;
 
   private AGMemberMessageService service;
   private final UUID groupId = UUID.randomUUID();
@@ -49,7 +48,7 @@ class AGMemberMessageServiceTest {
 
   @BeforeEach
   void setUp() throws Exception {
-    service = new AGMemberMessageService(anonymousGroupService, presenceService);
+    service = new AGMemberMessageService(anonymousGroupService);
     // the version the posts below were computed on, unless a test says otherwise
     lenient().when(anonymousGroupService.getPlacesVersion(groupId)).thenReturn(PLACES_VERSION);
   }
@@ -91,7 +90,7 @@ class AGMemberMessageServiceTest {
 
     service.postLocation(groupId, authentication, dto);
 
-    var order = inOrder(anonymousGroupService, presenceService);
+    var order = inOrder(anonymousGroupService);
     order
         .verify(anonymousGroupService)
         .publishLocation(
@@ -99,7 +98,6 @@ class AGMemberMessageServiceTest {
             authentication,
             new AGMemberMessageReqDto(
                 dto.encryptedCoordinates(), dto.encryptedActivity(), dto.encryptedBattery()));
-    order.verify(presenceService).onLocation(groupId, memberId);
     order
         .verify(anonymousGroupService)
         .publishPlaceEvent(groupId, authentication, new AGPlaceEventReqDto(first));
@@ -152,7 +150,6 @@ class AGMemberMessageServiceTest {
         .isInstanceOfSatisfying(
             PlacesChangedException.class,
             e -> assertThat(e.getPlacesVersion()).isEqualTo(PLACES_VERSION));
-    verifyNoInteractions(presenceService);
     verify(anonymousGroupService, never()).publishLocation(any(), any(), any());
     verify(anonymousGroupService, never()).publishPlaceEvent(any(), any(), any());
   }
@@ -173,7 +170,7 @@ class AGMemberMessageServiceTest {
 
     var res = service.postLocation(groupId, authentication, post(List.of(), null));
 
-    verify(presenceService).onLocation(groupId, memberId);
+    verify(anonymousGroupService).publishLocation(eq(groupId), eq(authentication), any());
     assertThat(res.placesVersion()).isEqualTo(PLACES_VERSION);
   }
 
@@ -182,7 +179,7 @@ class AGMemberMessageServiceTest {
 
     service.postLocation(groupId, authentication, post(null));
 
-    verify(presenceService).onLocation(groupId, memberId);
+    verify(anonymousGroupService).publishLocation(eq(groupId), eq(authentication), any());
     verify(anonymousGroupService, never()).publishPlaceEvent(any(), any(), any());
   }
 
@@ -195,7 +192,7 @@ class AGMemberMessageServiceTest {
     assertThatThrownBy(() -> service.postLocation(groupId, authentication, post(events)))
         .isInstanceOf(InvalidEncryptedDataException.class);
 
-    verifyNoInteractions(anonymousGroupService, presenceService);
+    verifyNoInteractions(anonymousGroupService);
   }
 
   @Test
@@ -205,7 +202,7 @@ class AGMemberMessageServiceTest {
     assertThatThrownBy(() -> service.postLocation(groupId, authentication, post(events)))
         .isInstanceOf(InvalidEncryptedDataException.class);
 
-    verifyNoInteractions(anonymousGroupService, presenceService);
+    verifyNoInteractions(anonymousGroupService);
   }
 
   @Test
@@ -216,11 +213,11 @@ class AGMemberMessageServiceTest {
     assertThatThrownBy(() -> service.postLocation(groupId, authentication, post(events)))
         .isInstanceOf(InvalidEncryptedDataException.class);
 
-    verifyNoInteractions(anonymousGroupService, presenceService);
+    verifyNoInteractions(anonymousGroupService);
   }
 
   @Test
-  void postLocation_invalidPosition_touchesNeitherPresenceNorPlaceEvents() throws Exception {
+  void postLocation_invalidPosition_publishesNoPlaceEvent() throws Exception {
     doThrow(new InvalidEncryptedDataException())
         .when(anonymousGroupService)
         .publishLocation(any(), any(), any());
@@ -230,7 +227,6 @@ class AGMemberMessageServiceTest {
                 service.postLocation(groupId, authentication, post(List.of(placeEvent((byte) 1)))))
         .isInstanceOf(InvalidEncryptedDataException.class);
 
-    verifyNoInteractions(presenceService);
     verify(anonymousGroupService, never()).publishPlaceEvent(any(), any(), any());
   }
 
@@ -243,8 +239,8 @@ class AGMemberMessageServiceTest {
     assertThatThrownBy(() -> service.postLocation(groupId, authentication, post(List.of())))
         .isInstanceOf(TooManyRequestsException.class);
 
-    verify(presenceService, times(AGMemberMessageService.MAX_LOCATIONS_PER_MINUTE))
-        .onLocation(groupId, memberId);
+    verify(anonymousGroupService, times(AGMemberMessageService.MAX_LOCATIONS_PER_MINUTE))
+        .publishLocation(eq(groupId), eq(authentication), any());
   }
 
   @Test
@@ -254,15 +250,9 @@ class AGMemberMessageServiceTest {
     }
     var other = UUID.randomUUID();
 
-    service.postLocation(groupId, new AGMemberAuthentication(other), post(List.of()));
+    var otherAuthentication = new AGMemberAuthentication(other);
+    service.postLocation(groupId, otherAuthentication, post(List.of()));
 
-    verify(presenceService).onLocation(groupId, other);
-  }
-
-  @Test
-  void pause_pausesThePresence() {
-    service.pause(groupId, authentication);
-
-    verify(presenceService).pause(groupId, memberId);
+    verify(anonymousGroupService).publishLocation(eq(groupId), eq(otherAuthentication), any());
   }
 }

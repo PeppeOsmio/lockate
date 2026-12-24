@@ -27,7 +27,6 @@ import com.peppeosmio.lockate.anonymous_group.exceptions.AGPlaceNotFoundExceptio
 import com.peppeosmio.lockate.anonymous_group.location.AGLastLocationService;
 import com.peppeosmio.lockate.anonymous_group.mapper.AGMemberMapper;
 import com.peppeosmio.lockate.anonymous_group.mapper.AnonymousGroupMapper;
-import com.peppeosmio.lockate.anonymous_group.presence.AGPresenceService;
 import com.peppeosmio.lockate.anonymous_group.push.AGPushService;
 import com.peppeosmio.lockate.anonymous_group.push.PushTarget;
 import com.peppeosmio.lockate.anonymous_group.repository.AGMemberRepository;
@@ -69,7 +68,6 @@ class AnonymousGroupServiceTest {
   @Mock private ObjectMapper objectMapper;
   @Mock private AnonymousGroupMapper anonymousGroupMapper;
   @Mock private AGMemberMapper agMemberMapper;
-  @Mock private AGPresenceService presenceService;
   @Mock private AGPushService pushService;
 
   private AnonymousGroupService service;
@@ -90,7 +88,6 @@ class AnonymousGroupServiceTest {
             objectMapper,
             anonymousGroupMapper,
             agMemberMapper,
-            presenceService,
             pushService);
 
     groupEntity =

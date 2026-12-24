@@ -145,7 +145,7 @@ export function GroupsPage() {
           columns={[
             { header: 'Group', render: (g) => <Id value={g.id} /> },
             { header: 'Created', render: (g) => <Time value={g.createdAt} /> },
-            { header: 'Members', render: (g) => <Members group={g} /> },
+            { header: 'Members', render: (g) => g.memberCount },
             { header: 'Admins', render: (g) => <Admins group={g} /> },
             { header: 'Places', render: (g) => g.placeCount },
             {
@@ -212,24 +212,6 @@ export function GroupsPage() {
         </ConfirmDialog>
       )}
     </>
-  )
-}
-
-function Members({ group }: { group: AdminGroup }) {
-  return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-      <span>{group.memberCount}</span>
-      {group.onlineCount > 0 && (
-        <Tooltip title="Members that sent a position in the last 30 minutes">
-          <Chip
-            size="small"
-            color="success"
-            variant="outlined"
-            label={`${group.onlineCount} online`}
-          />
-        </Tooltip>
-      )}
-    </Stack>
   )
 }
 

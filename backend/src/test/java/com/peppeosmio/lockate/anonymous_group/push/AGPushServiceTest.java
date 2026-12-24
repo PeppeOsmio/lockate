@@ -142,7 +142,7 @@ class AGPushServiceTest {
     var causer = registeredMember(memberId);
     when(agMemberRepository.findByAnonymousGroupIdAndPushTokenIsNotNull(groupId))
         .thenReturn(List.of(causer, other));
-    var frame = AGFrameDto.memberPresence(memberId, true, null);
+    var frame = AGFrameDto.memberLeft(memberId);
 
     service.notifyGroup(groupId, memberId, frame);
 

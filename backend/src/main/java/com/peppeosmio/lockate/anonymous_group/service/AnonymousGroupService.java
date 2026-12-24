@@ -8,7 +8,6 @@ import com.peppeosmio.lockate.anonymous_group.exceptions.*;
 import com.peppeosmio.lockate.anonymous_group.location.AGLastLocationService;
 import com.peppeosmio.lockate.anonymous_group.mapper.AGMemberMapper;
 import com.peppeosmio.lockate.anonymous_group.mapper.AnonymousGroupMapper;
-import com.peppeosmio.lockate.anonymous_group.presence.AGPresenceService;
 import com.peppeosmio.lockate.anonymous_group.push.AGPushService;
 import com.peppeosmio.lockate.anonymous_group.repository.AGMemberRepository;
 import com.peppeosmio.lockate.anonymous_group.repository.AGPlaceRepository;
@@ -42,7 +41,6 @@ public class AnonymousGroupService {
   private final ObjectMapper objectMapper;
   private final AnonymousGroupMapper anonymousGroupMapper;
   private final AGMemberMapper agMemberMapper;
-  private final AGPresenceService presenceService;
   private final AGPushService pushService;
 
   public AnonymousGroupService(
@@ -55,7 +53,6 @@ public class AnonymousGroupService {
       ObjectMapper objectMapper,
       AnonymousGroupMapper anonymousGroupMapper,
       AGMemberMapper agMemberMapper,
-      AGPresenceService presenceService,
       AGPushService pushService) {
     this.agMemberRepository = agMemberRepository;
     this.anonymousGroupRepository = anonymousGroupRepository;
@@ -66,7 +63,6 @@ public class AnonymousGroupService {
     this.objectMapper = objectMapper;
     this.anonymousGroupMapper = anonymousGroupMapper;
     this.agMemberMapper = agMemberMapper;
-    this.presenceService = presenceService;
     this.pushService = pushService;
   }
 

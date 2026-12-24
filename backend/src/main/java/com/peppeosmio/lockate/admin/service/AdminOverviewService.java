@@ -7,7 +7,6 @@ import com.peppeosmio.lockate.anonymous_group.configuration_properties.AGLocatio
 import com.peppeosmio.lockate.anonymous_group.jobs.JobRunService;
 import com.peppeosmio.lockate.anonymous_group.jobs.JobRunService.Job;
 import com.peppeosmio.lockate.anonymous_group.jobs.JobRunService.JobRun;
-import com.peppeosmio.lockate.anonymous_group.presence.AGPresenceService;
 import com.peppeosmio.lockate.version.VersionController;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -37,7 +36,6 @@ public class AdminOverviewService {
   private static final Duration RETENTION_GRACE = Duration.ofHours(1);
 
   private final AdminOverviewRepository repository;
-  private final AGPresenceService presenceService;
   private final JobRunService jobRunService;
   private final AGLocationConfigurationProperties locationProperties;
   private final String version;
@@ -50,14 +48,12 @@ public class AdminOverviewService {
 
   public AdminOverviewService(
       AdminOverviewRepository repository,
-      AGPresenceService presenceService,
       JobRunService jobRunService,
       AGLocationConfigurationProperties locationProperties,
       @Value("${lockate.version}") String version,
       @Value("${lockate.require-api-key}") boolean requireApiKey,
       @Value("${lockate.push.relay-url}") String pushRelayUrl) {
     this.repository = repository;
-    this.presenceService = presenceService;
     this.jobRunService = jobRunService;
     this.locationProperties = locationProperties;
     this.version = version;
@@ -75,11 +71,9 @@ public class AdminOverviewService {
             () ->
                 new DatabasePart(
                     repository.counts(now.minusDays(INACTIVE_DAYS)),
-                    presenceService.onlineCount(),
                     retentionStatus(jobRunService.last(Job.LOCATION_RETENTION), now)));
     var database = await(databaseTask);
     var counts = database == null ? null : database.counts();
-    var online = database == null ? null : database.online();
     var retention = database == null ? null : database.retention();
     return new AdminOverviewDto(
         version,
@@ -92,11 +86,10 @@ public class AdminOverviewService {
         locationProperties.getCron(),
         database != null,
         counts,
-        online,
         retention);
   }
 
-  private record DatabasePart(AdminOverviewDto.Counts counts, long online, JobStatus retention) {}
+  private record DatabasePart(AdminOverviewDto.Counts counts, JobStatus retention) {}
 
   // Null when the database fails or doesn't answer in time
   private <T> T await(Future<T> task) {

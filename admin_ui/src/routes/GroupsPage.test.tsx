@@ -17,7 +17,6 @@ const group: AdminGroup = {
   createdAt: '2026-11-20T22:12:28',
   memberCount: 3,
   adminCount: 0,
-  onlineCount: 2,
   pushRegisteredCount: 1,
   placeCount: 4,
   lastLocationAt: null,
@@ -32,7 +31,6 @@ describe('GroupsPage', () => {
 
     expect(await screen.findByText('449bfe1b')).toBeInTheDocument()
     expect(screen.getByText('Never')).toBeInTheDocument()
-    expect(screen.getByText('2 online')).toBeInTheDocument()
     expect(screen.getByText('None')).toBeInTheDocument()
     expect(screen.getByText('1 of 3')).toBeInTheDocument()
   })

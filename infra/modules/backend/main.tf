@@ -32,7 +32,6 @@ locals {
     # Same time as the backend's default RETENTION_ANONYMOUS_GROUP_LOCATION_CRON, which the admin
     # overview uses to tell whether the retention is late
     retention = "0 0 * * *"
-    presence  = "*/5 * * * *"
   }
 }
 
@@ -262,7 +261,7 @@ resource "google_cloud_scheduler_job" "jobs" {
   schedule  = each.value
   time_zone = "Etc/UTC"
 
-  # A cold start can fail a run; both jobs can run again safely
+  # A cold start can fail a run; the job can run again safely
   retry_config {
     retry_count          = 3
     min_backoff_duration = "30s"

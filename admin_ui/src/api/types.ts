@@ -30,7 +30,6 @@ export interface AdminGroup {
   createdAt: string
   memberCount: number
   adminCount: number
-  onlineCount: number
   pushRegisteredCount: number
   placeCount: number
   lastLocationAt: string | null
@@ -76,7 +75,6 @@ export interface Overview {
   locationRetentionCron: string
   databaseUp: boolean
   counts: OverviewCounts | null
-  onlineMembers: number | null
   locationRetention: JobStatus | null
 }
 
@@ -84,7 +82,6 @@ export interface AGMember {
   id: string
   createdAt: string
   isAGAdmin: boolean
-  online: boolean
   pushRegistered: boolean
   lastLocationAt: string | null
 }

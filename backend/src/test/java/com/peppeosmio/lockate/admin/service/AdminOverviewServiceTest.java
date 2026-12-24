@@ -12,7 +12,6 @@ import com.peppeosmio.lockate.anonymous_group.configuration_properties.AGLocatio
 import com.peppeosmio.lockate.anonymous_group.jobs.JobRunService;
 import com.peppeosmio.lockate.anonymous_group.jobs.JobRunService.Job;
 import com.peppeosmio.lockate.anonymous_group.jobs.JobRunService.JobRun;
-import com.peppeosmio.lockate.anonymous_group.presence.AGPresenceService;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -33,7 +32,6 @@ import org.springframework.dao.DataAccessResourceFailureException;
 class AdminOverviewServiceTest {
 
   @Mock private AdminOverviewRepository repository;
-  @Mock private AGPresenceService presenceService;
   @Mock private JobRunService jobRunService;
 
   private final AGLocationConfigurationProperties locationProperties =
@@ -50,13 +48,12 @@ class AdminOverviewServiceTest {
     service = newService("https://relay.example");
     now = LocalDateTime.now(ZoneOffset.UTC);
     when(repository.counts(any())).thenReturn(counts);
-    when(presenceService.onlineCount()).thenReturn(2L);
     when(jobRunService.last(Job.LOCATION_RETENTION)).thenReturn(Optional.of(new JobRun(now, 0)));
   }
 
   private AdminOverviewService newService(String relayUrl) {
     return new AdminOverviewService(
-        repository, presenceService, jobRunService, locationProperties, "0.9.0", true, relayUrl);
+        repository, jobRunService, locationProperties, "0.9.0", true, relayUrl);
   }
 
   @Test
@@ -72,7 +69,6 @@ class AdminOverviewServiceTest {
     assertThat(overview.locationRetentionCron()).isEqualTo("0 0 0 * * *");
     assertThat(overview.databaseUp()).isTrue();
     assertThat(overview.counts()).isEqualTo(counts);
-    assertThat(overview.onlineMembers()).isEqualTo(2);
     assertThat(overview.locationRetention()).isEqualTo(new JobStatus(now, 0L, false));
   }
 
@@ -91,25 +87,14 @@ class AdminOverviewServiceTest {
   }
 
   @Test
-  void overview_databaseDown_stillAnswersWithoutCountsAndOnline() {
+  void overview_databaseDown_stillAnswersWithoutCounts() {
     when(repository.counts(any())).thenThrow(new DataAccessResourceFailureException("down"));
 
     var overview = service.overview(now);
 
     assertThat(overview.databaseUp()).isFalse();
     assertThat(overview.counts()).isNull();
-    assertThat(overview.onlineMembers()).isNull();
     assertThat(overview.locationRetention()).isNull();
-  }
-
-  @Test
-  void overview_onlineCountFailing_marksTheDatabaseDown() {
-    when(presenceService.onlineCount()).thenThrow(new DataAccessResourceFailureException("down"));
-
-    var overview = service.overview(now);
-
-    assertThat(overview.databaseUp()).isFalse();
-    assertThat(overview.onlineMembers()).isNull();
   }
 
   @Test
