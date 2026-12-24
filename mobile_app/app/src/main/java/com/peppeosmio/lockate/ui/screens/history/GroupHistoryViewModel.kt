@@ -36,7 +36,7 @@ internal val PLAYBACK_SPEEDS = listOf(60, 300, 900)
 
 private val PLAYBACK_TICK = 50.milliseconds
 
-/** One member's day: where they were and whether they were sharing */
+/** One member's day: where they were and when there is no data */
 @OptIn(ExperimentalTime::class)
 data class MemberDay(
     val id: String,

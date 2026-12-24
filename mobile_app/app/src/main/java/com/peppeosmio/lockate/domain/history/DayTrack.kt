@@ -1,6 +1,5 @@
 package com.peppeosmio.lockate.domain.history
 
-import com.peppeosmio.lockate.domain.Coordinates
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
@@ -65,11 +64,6 @@ fun DayTimeline.knownUntil(entry: TimelineEntry): Instant {
 @OptIn(ExperimentalTime::class)
 fun DayTimeline.knownEntryAt(time: Instant): TimelineEntry? =
     entryAt(time) ?: entries.lastOrNull { it.start <= time }?.takeIf { time < knownUntil(it) }
-
-/** The last position saved by [time], where the member is held while there is no data */
-@OptIn(ExperimentalTime::class)
-fun DayTimeline.lastSeenAt(time: Instant): Coordinates? =
-    points.lastOrNull { it.time <= time }?.coordinates
 
 @OptIn(ExperimentalTime::class)
 private fun DayTimeline.kindOfEntryAt(time: Instant): TrackKind? =

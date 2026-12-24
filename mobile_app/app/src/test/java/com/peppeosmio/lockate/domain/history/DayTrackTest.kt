@@ -157,10 +157,23 @@ class DayTrackTest {
     }
 
     @Test
-    fun `without data the member is where they were last seen`() {
+    fun `in a long gap the member stays where they were last seen, with no invented travel`() {
         val timeline = buildTimeline(dayWithGap, emptyList(), instant(0, 0), instant(12, 0))
 
-        assertEquals(north(10), timeline.lastSeenAt(instant(10, 30)))
-        assertEquals(null, timeline.lastSeenAt(instant(8, 0)))
+        // still known for 30 minutes, then without data
+        assertEquals(north(10), timeline.positionAt(instant(9, 54)))
+        assertEquals(north(10), timeline.positionAt(instant(10, 30)))
+        assertEquals(north(40), timeline.positionAt(instant(11, 0)))
+    }
+
+    @Test
+    fun `when a held stay ends elsewhere the member is where the new entry says`() {
+        val records =
+            listOf(record(9, 0, 0, UserActivity.Still), record(11, 0, 40, UserActivity.Still))
+        val timeline = buildTimeline(records, emptyList(), instant(0, 0), instant(12, 0))
+
+        assertEquals(north(0), timeline.positionAt(instant(10, 59)))
+        assertEquals(north(40), timeline.positionAt(instant(11, 0)))
+        assertEquals(north(40), timeline.stayAt(instant(11, 0))!!.center)
     }
 }

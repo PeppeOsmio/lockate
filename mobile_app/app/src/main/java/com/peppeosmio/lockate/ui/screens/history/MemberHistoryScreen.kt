@@ -79,7 +79,6 @@ import com.peppeosmio.lockate.domain.history.TimelineEntry
 import com.peppeosmio.lockate.domain.history.TrackKind
 import com.peppeosmio.lockate.domain.history.knownEntryAt
 import com.peppeosmio.lockate.domain.history.knownUntil
-import com.peppeosmio.lockate.domain.history.lastSeenAt
 import com.peppeosmio.lockate.domain.history.trackSegments
 import com.peppeosmio.lockate.ui.composables.DayChips
 import com.peppeosmio.lockate.ui.composables.FloatingTopBar
@@ -188,9 +187,7 @@ private fun HistoryMap(
         }
         RouteOverlay(mapState, state.timeline, state.selectedTime)
         val entry = state.timeline.knownEntryAt(state.selectedTime)
-        // without data the member is held where they were last seen, as on the group's history
-        val lastSeen = if (entry == null) state.timeline.lastSeenAt(state.selectedTime) else null
-        (lastSeen ?: state.timeline.positionAt(state.selectedTime))?.let { position ->
+        state.timeline.positionAt(state.selectedTime)?.let { position ->
             ProjectedAt(mapState, position) { tip ->
                 MemberMarker(
                     tip = tip,

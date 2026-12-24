@@ -77,7 +77,6 @@ import com.peppeosmio.lockate.domain.history.TrackKind
 import com.peppeosmio.lockate.domain.history.TrackSegment
 import com.peppeosmio.lockate.domain.history.kindAt
 import com.peppeosmio.lockate.domain.history.knownEntryAt
-import com.peppeosmio.lockate.domain.history.lastSeenAt
 import com.peppeosmio.lockate.ui.composables.DayChips
 import com.peppeosmio.lockate.ui.composables.FloatingTopBar
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
@@ -238,9 +237,7 @@ private fun MemberAtTime(mapState: MapState, member: MemberDay, time: Instant) {
     val points = member.timeline.points
     if (points.isEmpty() || time < points.first().time) return
     val isKnown = member.track.kindAt(time) != TrackKind.NoData
-    val position =
-        (if (isKnown) member.timeline.positionAt(time) else member.timeline.lastSeenAt(time))
-            ?: return
+    val position = member.timeline.positionAt(time) ?: return
     ProjectedAt(mapState, position) { tip ->
         MemberMarker(
             tip = tip,
