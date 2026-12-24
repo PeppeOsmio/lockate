@@ -34,7 +34,7 @@ internal fun userActivityOf(detectedActivityType: Int): UserActivity =
         else -> UserActivity.Unknown
     }
 
-private const val TRANSITION_WAKE_LOCK_MILLIS = 10_000L
+private const val TRANSITION_WAKE_LOCK_MILLIS = 30_000L
 
 /**
  * The user's activity from the Activity Recognition transitions. They only report changes, so a
@@ -58,8 +58,9 @@ class ActivityService(
     private var samplingSince = 0L
 
     // The CPU may sleep as soon as onReceive returns, before the send loops take the new activity
-    // and their own lock for the post: the switch to still would then wait for the still fix 10
-    // minutes later. Nothing knows when they did, so it times out. Taken only when the activity
+    // and their own lock for the post, or before the GPS finds where we stopped (at most 20 s),
+    // and nothing would wake it again. Nothing knows when they did, so it times out. Taken only
+    // when the activity
     // changes: nothing else wakes the send loops.
     private val transitionWakeLock =
         context
@@ -229,7 +230,7 @@ class ActivityService(
 
     companion object {
         // samples come with the same action, so one receiver takes both
-        private const val ACTION_TRANSITIONS = "com.peppeosmio.lockate.ACTIVITY_TRANSITIONS"
+        internal const val ACTION_TRANSITIONS = "com.peppeosmio.lockate.ACTIVITY_TRANSITIONS"
         private const val TRANSITIONS_REQUEST_CODE = 0
         private const val SAMPLES_REQUEST_CODE = 1
         private const val SAMPLE_INTERVAL_MILLIS = 10_000L

@@ -53,27 +53,19 @@ class PositionProviderTest {
 
     private class Fakes {
         val gps = MutableSharedFlow<LocationFix>()
-        val still = MutableSharedFlow<LocationFix>()
         val passive = MutableSharedFlow<LocationFix>()
         val activity = MutableStateFlow(UserActivity.Unknown)
         var gpsCollectors = 0
-        var stillCollectors = 0
-        var freshFixes = 0
-        val gpsMaxIntervals = mutableListOf<Long?>()
+        val gpsActivities = mutableListOf<UserActivity>()
 
         fun provider(scope: TestScope) =
             PositionProvider(
-                gpsFixes = { maxIntervalMillis ->
-                    gpsMaxIntervals += maxIntervalMillis
+                gpsFixes = { activity ->
+                    gpsActivities += activity
                     gps.onStart { gpsCollectors++ }.onCompletion { gpsCollectors-- }
-                },
-                stillFixes = {
-                    still.onStart { stillCollectors++ }.onCompletion { stillCollectors-- }
                 },
                 passiveFixes = { passive },
                 activities = { activity },
-                freshFix = { freshFixes++ },
-                scope = scope.backgroundScope,
                 now = { scope.testScheduler.currentTime },
             )
     }
@@ -86,56 +78,132 @@ class PositionProviderTest {
     }
 
     @Test
-    fun `a change between moving activities asks for a fresh fix`() = runTest {
+    fun `the GPS is asked for the fixes of each activity`() = runTest {
         val fakes = Fakes()
         collect(fakes.provider(this).positions())
 
-        // Activity Recognition sends the exit of one activity before the enter of the next
-        for (activity in
-            listOf(UserActivity.OnFoot, UserActivity.Unknown, UserActivity.InVehicle)) {
+        for (activity in listOf(UserActivity.OnFoot, UserActivity.InVehicle, UserActivity.Still)) {
             fakes.activity.value = activity
             runCurrent()
         }
 
-        assertEquals(1, fakes.freshFixes)
+        assertEquals(
+            listOf(
+                UserActivity.Unknown,
+                UserActivity.OnFoot,
+                UserActivity.InVehicle,
+                UserActivity.Still,
+            ),
+            fakes.gpsActivities,
+        )
     }
 
     @Test
-    fun `starting, stopping or keeping the same activity asks for no fresh fix`() = runTest {
+    fun `stopping sends the last good fix, then the one of where we stopped`() = runTest {
         val fakes = Fakes()
-        collect(fakes.provider(this).positions())
+        val positions = collect(fakes.provider(this).positions())
         fakes.gps.emit(fix(1.0, 5f, 0))
+        fakes.gps.emit(fix(2.0, 80f, 0))
+        runCurrent()
+        positions.clear()
+
+        fakes.activity.value = UserActivity.Still
+        runCurrent()
+        fakes.gps.emit(fix(3.0, 80f, 1_000))
+        fakes.gps.emit(fix(4.0, 5f, 2_000))
         runCurrent()
 
-        for (activity in
-            listOf(
-                UserActivity.OnFoot,
-                UserActivity.Unknown,
-                UserActivity.OnFoot,
-                UserActivity.Unknown,
-                UserActivity.Still,
-                UserActivity.Unknown,
-                UserActivity.OnFoot,
-            )) {
-            fakes.activity.value = activity
-            runCurrent()
-        }
-
-        assertEquals(0, fakes.freshFixes)
+        assertEquals(listOf(1.0, 4.0), positions.map { it.fix.coordinates.latitude })
+        assertEquals(listOf(false, true), positions.map { it.isFresh })
+        assertTrue(positions.all { it.activity == UserActivity.Still })
     }
 
     @Test
-    fun `in a car or on a bike the GPS request is at most 30 s apart`() = runTest {
+    fun `once stopped the GPS is off and nothing is sent, however long we stay`() = runTest {
         val fakes = Fakes()
-        collect(fakes.provider(this).positions())
+        val positions = collect(fakes.provider(this).positions())
+        fakes.activity.value = UserActivity.Still
+        runCurrent()
+        fakes.gps.emit(fix(1.0, 5f, 0))
+        runCurrent()
+        positions.clear()
 
-        for (activity in
-            listOf(UserActivity.OnFoot, UserActivity.InVehicle, UserActivity.OnBicycle)) {
-            fakes.activity.value = activity
+        fakes.passive.emit(fix(2.0, 5f, 1_000))
+        advanceTimeBy(24 * 60 * 60_000L)
+        runCurrent()
+
+        assertEquals(0, fakes.gpsCollectors)
+        assertTrue(positions.isEmpty())
+    }
+
+    @Test
+    fun `stopping where no accurate fix comes turns the GPS off and sends nothing more`() =
+        runTest {
+            val fakes = Fakes()
+            val positions = collect(fakes.provider(this).positions())
+            fakes.gps.emit(fix(1.0, 5f, 0))
             runCurrent()
+            fakes.activity.value = UserActivity.Still
+            runCurrent()
+            positions.clear()
+
+            fakes.gps.emit(fix(2.0, 80f, 1_000))
+            // no other fix comes to end it: the time alone must
+            advanceTimeBy(STILL_ACQUIRE_MILLIS + 1)
+            runCurrent()
+
+            assertEquals(0, fakes.gpsCollectors)
+            assertTrue(positions.isEmpty())
         }
 
-        assertEquals(listOf(null, null, 30_000L, 30_000L), fakes.gpsMaxIntervals)
+    @Test
+    fun `starting still with only inaccurate fixes sends the best one`() = runTest {
+        val fakes = Fakes()
+        fakes.activity.value = UserActivity.Still
+        val positions = collect(fakes.provider(this).positions())
+
+        fakes.gps.emit(fix(1.0, 60f, 0))
+        fakes.gps.emit(fix(2.0, 90f, 1_000))
+        advanceTimeBy(STILL_ACQUIRE_MILLIS + 1)
+        runCurrent()
+
+        assertEquals(0, fakes.gpsCollectors)
+        assertEquals(listOf(1.0), positions.map { it.fix.coordinates.latitude })
+        assertFalse(positions.single().isFresh)
+    }
+
+    @Test
+    fun `starting still without any fix keeps the GPS on until the first one`() = runTest {
+        val fakes = Fakes()
+        fakes.activity.value = UserActivity.Still
+        val positions = collect(fakes.provider(this).positions())
+        advanceTimeBy(STILL_ACQUIRE_MILLIS + 1)
+        runCurrent()
+        assertEquals(1, fakes.gpsCollectors)
+
+        fakes.gps.emit(fix(1.0, 80f, currentTime))
+        runCurrent()
+
+        assertEquals(0, fakes.gpsCollectors)
+        assertEquals(listOf(1.0), positions.map { it.fix.coordinates.latitude })
+    }
+
+    @Test
+    fun `the map's fixes seen while still are where we resume from`() = runTest {
+        val fakes = Fakes()
+        val positions = collect(fakes.provider(this).positions())
+        fakes.activity.value = UserActivity.Still
+        runCurrent()
+        fakes.gps.emit(fix(1.0, 5f, 0))
+        runCurrent()
+        fakes.passive.emit(fix(3.0, 5f, 1_000))
+        runCurrent()
+
+        fakes.activity.value = UserActivity.OnFoot
+        runCurrent()
+
+        assertEquals(3.0, positions.last().fix.coordinates.latitude, 0.0)
+        assertEquals(UserActivity.OnFoot, positions.last().activity)
     }
 
     @Test
@@ -149,158 +217,6 @@ class PositionProviderTest {
 
         assertEquals(listOf(1.0, 2.0), positions.map { it.fix.coordinates.latitude })
         assertTrue(positions.all { it.isFresh })
-    }
-
-    @Test
-    fun `while still only the slow request runs and the last good fix is sent at once`() = runTest {
-        val fakes = Fakes()
-        val positions = collect(fakes.provider(this).positions())
-        fakes.gps.emit(fix(1.0, 5f, 0))
-        fakes.gps.emit(fix(2.0, 80f, 0))
-        runCurrent()
-
-        fakes.activity.value = UserActivity.Still
-        runCurrent()
-
-        assertEquals(0, fakes.gpsCollectors)
-        assertEquals(1, fakes.stillCollectors)
-        val still = positions.drop(2).single()
-        assertFalse(still.isFresh)
-        assertEquals(1.0, still.fix.coordinates.latitude, 0.0)
-        assertEquals(UserActivity.Still, still.activity)
-    }
-
-    @Test
-    fun `while still every slow fix sends a position, the last good one if it's worse`() = runTest {
-        val fakes = Fakes()
-        val positions = collect(fakes.provider(this).positions())
-        fakes.gps.emit(fix(1.0, 5f, 0))
-        runCurrent()
-        fakes.activity.value = UserActivity.Still
-        runCurrent()
-        positions.clear()
-
-        fakes.still.emit(fix(2.0, 80f, 0))
-        fakes.still.emit(fix(3.0, 5f, 0))
-        runCurrent()
-
-        assertEquals(listOf(1.0, 3.0), positions.map { it.fix.coordinates.latitude })
-        assertEquals(listOf(false, true), positions.map { it.isFresh })
-        assertTrue(positions.all { it.activity == UserActivity.Still })
-    }
-
-    @Test
-    fun `still without an accurate fix keeps the GPS on until one arrives`() = runTest {
-        val fakes = Fakes()
-        fakes.activity.value = UserActivity.Still
-        val positions = collect(fakes.provider(this).positions())
-
-        fakes.gps.emit(fix(1.0, 80f, 0))
-        runCurrent()
-        assertEquals(1, fakes.gpsCollectors)
-
-        fakes.gps.emit(fix(2.0, 5f, 0))
-        runCurrent()
-
-        assertEquals(0, fakes.gpsCollectors)
-        assertEquals(listOf(1.0, 2.0, 2.0), positions.map { it.fix.coordinates.latitude })
-    }
-
-    @Test
-    fun `still without an accurate fix releases the GPS after a while and repeats the best one`() =
-        runTest {
-            val fakes = Fakes()
-            fakes.activity.value = UserActivity.Still
-            val positions = collect(fakes.provider(this).positions())
-
-            fakes.gps.emit(fix(1.0, 60f, currentTime))
-            runCurrent()
-            advanceTimeBy(STILL_ACQUIRE_MILLIS / 2)
-            fakes.gps.emit(fix(2.0, 90f, currentTime))
-            runCurrent()
-            assertEquals(1, fakes.gpsCollectors)
-
-            advanceTimeBy(STILL_ACQUIRE_MILLIS)
-            fakes.gps.emit(fix(3.0, 70f, currentTime))
-            runCurrent()
-
-            assertEquals(0, fakes.gpsCollectors)
-            val repeated = positions.last()
-            assertFalse(repeated.isFresh)
-            assertEquals(1.0, repeated.fix.coordinates.latitude, 0.0)
-        }
-
-    @Test
-    fun `still with an old accurate fix keeps the GPS on`() = runTest {
-        val fakes = Fakes()
-        collect(fakes.provider(this).positions())
-        fakes.gps.emit(fix(1.0, 5f, 0))
-        runCurrent()
-
-        advanceTimeBy(STALE_FIX_MILLIS + 1)
-        fakes.activity.value = UserActivity.Still
-        runCurrent()
-
-        assertEquals(1, fakes.gpsCollectors)
-    }
-
-    @Test
-    fun `every collector gets the slow fixes from one request`() = runTest {
-        val fakes = Fakes()
-        val provider = fakes.provider(this)
-        val first = collect(provider.positions())
-        val second = collect(provider.positions())
-        fakes.gps.emit(fix(1.0, 5f, 0))
-        runCurrent()
-        fakes.activity.value = UserActivity.Still
-        runCurrent()
-        first.clear()
-        second.clear()
-
-        fakes.still.emit(fix(3.0, 5f, 1000))
-        runCurrent()
-
-        assertEquals(1, fakes.stillCollectors)
-        assertEquals(listOf(3.0), first.map { it.fix.coordinates.latitude })
-        assertEquals(listOf(3.0), second.map { it.fix.coordinates.latitude })
-    }
-
-    @Test
-    fun `the slow request stops when the last collector stops`() = runTest {
-        val fakes = Fakes()
-        val provider = fakes.provider(this)
-        val first = backgroundScope.launch { provider.positions().collect {} }
-        val second = backgroundScope.launch { provider.positions().collect {} }
-        runCurrent()
-        fakes.gps.emit(fix(1.0, 5f, 0))
-        runCurrent()
-        fakes.activity.value = UserActivity.Still
-        runCurrent()
-        assertEquals(1, fakes.stillCollectors)
-
-        first.cancel()
-        runCurrent()
-        assertEquals(1, fakes.stillCollectors)
-
-        second.cancel()
-        runCurrent()
-        assertEquals(0, fakes.stillCollectors)
-    }
-
-    @Test
-    fun `while still the fixes of the other collectors are used`() = runTest {
-        val fakes = Fakes()
-        val positions = collect(fakes.provider(this).positions())
-        fakes.gps.emit(fix(1.0, 5f, 0))
-        runCurrent()
-        fakes.activity.value = UserActivity.Still
-        runCurrent()
-
-        fakes.passive.emit(fix(3.0, 5f, 1000))
-        fakes.still.emit(fix(4.0, 80f, 1000))
-        runCurrent()
-
-        assertEquals(3.0, positions.last().fix.coordinates.latitude, 0.0)
     }
 
     @Test
@@ -320,8 +236,8 @@ class PositionProviderTest {
         fakes.gps.emit(fix(4.0, 80f, 0))
         runCurrent()
 
-        assertEquals(listOf(1.0, 3.0, 4.0), positions.map { it.fix.coordinates.latitude })
-        assertEquals(listOf(false, true, true), positions.map { it.isFresh })
+        assertEquals(listOf(3.0, 4.0), positions.map { it.fix.coordinates.latitude })
+        assertTrue(positions.all { it.isFresh })
         assertTrue(positions.all { it.activity == UserActivity.OnFoot })
     }
 
@@ -338,7 +254,6 @@ class PositionProviderTest {
             runCurrent()
             positions.clear()
 
-            assertEquals(0, fakes.stillCollectors)
             assertTrue(positions.isEmpty())
 
             fakes.gps.emit(fix(2.0, 5f, 0))
@@ -357,6 +272,23 @@ class PositionProviderTest {
         runCurrent()
 
         assertEquals(UserActivity.Still, positions.last().activity)
+    }
+
+    @Test
+    fun `a fix the GPS gives again to a new request is not sent twice`() = runTest {
+        val fakes = Fakes()
+        val positions = collect(fakes.provider(this).positions())
+        fakes.gps.emit(fix(1.0, 5f, 0))
+        runCurrent()
+        fakes.activity.value = UserActivity.InVehicle
+        runCurrent()
+        positions.clear()
+
+        fakes.gps.emit(fix(1.0, 5f, 0))
+        fakes.gps.emit(fix(2.0, 5f, 1_000))
+        runCurrent()
+
+        assertEquals(listOf(2.0), positions.map { it.fix.coordinates.latitude })
     }
 
     @Test

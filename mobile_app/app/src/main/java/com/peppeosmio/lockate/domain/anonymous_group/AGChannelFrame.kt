@@ -43,7 +43,4 @@ enum class ChannelState {
     Stopped,
 }
 
-data class ChannelStatus(
-    val isLocationDisabled: Boolean = false,
-    val isLocationUnavailable: Boolean = false,
-)
+data class ChannelStatus(val isLocationDisabled: Boolean = false)
