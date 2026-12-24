@@ -4,7 +4,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -12,7 +14,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-private const val RETRY_MILLIS = 1_000L
+private const val RETRY_MILLIS = 60_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PostEachTest {
@@ -26,6 +28,12 @@ class PostEachTest {
     }
 
     private val retries = mutableListOf<Int>()
+
+    private val networkReturns = MutableSharedFlow<Unit>()
+
+    private suspend fun awaitNetworkReturn() {
+        networkReturns.first()
+    }
 
     private suspend fun waitToRetry(retry: Int) {
         retries += retry
@@ -44,7 +52,13 @@ class PostEachTest {
         val job = launch {
             items
                 .consumeAsFlow()
-                .postEach(::post, { online }, { networkBack.await() }, ::waitToRetry)
+                .postEach(
+                    ::post,
+                    { online },
+                    { networkBack.await() },
+                    ::awaitNetworkReturn,
+                    ::waitToRetry,
+                )
         }
         items.send("still")
         runCurrent()
@@ -71,6 +85,7 @@ class PostEachTest {
                     },
                     { true },
                     { networkBack.await() },
+                    ::awaitNetworkReturn,
                     ::waitToRetry,
                 )
         }
@@ -99,6 +114,7 @@ class PostEachTest {
                         },
                         { true },
                         { networkBack.await() },
+                        ::awaitNetworkReturn,
                         ::waitToRetry,
                     )
             }
@@ -121,7 +137,13 @@ class PostEachTest {
         val job = launch {
             items
                 .consumeAsFlow()
-                .postEach(::post, { online }, { networkBack.await() }, ::waitToRetry)
+                .postEach(
+                    ::post,
+                    { online },
+                    { networkBack.await() },
+                    ::awaitNetworkReturn,
+                    ::waitToRetry,
+                )
         }
         items.send("still")
         advanceTimeBy(3 * RETRY_MILLIS + 1)
@@ -132,13 +154,56 @@ class PostEachTest {
     }
 
     @Test
+    fun `a network that returns ends the wait, but not before 10 seconds`() = runTest {
+        val items = Channel<String>()
+        val job = launch {
+            items
+                .consumeAsFlow()
+                .postEach(
+                    {
+                        posted += it
+                        false
+                    },
+                    { true },
+                    { networkBack.await() },
+                    ::awaitNetworkReturn,
+                    ::waitToRetry,
+                )
+        }
+        items.send("still")
+        runCurrent()
+
+        // at once: held until the 10 s
+        networkReturns.emit(Unit)
+        advanceTimeBy(9_999)
+        assertEquals(1, posted.size)
+        advanceTimeBy(2)
+        assertEquals(2, posted.size)
+
+        // later: at once
+        advanceTimeBy(30_000)
+        assertEquals(2, posted.size)
+        networkReturns.emit(Unit)
+        runCurrent()
+        assertEquals(3, posted.size)
+        assertEquals(listOf(0, 1, 2), retries)
+        job.cancel()
+    }
+
+    @Test
     fun `a newer item replaces the one waiting for the network`() = runTest {
         online = false
         val items = Channel<String>()
         val job = launch {
             items
                 .consumeAsFlow()
-                .postEach(::post, { online }, { networkBack.await() }, ::waitToRetry)
+                .postEach(
+                    ::post,
+                    { online },
+                    { networkBack.await() },
+                    ::awaitNetworkReturn,
+                    ::waitToRetry,
+                )
         }
         items.send("old")
         runCurrent()
@@ -169,6 +234,7 @@ class PostEachTest {
                     },
                     { online },
                     { networkBack.await() },
+                    ::awaitNetworkReturn,
                     ::waitToRetry,
                 )
         }

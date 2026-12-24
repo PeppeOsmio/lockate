@@ -108,7 +108,7 @@ class LocationServiceTest {
             every { latitude } returns 45.0
             every { longitude } returns 9.0
             every { accuracy } returns 5f
-            every { time } returns atMillis
+            every { elapsedRealtimeNanos } returns atMillis * 1_000_000
             every { hasSpeed() } returns (speed != null)
             every { getSpeed() } returns (speed ?: 0f)
             every { hasSpeedAccuracy() } returns (speedAccuracy != null)
@@ -289,6 +289,20 @@ class LocationServiceTest {
         val error = runCatching { service.getMapLocationUpdates().first() }.exceptionOrNull()
 
         assertTrue(error is NoPermissionException)
+    }
+
+    @Test
+    fun `a fix has the time since boot, whatever the phone's clock says`() = runBlocking {
+        val fixes = Collections.synchronizedList(mutableListOf<LocationFix>())
+        val collector =
+            launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+                service.getLocationUpdates(UserActivity.OnFoot).collect { fixes += it }
+            }
+        deliver(location(null, atMillis = 42_000))
+
+        withTimeoutOrNull(1_000) { while (fixes.isEmpty()) delay(5) }
+        assertEquals(42_000L, fixes.single().atMillis)
+        collector.cancel()
     }
 
     @Test

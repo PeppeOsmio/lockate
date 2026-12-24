@@ -8,6 +8,8 @@ import android.net.NetworkRequest
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 
 class ConnectivityService(private val context: Context) {
@@ -42,5 +44,41 @@ class ConnectivityService(private val context: Context) {
     suspend fun awaitNetworkAvailable() {
         if (isNetworkAvailable()) return
         networkAvailability().first { it }
+    }
+
+    /** The network we can use now, or null: also while Doze keeps us off it */
+    private fun usableNetwork(): Flow<Network?> = callbackFlow {
+        trySend(connectivityManager.activeNetwork.takeIf { isNetworkAvailable() })
+        val callback =
+            object : ConnectivityManager.NetworkCallback() {
+                private var isValidated = false
+                private var isBlocked = false
+
+                private fun update(network: Network) {
+                    trySend(network.takeIf { isValidated && !isBlocked })
+                }
+
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    isValidated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                    update(network)
+                }
+
+                override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+                    isBlocked = blocked
+                    update(network)
+                }
+
+                override fun onLost(network: Network) {
+                    isValidated = false
+                    update(network)
+                }
+            }
+        connectivityManager.registerDefaultNetworkCallback(callback)
+        awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
+    }
+
+    /** Suspends until the network comes back, or changes to another one */
+    suspend fun awaitNetworkReturn() {
+        usableNetwork().distinctUntilChanged().drop(1).first { it != null }
     }
 }

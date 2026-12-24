@@ -106,7 +106,8 @@ class PositionProviderTest {
         val fakes = Fakes()
         val positions = collect(fakes.provider(this).positions())
         fakes.gps.emit(fix(1.0, 5f, 0))
-        fakes.gps.emit(fix(2.0, 80f, 0))
+        // about 110 m off, as a poor fix may be without us moving
+        fakes.gps.emit(fix(1.001, 80f, 0))
         runCurrent()
         positions.clear()
 
@@ -158,6 +159,23 @@ class PositionProviderTest {
             assertEquals(0, fakes.gpsCollectors)
             assertTrue(positions.isEmpty())
         }
+
+    @Test
+    fun `stopping far from the last accurate fix sends where the newer poor ones say`() = runTest {
+        val fakes = Fakes()
+        val positions = collect(fakes.provider(this).positions())
+        // the street, then a garage about 550 m further on
+        fakes.gps.emit(fix(1.0, 5f, 0))
+        fakes.gps.emit(fix(1.005, 80f, 40_000))
+        runCurrent()
+        positions.clear()
+
+        fakes.activity.value = UserActivity.Still
+        advanceTimeBy(STILL_ACQUIRE_MILLIS + 1)
+        runCurrent()
+
+        assertEquals(listOf(1.005), positions.map { it.fix.coordinates.latitude })
+    }
 
     @Test
     fun `starting still with only inaccurate fixes sends the best one`() = runTest {

@@ -5,6 +5,7 @@ import java.util.Locale
 data class LocationFix(
     val coordinates: Coordinates,
     val accuracyMeters: Float,
+    // since the phone booted: the time of day may be set wrong, and then a new fix looks old
     val atMillis: Long,
     // null when the fix has none, as indoors from Wi-Fi
     val speedMetersPerSecond: Float? = null,
