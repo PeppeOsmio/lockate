@@ -68,7 +68,8 @@ also gives the last one before `from`, and the day starts with it. A member who 
 within 30 minutes travelled in between instead, and after a longer silence they leave when the new
 position comes, since it isn't known when they did: the way there counts as neither time nor
 distance, and isn't drawn. Who doesn't know the activity (no permission) and shows up in the same
-spot after more than 30 minutes was still too.
+spot after more than 30 minutes was still too. After a position on the move there is no data beyond
+those 30 minutes, also when the next one is in the same place: the day then has two stays there.
 
 The price: a phone that turned off, or a member who stopped sharing, while still is shown there
 until the next position. The history doesn't say that somebody wasn't sharing, because the server

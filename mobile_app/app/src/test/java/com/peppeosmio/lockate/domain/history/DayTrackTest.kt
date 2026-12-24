@@ -3,6 +3,7 @@ package com.peppeosmio.lockate.domain.history
 import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.UserActivity
+import com.peppeosmio.lockate.domain.anonymous_group.Place
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -187,5 +188,50 @@ class DayTrackTest {
         assertEquals(null, timeline.stayAt(instant(11, 0)))
         assertEquals(null, timeline.stayAt(instant(11, 30)))
         assertEquals(north(0), timeline.stayAt(instant(10, 59))!!.center)
+    }
+
+    private val home = Place("home", "Home", north(0), 150.0)
+
+    @Test
+    fun `a long silence after moving in a place is no stay there`() {
+        val records =
+            listOf(
+                record(8, 0, 0, UserActivity.Still),
+                record(9, 0, 0, UserActivity.OnFoot),
+                record(18, 0, 0, UserActivity.OnFoot),
+                record(18, 10, 0, UserActivity.Still),
+            )
+        val start = instant(7, 0)
+        val end = instant(20, 0)
+        val timeline = buildTimeline(records, listOf(home), start, end)
+
+        assertEquals(
+            listOf(8 to 9, 18 to 20).map { (from, to) -> instant(from, 0) to instant(to, 0) },
+            timeline.entries.map { it.start to it.end },
+        )
+        assertEquals(
+            listOf(
+                segment(7 to 0, 8 to 0, TrackKind.NoData),
+                segment(8 to 0, 9 to 30, TrackKind.Still),
+                segment(9 to 30, 18 to 0, TrackKind.NoData),
+                segment(18 to 0, 20 to 0, TrackKind.Still),
+            ),
+            timeline.trackSegments(start, end),
+        )
+        assertEquals(1, timeline.placesVisited)
+    }
+
+    @Test
+    fun `a long silence after stopping in a place is still a stay there`() {
+        val records =
+            listOf(
+                record(8, 0, 0, UserActivity.OnFoot),
+                record(8, 10, 0, UserActivity.Still),
+                record(18, 0, 0, UserActivity.OnFoot),
+            )
+        val timeline = buildTimeline(records, listOf(home), instant(7, 0), instant(18, 5))
+
+        val stay = timeline.entries.single() as Stay
+        assertEquals(instant(8, 0) to instant(18, 0), stay.start to stay.end)
     }
 }
