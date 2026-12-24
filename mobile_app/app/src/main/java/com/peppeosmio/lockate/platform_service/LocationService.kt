@@ -349,7 +349,7 @@ private fun Location.toFix() =
     LocationFix(
         coordinates = Coordinates(latitude, longitude),
         accuracyMeters = accuracy,
-        atMillis = time,
+        atMillis = elapsedRealtimeNanos / 1_000_000,
         speedMetersPerSecond = if (hasSpeed()) speed else null,
         speedAccuracyMetersPerSecond =
             if (hasSpeedAccuracy()) speedAccuracyMetersPerSecond else null,

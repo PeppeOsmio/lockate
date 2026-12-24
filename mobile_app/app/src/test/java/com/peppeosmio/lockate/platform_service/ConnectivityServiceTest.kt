@@ -148,4 +148,50 @@ class ConnectivityServiceTest {
 
             verify { connectivityManager.unregisterNetworkCallback(callbackSlot.captured) }
         }
+
+    // awaitNetworkReturn
+
+    @Test
+    fun `awaitNetworkReturn waits for the network to be lost or blocked and to be back`() =
+        runTest {
+            val network = mockk<Network>()
+            val up = capabilities(internet = true, validated = true)
+            val notValidated = capabilities(internet = true, validated = false)
+            every { connectivityManager.activeNetwork } returns network
+            every { connectivityManager.getNetworkCapabilities(network) } returns up
+            val callback = slot<ConnectivityManager.NetworkCallback>()
+            every { connectivityManager.registerDefaultNetworkCallback(capture(callback)) } just
+                Runs
+            every {
+                connectivityManager.unregisterNetworkCallback(
+                    any<ConnectivityManager.NetworkCallback>()
+                )
+            } just Runs
+
+            val lost = launch { service.awaitNetworkReturn() }
+            runCurrent()
+            // what Android says at once of the network that is there
+            callback.captured.onCapabilitiesChanged(network, up)
+            callback.captured.onBlockedStatusChanged(network, false)
+            runCurrent()
+            assertTrue(lost.isActive)
+            callback.captured.onLost(network)
+            callback.captured.onCapabilitiesChanged(network, notValidated)
+            runCurrent()
+            assertTrue(lost.isActive)
+            callback.captured.onCapabilitiesChanged(network, up)
+            runCurrent()
+            assertFalse(lost.isActive)
+            verify { connectivityManager.unregisterNetworkCallback(callback.captured) }
+
+            val dozing = launch { service.awaitNetworkReturn() }
+            runCurrent()
+            callback.captured.onCapabilitiesChanged(network, up)
+            callback.captured.onBlockedStatusChanged(network, true)
+            runCurrent()
+            assertTrue(dozing.isActive)
+            callback.captured.onBlockedStatusChanged(network, false)
+            runCurrent()
+            assertFalse(dozing.isActive)
+        }
 }

@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.service.location
 
+import android.os.SystemClock
 import com.peppeosmio.lockate.domain.LocationFix
 import com.peppeosmio.lockate.domain.UserActivity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,6 +26,10 @@ internal const val ANSWER_MILLIS = 15_000L
 
 private val LocationFix.isAccurate
     get() = accuracyMeters <= GOOD_ACCURACY_METERS
+
+// an accuracy is the radius the phone is in two times out of three, so twice that is almost always
+private fun LocationFix.mayBeAt(other: LocationFix) =
+    coordinates.distanceMetersTo(other.coordinates) <= 2 * (accuracyMeters + other.accuracyMeters)
 
 /** The fix to send while still: the newest accurate one, or the best of the last minute */
 internal fun pickGoodFix(current: LocationFix?, candidate: LocationFix): LocationFix =
@@ -65,7 +70,8 @@ class PositionProvider(
     private val passiveFixes: () -> Flow<LocationFix>,
     private val oneShotFixes: () -> Flow<LocationFix>,
     private val activities: () -> Flow<UserActivity>,
-    private val now: () -> Long = System::currentTimeMillis,
+    // the clock of LocationFix.atMillis
+    private val now: () -> Long = SystemClock::elapsedRealtime,
 ) {
     // shared by the groups' send loops, so a group that starts later is still right away
     @Volatile private var lastGoodFix: LocationFix? = null
@@ -77,6 +83,11 @@ class PositionProvider(
 
     private fun remember(fix: LocationFix) {
         lastGoodFix = pickGoodFix(lastGoodFix, fix)
+    }
+
+    /** On the move an accurate fix is dropped for a poor one that says we are somewhere else */
+    private fun rememberMoving(fix: LocationFix) {
+        lastGoodFix = pickGoodFix(lastGoodFix?.takeIf(fix::mayBeAt), fix)
     }
 
     // a fix from before the send loop stopped may be somewhere else
@@ -141,12 +152,6 @@ class PositionProvider(
         return Position(taken, isFresh = true, lastActivity, isRequested = true)
     }
 
-    // an accuracy is the radius the phone is in two times out of three, so twice that is almost
-    // always
-    private fun LocationFix.mayBeAt(other: LocationFix) =
-        coordinates.distanceMetersTo(other.coordinates) <=
-            2 * (accuracyMeters + other.accuracyMeters)
-
     private fun stillPositions(): Flow<Position> = channelFlow {
         val sent = recentFix()?.takeIf { it.isAccurate }
         sent?.let { send(Position(it, isFresh = false, UserActivity.Still)) }
@@ -178,7 +183,7 @@ class PositionProvider(
             var held = if (resumedFromStill) lastGoodFix else null
             (held ?: recentFix())?.let { send(Position(it, isFresh = false, activity)) }
             gpsFixes(activity).collect { fix ->
-                remember(fix)
+                rememberMoving(fix)
                 if (fix.isAccurate || now() >= warmUpEnd) held = null
                 send(
                     held?.let { Position(it, isFresh = false, activity) }

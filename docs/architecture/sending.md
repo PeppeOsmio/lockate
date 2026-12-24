@@ -38,7 +38,8 @@ failed post the next ones wait 10 s, so a server that is down isn't asked at eve
 **A failed post** is sent again until it gets through or a newer position replaces it (`postEach`),
 since after a stop no other comes: the first time as soon as the network returns, if it was missing,
 and otherwise (the server is restarting) after 10 s, 30 s, 1 minute, 5 minutes, then every 10. The
-CPU is kept on for the first three waits. The later ones count the time the phone sleeps
+network returning, or Doze letting us use it again, ends a wait, but two tries are at least 10 s
+apart. The CPU is kept on for the first three waits. The later ones count the time the phone sleeps
 (`delayWhileAsleep`) but don't wake it: the post goes the first time that something else does.
 
 Posts go one at a time, so they reach the server in order. OkHttp keeps the connection open between
@@ -46,7 +47,9 @@ posts (HTTP/2 over TLS when the server or its proxy offers it, HTTP/1.1 keep-ali
 reverse proxy must allow it), so a post costs about as much as a socket frame. In a tunnel nothing
 is posted, and there is no connection state to clean up.
 
-**Still.** `PositionProvider` posts the last good fix at once, if it is recent and accurate. On foot
+**Still.** `PositionProvider` posts the last good fix at once, if it is recent and accurate and no
+newer one, however poor, says that we were already somewhere else (a garage reached from the street:
+further than twice the two accuracies together). On foot
 it may be 15 s old, so the GPS then takes one accurate fix of where we are, for at most 20 s, and
 goes off. Nothing else is sent until we move or somebody asks. The fixes the map takes for our own
 dot are remembered, without sending them, and a poor one never replaces an accurate one: we haven't
@@ -76,7 +79,8 @@ When somebody looks at the map the server asks the silent members for their posi
 
 1. the last accurate fix, if it is less than a minute old;
 2. or else a fix taken now, from a request of its own that lasts until an accurate one comes, at
-   most 15 s. A fix Fused had from more than a minute before is ignored;
+   most 15 s. A fix Fused had from more than a minute before is ignored (ages are counted on the
+   clock since boot, since the time of day may be set wrong);
 3. without an accurate one (indoors), a still phone gives its last good fix again, since it hasn't
    moved, and a moving one the best it got. A poor fix further from the last good one than twice
    their accuracies together says that the phone did move, on a trip Activity Recognition missed,

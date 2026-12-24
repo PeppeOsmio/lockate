@@ -95,6 +95,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.io.encoding.Base64
 import kotlin.math.min
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
@@ -975,7 +976,7 @@ class AnonymousGroupService(
                     delivered = true
                     sendLoopLog.log(
                         "post locations ${anonymousGroup.id} 200" +
-                            " fix=${java.time.Instant.ofEpochMilli(position.fix.atMillis)}" +
+                            " fix=${Clock.System.now() - (SystemClock.elapsedRealtime() - position.fix.atMillis).milliseconds}" +
                             " activity=${position.activity} fresh=${position.isFresh}" +
                             " placeEvents=${if (sendPlaceEvents) transitions.size else 0}" +
                             " ${position.fix.speedForLog()}"
@@ -1064,6 +1065,13 @@ class AnonymousGroupService(
                 },
                 isNetworkAvailable = connectivityService::isNetworkAvailable,
                 awaitNetworkAvailable = connectivityService::awaitNetworkAvailable,
+                awaitNetworkReturn = {
+                    connectivityService.awaitNetworkReturn()
+                    wakeLockService.acquire(
+                        "lockate:returned",
+                        MIN_RETRY_GAP.inWholeMilliseconds + HANDOVER_WAKE_LOCK_MILLIS,
+                    )
+                },
                 waitToRetry = { retry ->
                     val wait = retryDelay(retry)
                     suspend fun waitForIt() = delayWhileAsleep(wait, SystemClock::elapsedRealtime)
