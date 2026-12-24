@@ -84,7 +84,8 @@ From the member sheet, History opens the day on the map: the moves in their acti
 ([App UI](app-ui.md)), the stops as rings, the places as pins and the member at the selected time,
 between two saved positions on the straight line joining them. Before the day's first position
 and after its last, the member is shown at that position. While there is no data (see the bar
-below) they are shown faded, where they were last seen, or at the day's first position before it.
+below) they are shown faded, where they were last seen, or at the day's first position before it. In a gap
+they don't move towards the next position, not even in its first 30 minutes: nobody knows the way.
 When the history can't be loaded, the time sheet (or the list) holds only one error row. It
 says "Can't reach the server" when the connection fails or the server's address doesn't resolve, and "Can't load the history" for any
 other failure. Both come with Retry, which loads the same day again. When the phone's member was

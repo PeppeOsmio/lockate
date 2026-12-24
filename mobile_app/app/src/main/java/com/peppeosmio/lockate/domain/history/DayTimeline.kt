@@ -89,14 +89,17 @@ data class DayTimeline(val entries: List<TimelineEntry>, val points: List<Histor
         return entries.lastOrNull { it is Stay && it.start <= held && held <= it.end } as Stay?
     }
 
-    /** Where the member was at [time], on the line between the saved positions around it */
+    /**
+     * Where the member was at [time], on the line between the saved positions around it. In a gap
+     * no entry covers they are held where they were last seen, since nobody knows the way.
+     */
     fun positionAt(time: Instant): Coordinates? {
-        if (points.isEmpty()) return null
-        val after = points.indexOfFirst { it.time >= time }
-        if (after == -1) return points.last().coordinates
-        if (after == 0) return points.first().coordinates
-        val a = points[after - 1]
-        val b = points[after]
+        // two positions share the instant a held stay ends elsewhere: the last one is the new place
+        val before = points.indexOfLast { it.time <= time }
+        if (before == -1) return points.firstOrNull()?.coordinates
+        val a = points[before]
+        val b = points.getOrNull(before + 1)
+        if (b == null || entryAt(time) == null) return a.coordinates
         val fraction = (time - a.time) / (b.time - a.time)
         return Coordinates(
             latitude =
