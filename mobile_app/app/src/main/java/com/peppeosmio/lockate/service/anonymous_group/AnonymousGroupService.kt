@@ -46,7 +46,6 @@ import com.peppeosmio.lockate.exceptions.InvalidApiKeyException
 import com.peppeosmio.lockate.exceptions.LocalAGExistsException
 import com.peppeosmio.lockate.exceptions.LocalAGNotFoundException
 import com.peppeosmio.lockate.exceptions.LocationDisabledException
-import com.peppeosmio.lockate.exceptions.LocationTimeoutException
 import com.peppeosmio.lockate.exceptions.NoPermissionException
 import com.peppeosmio.lockate.exceptions.RemoteAGMemberNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
@@ -92,6 +91,7 @@ import java.io.IOException
 import java.net.ConnectException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.io.encoding.Base64
 import kotlin.math.min
 import kotlin.time.Clock
@@ -111,6 +111,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onSubscription
@@ -155,10 +156,6 @@ private const val MAX_PLACE_REFRESHES = 2
 // A post on a connection that died silently (NAT dropped, no FIN) waits for an answer that never
 // comes; it must fail while the phone is awake, so the next fix gets a new connection
 private const val POST_TIMEOUT_MILLIS = 15_000L
-
-// While moving, a GPS that stops without an error; past the 60 s a slow fix can be apart. It
-// counts only the time the CPU is awake.
-private const val LOCATION_TIMEOUT_MILLIS = 90_000L
 
 // bounds a send (a post, its place refreshes and their reposts) if it never returns
 private const val POST_WAKE_LOCK_MILLIS = 60_000L
@@ -782,18 +779,13 @@ class AnonymousGroupService(
                             withTimeoutOrNull(60.seconds) { locationService.awaitLocationEnabled() }
                         }
 
-                        is LocationTimeoutException -> {
-                            channel.status.update { it.copy(isLocationUnavailable = true) }
-                            delay(5.seconds)
-                        }
-
                         else -> throw e
                     }
                 }
             }
         } finally {
             channel.status.update {
-                it.copy(isLocationDisabled = false, isLocationUnavailable = false)
+                it.copy(isLocationDisabled = false)
             }
             // The sending stops only when we stop sharing (or the group is gone), so the others
             // learn it now instead of after the server's timeout. The location posts run in this
@@ -856,7 +848,7 @@ class AnonymousGroupService(
      * deleted group is applied here, which stops the sharing. A 409 is the answer of a location
      * post whose place events were computed on places that changed, and is returned. A post that
      * failed on the network (timeout, connection closed) while the network is there is sent once
-     * more on a new connection: the next fix may be 10 minutes away.
+     * more on a new connection: once we are still no other fix comes.
      */
     private suspend fun postAsMember(
         anonymousGroup: AnonymousGroup,
@@ -923,37 +915,28 @@ class AnonymousGroupService(
             "",
             "Sending AG location agId: ${anonymousGroup.id} agMemberId: ${anonymousGroup.memberId}",
         )
-        suspend fun getTimeoutJob() {
-            delay(LOCATION_TIMEOUT_MILLIS)
-            Log.e("", "No location obtained in the last ${LOCATION_TIMEOUT_MILLIS / 1000} s")
-            throw LocationTimeoutException()
-        }
-
         var lastMode: Pair<UserActivity, Boolean>? = null
         // null until the first post: the places may have changed while we weren't sharing
         var placesVersion: Long? = null
 
-        var timeoutJob: Job? = launch {
-            getTimeoutJob()
-        }
         // location can be disabled while the socket stays open; fused updates just
-        // stop silently, so watch for it and surface it immediately instead of
-        // waiting out the 30s timeout.
+        // stop silently, so watch for it and surface it immediately
         launch {
             locationService.awaitLocationDisabled()
             throw LocationDisabledException()
         }
 
+        // read every time, so the setting applies without restarting the sharing
+        suspend fun sendsPlaceEvents() =
+            anonymousGroupDao.getAGByInternalId(anonymousGroup.internalId)?.sendPlaceEvents ?: true
+
         /** Whether the server got [position]; its place events are confirmed when it did */
         suspend fun send(position: Position): Boolean {
             val nowMillis = Clock.System.now().toEpochMilliseconds()
             val battery = batteryService.read()
-            var transitions = tracker.update(position.fix, position.activity, nowMillis)
+            var transitions = tracker.lookAt(position, nowMillis)
             var delivered = false
-            // read on every position, so the setting applies without restarting the sharing
-            val sendPlaceEvents =
-                anonymousGroupDao.getAGByInternalId(anonymousGroup.internalId)?.sendPlaceEvents
-                    ?: true
+            val sendPlaceEvents = sendsPlaceEvents()
 
             // The events are computed on the places of `placesVersion`; when the server has
             // other places it refuses them (409) or, without events, says so in its answer. Then
@@ -1009,15 +992,21 @@ class AnonymousGroupService(
                     )
                 }
                 if (!refreshed) return delivered
-                transitions = tracker.update(position.fix, position.activity, nowMillis)
+                transitions = tracker.lookAt(position, nowMillis)
                 if (sent && (transitions.isEmpty() || !sendPlaceEvents)) return true
             }
             return delivered
         }
 
+        val sendFilter = SendFilter()
+        // A resend posts this one and not the older one that failed: the tracker has seen it, and
+        // must not go back
+        val latest = AtomicReference<Position>()
+
         positionProvider
             .positions()
             .onEach { position ->
+                latest.set(position)
                 val mode = position.activity to position.isFresh
                 if (mode != lastMode) {
                     lastMode = mode
@@ -1025,28 +1014,48 @@ class AnonymousGroupService(
                         "channel ${anonymousGroup.id} activity=${mode.first} fresh=${mode.second}"
                     )
                 }
-                channel.status.update { it.copy(isLocationUnavailable = false) }
-
-                timeoutJob?.cancel()
-                // while still the position comes every STILL_FIX_INTERVAL_MILLIS
-                timeoutJob =
-                    if (position.activity == UserActivity.Still) null
-                    else
-                        launch {
-                            getTimeoutJob()
-                        }
             }
-            // while still the next position is 10 minutes away, so one lost offline is sent again
-            // when the network returns
+            // before postEach: a position not worth a post must not replace one waiting for the
+            // network
+            .filter { position ->
+                val nowMillis = Clock.System.now().toEpochMilliseconds()
+                val transitions = tracker.lookAt(position, nowMillis)
+                sendFilter.shouldSend(
+                    position,
+                    hasPlaceEvents = transitions.isNotEmpty() && sendsPlaceEvents(),
+                    nowMillis,
+                )
+            }
+            // once we are still no other position comes, so one lost offline is sent again when the
+            // network returns
             .postEach(
-                // A still phone sleeps again when the fix's wake lock times out, maybe mid-post.
-                // The timeouts don't count the time the CPU sleeps, so a stuck post would wait out
-                // its timeout over many 10-minute wakes, and nothing else is sent meanwhile.
-                post = { wakeLockService.held("lockate:post", POST_WAKE_LOCK_MILLIS) { send(it) } },
+                // A phone that stopped sleeps again when the transition's wake lock times out,
+                // maybe mid-post, and nothing wakes it until we move.
+                post = {
+                    wakeLockService.held("lockate:post", POST_WAKE_LOCK_MILLIS) {
+                        val position = latest.get()
+                        send(position).also { delivered ->
+                            sendFilter.onPosted(
+                                position,
+                                delivered,
+                                Clock.System.now().toEpochMilliseconds(),
+                            )
+                        }
+                    }
+                },
                 isNetworkAvailable = connectivityService::isNetworkAvailable,
                 awaitNetworkAvailable = connectivityService::awaitNetworkAvailable,
             )
     }
+
+    // a fresh fix while still is the one of where we stopped
+    private fun GeofenceTracker.lookAt(position: Position, nowMillis: Long) =
+        update(
+            position.fix,
+            position.activity,
+            nowMillis,
+            isStopFix = position.activity == UserActivity.Still && position.isFresh,
+        )
 
     private suspend fun decryptSnapshot(
         anonymousGroupId: String,
@@ -1409,8 +1418,7 @@ class AnonymousGroupService(
                 onStatusUpdate(
                     SendLocationStatus(
                         sharedAGCount = snapshot.size,
-                        isLocationOff =
-                            snapshot.any { it.isLocationDisabled || it.isLocationUnavailable },
+                        isLocationOff = snapshot.any { it.isLocationDisabled },
                     )
                 )
             }

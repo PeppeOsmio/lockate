@@ -36,7 +36,6 @@ import com.peppeosmio.lockate.service.health.HealthCheck
 import com.peppeosmio.lockate.service.invite.LinkInviteCodec
 import com.peppeosmio.lockate.service.invite.LinkInviteService
 import com.peppeosmio.lockate.service.location.PositionProvider
-import com.peppeosmio.lockate.service.location.STILL_FIX_INTERVAL_MILLIS
 import com.peppeosmio.lockate.service.push.PushRegistrationService
 import com.peppeosmio.lockate.service.version.apiCompatibility
 import com.peppeosmio.lockate.utils.SendLoopLog
@@ -185,10 +184,8 @@ val appModule = module {
         val activityService = get<ActivityService>()
         PositionProvider(
             gpsFixes = locationService::getLocationUpdates,
-            stillFixes = { locationService.getStillLocationUpdates(STILL_FIX_INTERVAL_MILLIS) },
             passiveFixes = locationService::getPassiveLocationUpdates,
             activities = activityService::getActivityUpdates,
-            freshFix = locationService::requestFreshFix,
         )
     }
 

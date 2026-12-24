@@ -147,6 +147,23 @@ class GeofenceTrackerTest {
     }
 
     @Test
+    fun `the fix of where we stopped announces an arrival no moving fix saw`() {
+        val tracker = tracker(home)
+        tracker.update(north(125.0))
+        val at = now + 1_000
+
+        assertEquals(
+            listOf(enter("home")),
+            tracker.update(
+                LocationFix(north(75.0), 10f, at),
+                UserActivity.Still,
+                at,
+                isStopFix = true,
+            ),
+        )
+    }
+
+    @Test
     fun `turning still announces the pending crossings at once`() {
         val tracker = tracker(home, work)
         tracker.update(north(10.0))
