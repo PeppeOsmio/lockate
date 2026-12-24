@@ -27,7 +27,6 @@ import java.util.UUID
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToInt
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -65,8 +64,9 @@ data class PlaceEditorState(
     val searchFailed: Boolean = false,
     // shown as a still dot: the editor takes one fix and doesn't keep the GPS on
     val myLocation: Coordinates? = null,
-    // the other members where they were last seen, to put a place where one of them is
-    val members: List<MapPoint> = emptyList(),
+    // shown where they were last seen, to put a place where one of them is
+    val members: List<AGMember> = emptyList(),
+    val myMemberId: String = "",
     val colorSlots: Map<String, Int> = emptyMap(),
 ) {
     val canSave
@@ -206,7 +206,8 @@ class PlaceEditorViewModel(
                             place?.center ?: start ?: startLocation ?: Coordinates.NAPOLI,
                         myLocation = startLocation,
                         otherPlaces = places.filter { c -> c.id != place?.id },
-                        members = memberPoints(members, group.memberId, Clock.System.now()),
+                        members = members,
+                        myMemberId = group.memberId,
                         colorSlots = memberColorSlots(members),
                     )
                 }

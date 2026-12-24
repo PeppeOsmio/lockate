@@ -33,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -62,6 +61,7 @@ import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.ui.composables.CollapsibleSheetScaffold
 import com.peppeosmio.lockate.ui.composables.ErrorDialog
 import com.peppeosmio.lockate.ui.composables.MapNoticeCard
+import com.peppeosmio.lockate.ui.composables.currentTime
 import com.peppeosmio.lockate.ui.routes.ConnectionSettingsRoute
 import com.peppeosmio.lockate.ui.routes.ServerScreenMode
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.AGDetailsViewModel
@@ -74,9 +74,7 @@ import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.LockateTheme
 import com.peppeosmio.lockate.ui.theme.rememberMemberColorSlots
 import com.peppeosmio.lockate.utils.LoadingState
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -137,14 +135,8 @@ fun MapScreen(
         val clipboard = LocalClipboard.current
         val context = LocalContext.current
 
-        // the same clock and freshness as the dot next to each member's name
-        val now by
-            produceState(Clock.System.now()) {
-                while (true) {
-                    value = Clock.System.now()
-                    delay(30.seconds)
-                }
-            }
+        // the same clock for the markers and the rows of the sheet
+        val now by currentTime()
         var isMyLocationOld by remember { mutableStateOf(false) }
         var isMyLocationOldJob = remember<Job?> { null }
 
