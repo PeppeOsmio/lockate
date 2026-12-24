@@ -4,6 +4,7 @@ import com.peppeosmio.lockate.anonymous_group.entity.AGMemberLocationEntity;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.NativeQuery;
@@ -34,4 +35,7 @@ public interface AGLocationRepository extends CrudRepository<AGMemberLocationEnt
       @Param("memberId") UUID memberId,
       @Param("from") LocalDateTime from,
       @Param("to") LocalDateTime to);
+
+  Optional<AGMemberLocationEntity> findFirstByAgMemberIdAndTimestampBeforeOrderByTimestampDesc(
+      UUID agMemberId, LocalDateTime before);
 }

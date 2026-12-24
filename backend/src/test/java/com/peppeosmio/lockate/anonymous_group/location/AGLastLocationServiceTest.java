@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -150,6 +151,25 @@ class AGLastLocationServiceTest {
   }
 
   @Test
+  void put_afterAPositionThatLasted_savesThatOneToo() {
+    stubPut(true);
+    var stop = recordAt(timestamp.minusHours(3));
+    when(memberLiveRepository.findUnsavedSentBefore(memberId, timestamp.minusSeconds(30)))
+        .thenReturn(Optional.of(stop));
+    when(agMemberRepository.findById(memberId)).thenReturn(Optional.of(member));
+    when(agLocationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    service.put(groupId, memberId, record);
+
+    var captor = ArgumentCaptor.forClass(AGMemberLocationEntity.class);
+    verify(agLocationRepository, times(2)).save(captor.capture());
+    assertThat(captor.getAllValues())
+        .extracting(AGMemberLocationEntity::getTimestamp)
+        .containsExactly(stop.timestamp(), timestamp);
+    assertThat(member.getLastLocation().getTimestamp()).isEqualTo(timestamp);
+  }
+
+  @Test
   void put_aRecordAlreadySaved_isNotSavedAgain() throws Exception {
     stubPut(true);
     member.setLastLocation(
@@ -252,6 +272,24 @@ class AGLastLocationServiceTest {
     assertThat(records)
         .extracting(LocationRecordDto::timestamp)
         .containsExactly(start.plusHours(1), start.plusHours(2));
+  }
+
+  @Test
+  void history_startsWithTheLastPositionBeforeTheRange() throws Exception {
+    var start = LocalDateTime.of(2026, 11, 15, 0, 0);
+    when(agMemberRepository.findByIdAndAnonymousGroupId(memberId, groupId))
+        .thenReturn(Optional.of(member));
+    when(agLocationRepository.findFirstByAgMemberIdAndTimestampBeforeOrderByTimestampDesc(
+            memberId, start))
+        .thenReturn(Optional.of(saved(start.minusHours(5))));
+    when(agLocationRepository.findInRange(memberId, start, start.plusDays(1)))
+        .thenReturn(List.of(saved(start.plusHours(9))));
+
+    var records = service.history(groupId, memberId, from, from.plus(Duration.ofDays(1)));
+
+    assertThat(records)
+        .extracting(LocationRecordDto::timestamp)
+        .containsExactly(start.minusHours(5), start.plusHours(9));
   }
 
   @Test

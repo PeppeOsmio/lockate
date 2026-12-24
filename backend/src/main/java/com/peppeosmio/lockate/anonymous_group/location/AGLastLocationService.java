@@ -18,6 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -59,18 +60,17 @@ public class AGLastLocationService {
 
   /**
    * Keeps the record as the member's last position and, if it is the first in the save interval,
-   * saves it to the history too. The save happens inside the request: Cloud Run and other
-   * serverless hosts stop the CPU once the response is sent.
+   * saves it to the history too, after the one before it if that lasted longer than the interval:
+   * it is a stop, and came too soon after a saved one to be saved then. The save happens inside the
+   * request: Cloud Run and other serverless hosts stop the CPU once the response is sent.
    */
   public void put(UUID anonymousGroupId, UUID memberId, LocationRecordDto record) {
+    var saveDueBefore =
+        record.timestamp().minus(agLocationConfigurationProperties.getSaveInterval());
+    var stop = memberLiveRepository.findUnsavedSentBefore(memberId, saveDueBefore);
     boolean dueForSaving;
     try {
-      dueForSaving =
-          memberLiveRepository.put(
-              anonymousGroupId,
-              memberId,
-              record,
-              record.timestamp().minus(agLocationConfigurationProperties.getSaveInterval()));
+      dueForSaving = memberLiveRepository.put(anonymousGroupId, memberId, record, saveDueBefore);
     } catch (DataIntegrityViolationException e) {
       // The member left between the authentication and now
       return;
@@ -79,7 +79,11 @@ public class AGLastLocationService {
       return;
     }
     try {
-      transactionTemplate.executeWithoutResult(status -> save(memberId, record));
+      transactionTemplate.executeWithoutResult(
+          status -> {
+            stop.ifPresent(position -> save(memberId, position));
+            save(memberId, record);
+          });
     } catch (DataAccessException e) {
       // The position is published and kept as the last one anyway; the next post saves it
       memberLiveRepository.clearSaved(memberId);
@@ -110,7 +114,8 @@ public class AGLastLocationService {
 
   /**
    * The member's saved positions from {@code from} (included) to {@code to} (excluded), oldest
-   * first. The member must be in the group.
+   * first, after the last one before {@code from}, if any: the member may still be there when the
+   * range begins. The member must be in the group.
    */
   public List<LocationRecordDto> history(
       UUID anonymousGroupId, UUID memberId, Instant from, Instant to)
@@ -121,12 +126,14 @@ public class AGLastLocationService {
     agMemberRepository
         .findByIdAndAnonymousGroupId(memberId, anonymousGroupId)
         .orElseThrow(() -> new AGMemberNotFoundException(memberId));
-    return agLocationRepository
-        .findInRange(
-            memberId,
-            LocalDateTime.ofInstant(from, ZoneOffset.UTC),
-            LocalDateTime.ofInstant(to, ZoneOffset.UTC))
-        .stream()
+    var start = LocalDateTime.ofInstant(from, ZoneOffset.UTC);
+    return Stream.concat(
+            agLocationRepository
+                .findFirstByAgMemberIdAndTimestampBeforeOrderByTimestampDesc(memberId, start)
+                .stream(),
+            agLocationRepository
+                .findInRange(memberId, start, LocalDateTime.ofInstant(to, ZoneOffset.UTC))
+                .stream())
         .map(locationRecordMapper::toDto)
         .toList();
   }

@@ -33,6 +33,10 @@ public record AGFrameDto(
   public static final String PLACE_DELETED = "place.deleted";
   public static final String PLACE_EVENT = "place.event";
   public static final String MEMBER_PRESENCE = "member.presence";
+
+  /** Only in pushes: somebody looks at the group, and the member should send its position */
+  public static final String LOCATION_REQUEST = "location.request";
+
   public static final String GROUP_DELETED = "group.deleted";
 
   public static AGFrameDto snapshot(List<AGMemberDto> members, List<PlaceDto> places) {
@@ -73,6 +77,11 @@ public record AGFrameDto(
   public static AGFrameDto memberPresence(UUID memberId, boolean online, LocalDateTime lastSeen) {
     return new AGFrameDto(
         MEMBER_PRESENCE, null, null, null, memberId, null, null, null, null, online, lastSeen);
+  }
+
+  public static AGFrameDto locationRequest() {
+    return new AGFrameDto(
+        LOCATION_REQUEST, null, null, null, null, null, null, null, null, null, null);
   }
 
   public static AGFrameDto groupDeleted() {

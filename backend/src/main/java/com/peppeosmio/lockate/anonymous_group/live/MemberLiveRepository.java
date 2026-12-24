@@ -3,6 +3,8 @@ package com.peppeosmio.lockate.anonymous_group.live;
 import com.peppeosmio.lockate.anonymous_group.dto.LocationRecordDto;
 import com.peppeosmio.lockate.common.classes.EncryptedString;
 import com.peppeosmio.lockate.common.dto.EncryptedDataDto;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -82,6 +84,26 @@ public class MemberLiveRepository {
     return Boolean.TRUE.equals(due);
   }
 
+  /**
+   * The member's last position, if it isn't in the history and was the last one until {@code
+   * before} or later: a stop, whose position came too soon after a saved one to be saved then.
+   */
+  public Optional<LocationRecordDto> findUnsavedSentBefore(UUID memberId, LocalDateTime before) {
+    return jdbc
+        .query(
+            """
+            SELECT coordinates_cipher, coordinates_iv, activity_cipher, activity_iv,
+                battery_cipher, battery_iv, recorded_at
+            FROM member_live
+            WHERE member_id = :memberId AND recorded_at <= :before
+                AND (saved_at IS NULL OR saved_at < recorded_at)
+            """,
+            new MapSqlParameterSource().addValue("memberId", memberId).addValue("before", before),
+            (rs, row) -> toRecord(rs))
+        .stream()
+        .findFirst();
+  }
+
   /** The save to the history failed: the member's next position is due for it */
   public void clearSaved(UUID memberId) {
     jdbc.update(
@@ -105,13 +127,7 @@ public class MemberLiveRepository {
             .addValue("groupId", anonymousGroupId)
             .addValue("memberIds", memberIds),
         rs -> {
-          records.put(
-              rs.getObject("member_id", UUID.class),
-              new LocationRecordDto(
-                  encrypted(rs.getBytes("coordinates_cipher"), rs.getBytes("coordinates_iv")),
-                  encrypted(rs.getBytes("activity_cipher"), rs.getBytes("activity_iv")),
-                  encrypted(rs.getBytes("battery_cipher"), rs.getBytes("battery_iv")),
-                  rs.getObject("recorded_at", LocalDateTime.class)));
+          records.put(rs.getObject("member_id", UUID.class), toRecord(rs));
         });
     return records;
   }
@@ -218,6 +234,14 @@ public class MemberLiveRepository {
     return jdbc.update(
         "DELETE FROM member_live WHERE recorded_at < :cutoff",
         new MapSqlParameterSource("cutoff", cutoff));
+  }
+
+  private static LocationRecordDto toRecord(ResultSet rs) throws SQLException {
+    return new LocationRecordDto(
+        encrypted(rs.getBytes("coordinates_cipher"), rs.getBytes("coordinates_iv")),
+        encrypted(rs.getBytes("activity_cipher"), rs.getBytes("activity_iv")),
+        encrypted(rs.getBytes("battery_cipher"), rs.getBytes("battery_iv")),
+        rs.getObject("recorded_at", LocalDateTime.class));
   }
 
   private static EncryptedDataDto encrypted(byte[] cipherText, byte[] iv) {
