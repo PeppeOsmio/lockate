@@ -44,11 +44,7 @@ class MemberStatusTest {
 
     private fun status(member: AGMember) = memberStatus(member, now)
 
-    private fun joined(first: UiText, second: UiText) =
-        UiText.Res(R.string.map_join_dot, first, second)
-
-    private fun updated(activity: UiText, ago: UiText) =
-        UiText.Res(R.string.map_activity_updated, activity, ago)
+    private fun updated(ago: UiText) = UiText.Res(R.string.map_updated, ago)
 
     @Test
     fun `no position yet`() {
@@ -59,54 +55,18 @@ class MemberStatusTest {
     }
 
     @Test
-    fun `the place is left out, it shows apart`() {
-        assertEquals(
-            joined(
-                UiText.Res(R.string.map_activity_still),
-                UiText.Res(R.string.map_ago_just_now),
-            ),
-            status(member()),
-        )
+    fun `a position of now`() {
+        assertEquals(updated(UiText.Res(R.string.map_ago_just_now)), status(member()))
     }
 
     @Test
-    fun `moving outside places`() {
-        val away = Coordinates(latitude = 40.86, longitude = 14.25)
-        assertEquals(
-            updated(
-                UiText.Res(R.string.map_activity_on_foot),
-                UiText.Res(R.string.map_ago_minutes, 1),
-            ),
-            status(member(coordinates = away, activity = UserActivity.OnFoot, age = 1.minutes)),
-        )
-    }
-
-    @Test
-    fun `an old position keeps its activity and says when it was updated`() {
-        assertEquals(
-            updated(
-                UiText.Res(R.string.map_activity_in_vehicle),
-                UiText.Res(R.string.map_ago_hours, 3),
-            ),
-            status(member(activity = UserActivity.InVehicle, age = 180.minutes)),
-        )
-    }
-
-    @Test
-    fun `without activity only the update is left`() {
-        assertEquals(
-            UiText.Res(R.string.map_updated, UiText.Res(R.string.map_ago_minutes, 42)),
-            status(member(activity = UserActivity.Unknown, age = 42.minutes)),
-        )
-    }
-
-    @Test
-    fun `no activity leaves it out`() {
-        val away = Coordinates(latitude = 40.86, longitude = 14.25)
-        assertEquals(
-            UiText.Res(R.string.map_ago_just_now),
-            status(member(coordinates = away, activity = UserActivity.Unknown)),
-        )
+    fun `only the age, since the activity is the avatar's badge`() {
+        UserActivity.entries.forEach { activity ->
+            assertEquals(
+                updated(UiText.Res(R.string.map_ago_hours, 3)),
+                status(member(activity = activity, age = 180.minutes)),
+            )
+        }
     }
 
     @Test

@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.UserActivity
+import com.peppeosmio.lockate.ui.screens.anonymous_group_details.label
 import com.peppeosmio.lockate.ui.theme.LockateTheme
 import com.peppeosmio.lockate.ui.theme.memberColor
 
@@ -71,7 +72,7 @@ fun MemberAvatar(
             ) {
                 Icon(
                     painter = painterResource(badge),
-                    contentDescription = null,
+                    contentDescription = activity.label.asString(),
                     modifier = Modifier.size(size * 0.35f),
                     tint = LockateTheme.colors.activity(activity),
                 )
