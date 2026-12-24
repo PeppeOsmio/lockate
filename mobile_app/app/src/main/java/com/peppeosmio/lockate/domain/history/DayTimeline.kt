@@ -206,6 +206,13 @@ private fun List<HistoryPoint>.startingAt(dayStart: Instant): List<HistoryPoint>
     return if (isKnown && first.time > dayStart) listOf(last.copy(time = dayStart)) + day else day
 }
 
+/**
+ * Whoever was still stayed there, however long the silence; whoever moved may have gone anywhere
+ */
+@OptIn(ExperimentalTime::class)
+private fun HistoryPoint.isKnownUntil(next: HistoryPoint) =
+    activity == UserActivity.Still || next.time - time <= NO_DATA_TIMEOUT
+
 @OptIn(ExperimentalTime::class)
 private fun classify(points: List<HistoryPoint>, places: List<Place>): List<Run> {
     val runs = mutableListOf<Run>()
@@ -223,7 +230,7 @@ private fun classify(points: List<HistoryPoint>, places: List<Place>): List<Run>
                 (kind != Kind.Stopped ||
                     last.points.first().coordinates.distanceMetersTo(point.coordinates) <=
                         STOP_RADIUS_METERS) &&
-                (kind !is Kind.Moving || point.time - last.points.last().time <= NO_DATA_TIMEOUT)
+                last.points.last().isKnownUntil(point)
         if (continues) last.points.add(point) else runs.add(Run(kind, mutableListOf(point)))
     }
     return runs
@@ -280,8 +287,7 @@ private fun absorbShortRuns(runs: List<Run>): List<Run> {
             last != null &&
                 last.kind == run.kind &&
                 run.kind != Kind.Stopped &&
-                (run.kind !is Kind.Moving ||
-                    run.points.first().time - last.points.last().time <= NO_DATA_TIMEOUT)
+                last.points.last().isKnownUntil(run.points.first())
         ) {
             last.points.addAll(run.points)
         } else merged.add(run)
