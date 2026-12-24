@@ -176,4 +176,16 @@ class DayTrackTest {
         assertEquals(north(40), timeline.positionAt(instant(11, 0)))
         assertEquals(north(40), timeline.stayAt(instant(11, 0))!!.center)
     }
+
+    @Test
+    fun `a stop left during a long silence isn't where the member turns up on the move`() {
+        val records =
+            listOf(record(9, 0, 0, UserActivity.Still), record(11, 0, 40, UserActivity.InVehicle))
+        val timeline = buildTimeline(records, emptyList(), instant(0, 0), instant(11, 30))
+
+        assertEquals(north(40), timeline.positionAt(instant(11, 0)))
+        assertEquals(null, timeline.stayAt(instant(11, 0)))
+        assertEquals(null, timeline.stayAt(instant(11, 30)))
+        assertEquals(north(0), timeline.stayAt(instant(10, 59))!!.center)
+    }
 }

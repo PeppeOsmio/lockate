@@ -1054,6 +1054,11 @@ class AnonymousGroupService(
                                 delivered,
                                 Clock.System.now().toEpochMilliseconds(),
                             )
+                            if (!delivered)
+                                wakeLockService.acquire(
+                                    "lockate:failed",
+                                    HANDOVER_WAKE_LOCK_MILLIS,
+                                )
                         }
                     }
                 },
@@ -1069,6 +1074,7 @@ class AnonymousGroupService(
                             wait.inWholeMilliseconds + HANDOVER_WAKE_LOCK_MILLIS,
                         ) {
                             waitForIt()
+                            wakeLockService.acquire("lockate:retrying", HANDOVER_WAKE_LOCK_MILLIS)
                         }
                 },
             )
