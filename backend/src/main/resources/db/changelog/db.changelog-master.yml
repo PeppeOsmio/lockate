@@ -41,5 +41,3 @@ databaseChangeLog:
       file: classpath:db/changelog/job-run.sql
   - include:
       file: classpath:db/changelog/location-requests.sql
-  - include:
-      file: classpath:db/changelog/drop-online-since.sql

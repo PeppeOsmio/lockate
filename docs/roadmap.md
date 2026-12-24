@@ -20,6 +20,10 @@ accept for now.
   on screen. The server now knows when somebody does, so a moving phone could post every 30 s
   otherwise, and hide its pace from the server.
 
+- **Dropping `member_live.online_since`**: nothing uses it since presence was removed, but the release
+  before still writes it, and a deploy runs both on the same database. Drop it in a later release,
+  with `IF EXISTS`, since staging has already lost it.
+
 ## Accepted trade-offs
 
 - No notifications without Google Play services, and no F-Droid build.
