@@ -30,8 +30,9 @@ or by the receivers (they'd need our positions continuously). `GeofenceTracker`,
 tracks only ourselves:
 
 - it feeds on our own fixes and ignores inaccurate ones; the moving ones come 2 to
-  15 s apart by activity ([Sending positions](sending.md#modes)), whether they are posted or not, so a quick pass by a small
-  place may get no fix inside it;
+  15 s apart by activity, or 60 s when it is unknown and we have been in one spot for 5 minutes
+  ([Sending positions](sending.md#modes)), whether they are posted or not, so a quick pass by a
+  small place may get no fix inside it;
 - one fix doesn't make a crossing: a poor GPS indoors can put a fix far outside the building,
   and everyone would be told we left. A crossing waits until a fix at least a minute later
   (`SETTLE_MILLIS`) is still on the new side, so a jump out and back, or a pass through a place

@@ -36,10 +36,10 @@ So a car posts every few seconds, a walk every half a minute, and a red light no
 failed post the next ones wait 10 s, so a server that is down isn't asked at every fix.
 
 **A failed post** is sent again until it gets through or a newer position replaces it (`postEach`),
-since after a stop no other comes: at once when the network returns, and otherwise (the server is
-restarting) after 10 s, 30 s, 1 minute, 5 minutes, then every 10. The CPU is kept on for the first
-three waits. The later ones count the time the phone sleeps (`delayWhileAsleep`) but don't wake it:
-the post goes the first time that something else does.
+since after a stop no other comes: the first time as soon as the network returns, if it was missing,
+and otherwise (the server is restarting) after 10 s, 30 s, 1 minute, 5 minutes, then every 10. The
+CPU is kept on for the first three waits. The later ones count the time the phone sleeps
+(`delayWhileAsleep`) but don't wake it: the post goes the first time that something else does.
 
 Posts go one at a time, so they reach the server in order. OkHttp keeps the connection open between
 posts (HTTP/2 over TLS when the server or its proxy offers it, HTTP/1.1 keep-alive otherwise; the
@@ -155,10 +155,8 @@ still member's level is as old as its position.
   or malicious client hits it. Each instance counts in its own memory (a refused post isn't
   counted), so behind a load balancer that spreads one member's posts the limit is per instance,
   and a restart forgets it.
-- A failed post is dropped; the next fix replaces it (its place events are recomputed). One that
-  failed while offline is posted again as soon as the network returns (`postEach`), unless a newer
-  fix comes first: while still no other fix comes. With the network there (the server
-  is down) nothing is resent, so there is no burst, and the next fix retries.
+- A failed post is sent again unless a newer fix replaces it ([Modes](#modes)); its place events are
+  recomputed each time.
 
 ## On the phone
 

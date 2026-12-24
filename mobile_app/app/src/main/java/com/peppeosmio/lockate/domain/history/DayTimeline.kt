@@ -86,6 +86,8 @@ data class DayTimeline(val entries: List<TimelineEntry>, val points: List<Histor
     fun stayAt(time: Instant): Stay? {
         if (points.isEmpty()) return null
         val held = time.coerceIn(points.first().time, points.last().time)
+        // the old stay lasts until the instant they turned up elsewhere, where they are no more
+        if (points.any { it.isAfterGap && it.time == held }) return entryAt(held) as? Stay
         return entries.lastOrNull { it is Stay && it.start <= held && held <= it.end } as Stay?
     }
 
