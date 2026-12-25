@@ -1064,7 +1064,10 @@ class AnonymousGroupService(
                     }
                 },
                 isNetworkAvailable = connectivityService::isNetworkAvailable,
-                awaitNetworkAvailable = connectivityService::awaitNetworkAvailable,
+                awaitNetworkAvailable = {
+                    connectivityService.awaitNetworkAvailable()
+                    wakeLockService.acquire("lockate:returned", HANDOVER_WAKE_LOCK_MILLIS)
+                },
                 awaitNetworkReturn = {
                     connectivityService.awaitNetworkReturn()
                     wakeLockService.acquire(
