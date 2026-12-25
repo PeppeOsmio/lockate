@@ -1,4 +1,4 @@
-package com.peppeosmio.lockate.ui.screens.places
+package com.peppeosmio.lockate.ui.screens.anonymous_group_details
 
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
@@ -14,7 +14,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class PlaceEditorMembersTest {
+class MemberPointsTest {
     private val now = Instant.parse("2026-11-15T12:00:00Z")
     private val school = Coordinates(41.0, 14.0)
 
@@ -51,5 +51,23 @@ class PlaceEditorMembersTest {
     fun `only an old position has its age under the name`() {
         val points = memberPoints(listOf(member("anna", 1), member("luca", 60)), "me", now)
         assertEquals(listOf(null, UiText.Res(R.string.map_ago_hours, 1)), points.map { it.age })
+    }
+
+    @Test
+    fun `after twelve hours without a position a member is faded, with their age`() {
+        val points =
+            memberPoints(listOf(member("anna", 11 * 60), member("luca", 12 * 60)), "me", now)
+        assertEquals(listOf(false, true), points.map { it.isFaded })
+        assertEquals(UiText.Res(R.string.map_ago_hours, 12), points.last().age)
+    }
+
+    @Test
+    fun `only the member picked is selected`() {
+        val members = listOf(member("anna", 1), member("luca", 1))
+        assertEquals(
+            listOf(false, true),
+            memberPoints(members, "me", now, selectedMemberId = "luca").map { it.isSelected },
+        )
+        assertEquals(listOf(false, false), memberPoints(members, "me", now).map { it.isSelected })
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -103,7 +104,7 @@ fun MapSheetPeek(
         member = member,
         isMe = member.id == details.anonymousGroup!!.memberId,
         isFollowing = content is SheetContent.Following,
-        status = memberStatus(member, now),
+        now = now,
         actions = actions,
     )
 }
@@ -133,6 +134,7 @@ fun MapSheetHeader(
             MemberSettingsHeader(
                 member = member,
                 isMe = member.id == details.anonymousGroup!!.memberId,
+                now = now,
                 onBack = actions.onCloseMemberSettings,
             )
         }
@@ -163,10 +165,7 @@ fun MapSheetBody(
     val members = details.members!!
     val scroll = Modifier.verticalScroll(rememberScrollState())
     when (content) {
-        SheetContent.Group ->
-            Column(scroll.padding(bottom = SHEET_BODY_BOTTOM_PADDING)) {
-                MembersSection(group, details, now, actions)
-            }
+        SheetContent.Group -> MembersSection(group, details, now, actions, scroll)
         is SheetContent.Spot ->
             Column(scroll.padding(bottom = SHEET_BODY_BOTTOM_PADDING)) {
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp))
@@ -230,6 +229,7 @@ private fun SectionHeader(title: String, count: Int? = null, action: @Composable
     }
 }
 
+/** The title with Invite stays while the rows [scroll] under it */
 @OptIn(ExperimentalTime::class)
 @Composable
 private fun MembersSection(
@@ -237,6 +237,7 @@ private fun MembersSection(
     details: AGDetailsState,
     now: Instant,
     actions: MapSheetActions,
+    scroll: Modifier,
 ) {
     SectionHeader(stringResource(R.string.map_members), count = details.members!!.size) {
         TextButton(onClick = actions.onInvite) {
@@ -256,7 +257,9 @@ private fun MembersSection(
                 compareByDescending<AGMember> { it.id == group.memberId }
                     .thenBy { it.name.lowercase() }
             )
-    MemberRows(members, group, details, now, actions)
+    Column(scroll.padding(bottom = SHEET_BODY_BOTTOM_PADDING)) {
+        MemberRows(members, group, details, now, actions)
+    }
 }
 
 /** One row per member, in the order given; a tap opens the member */
@@ -275,8 +278,9 @@ private fun MemberRows(
             name = member.name,
             nameSuffix = if (isMe) stringResource(R.string.map_you) else null,
             memberId = member.id,
-            supporting = memberStatus(member, now).asString(),
+            age = memberAge(member, now)?.asString(),
             isMe = isMe,
+            isFaded = isMemberFaded(member, now),
             activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
             battery = member.lastLocationRecord?.battery,
             onClick = { actions.onSelectMember(member.id) },
@@ -286,10 +290,16 @@ private fun MemberRows(
     }
 }
 
+// a long name is cut, or with large text it would leave no room for the age
+private val PLACE_CHIP_MAX_WIDTH = 120.dp
+
 /** The place a member is in, at the end of their row */
 @Composable
 private fun PlaceChip(name: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.widthIn(max = PLACE_CHIP_MAX_WIDTH),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Icon(
             Icons.Filled.Place,
             contentDescription = null,

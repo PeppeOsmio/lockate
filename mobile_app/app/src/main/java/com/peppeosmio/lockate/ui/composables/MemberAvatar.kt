@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.painterResource
@@ -27,7 +28,7 @@ import com.peppeosmio.lockate.ui.theme.memberColor
 
 /**
  * The initials of a member on their own colour (primary for this phone's member). A moving
- * [activity] adds a badge in its colour; [isFaded] greys them out.
+ * [activity] adds a badge in its colour; [isFaded] dims them instead.
  */
 @Composable
 fun MemberAvatar(
@@ -42,13 +43,16 @@ fun MemberAvatar(
     val scheme = MaterialTheme.colorScheme
     val (container, content) =
         when {
-            isFaded -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
             isMe -> scheme.primary to scheme.onPrimary
             else -> memberColor(memberId).let { it.color to it.onColor }
         }
     Box(modifier = modifier.size(size)) {
         Box(
-            modifier = Modifier.size(size).clip(CircleShape).background(container),
+            modifier =
+                Modifier.size(size)
+                    .alpha(if (isFaded) FADED_ALPHA else 1f)
+                    .clip(CircleShape)
+                    .background(container),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -80,6 +84,9 @@ fun MemberAvatar(
         }
     }
 }
+
+// lower than this the initials are hard to read on a dark background
+private const val FADED_ALPHA = 0.6f
 
 internal fun UserActivity.badgeIcon(): Int? =
     when (this) {

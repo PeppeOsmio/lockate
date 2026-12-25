@@ -49,15 +49,20 @@ request](sending.md#answering-a-request)).
 
 ## How old a position is
 
-There is no live or stale state: no dot, no grey, no online or offline. A member keeps their colour,
-which only says who they are, and the age of their position says how much to trust it.
+There is no live or stale state: no dot, no online or offline. A member keeps their colour, which
+only says who they are, and the age of their position says how much to trust it.
 
 | Where | What it says |
 |---|---|
 | Lists and the member's sheet | "Updated 3 h ago", "Updated just now" under a minute |
 | On the map, up to 10 minutes | only the name |
 | On the map, past 10 minutes | the age under the name (`markerAge`) |
+| Everywhere, from 12 hours | the same, and the avatar is faded, without the badge of how they moved (`isPositionOld`) |
+
+12 hours is the history's limit for a still member (`STILL_TIMEOUT`, [History](history.md)): past it
+we no longer know where they are. The avatar keeps its colour, dimmed, so it still says who they
+are. The battery isn't faded: a low one often explains the silence.
 
 While the map waits for an answer nothing says so: the last position stays, with its age, and the
-new one takes its place if it comes. The history is different: there a member with no data at the
-selected time is faded ([History](history.md)).
+new one takes its place if it comes. In the history a member is faded when there is no data at the
+selected time ([History](history.md)).

@@ -16,8 +16,6 @@ import com.peppeosmio.lockate.service.PlaceSearchService
 import com.peppeosmio.lockate.service.SearchResult
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.service.anonymous_group.PayloadCodec
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.markerAge
 import com.peppeosmio.lockate.ui.theme.memberColorSlots
 import com.peppeosmio.lockate.utils.ErrorInfo
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
@@ -29,7 +27,6 @@ import kotlin.math.ln
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -76,24 +73,6 @@ data class PlaceEditorState(
                 center != null &&
                 !isSaving &&
                 parseRadiusMeters(radiusText) != null
-}
-
-/** The other members with a known position, like on the group's map. */
-internal fun memberPoints(
-    members: List<AGMember>,
-    myMemberId: String,
-    now: Instant,
-): List<MapPoint> = members.mapNotNull { member ->
-    val record = member.lastLocationRecord
-    if (member.id == myMemberId || record == null) return@mapNotNull null
-    MapPoint(
-        id = member.id,
-        name = member.name,
-        coordinates = record.coordinates,
-        isSelected = false,
-        activity = record.activity,
-        age = markerAge(record.timestamp, now),
-    )
 }
 
 /** The "lat, lng" written in the search, or null when it isn't a pair of numbers on the globe. */

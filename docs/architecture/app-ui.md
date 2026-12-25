@@ -145,8 +145,9 @@ than the pin every map app uses.
 | Component | What |
 |---|---|
 | `FloatingTopBar` | The 56 dp pill over the map: navigation, title and subtitle, actions |
-| `MemberAvatar` | Initials on the member's colour, with a badge for how they move, which TalkBack reads; no badge when still or unknown. Faded only in the history, where there is no data |
-| `MemberRow`, `PlaceRow` | List rows for members and places: a name with an optional suffix ("You"), a status line, the battery after it when it is low, an optional trailing slot |
+| `MemberAvatar` | Initials on the member's colour, with a badge for how they move, which TalkBack reads; no badge when still or unknown. Faded (60% opaque, no badge) when we no longer know where they are: from 12 hours without a position, and in the history where there is no data |
+| `MemberRow`, `PlaceRow` | List rows for members and places: a name with an optional suffix ("You"), a line under it, an optional trailing slot |
+| `MemberStatusLine` | "Updated **3 h ago** · 62%", the same in the lists and in the member's sheet: the age stands out, and the battery goes to the next line when there is no room, so the age is never cut |
 | `ButtonRows` | Buttons side by side that never cut their labels: equal while they fit, then each as wide as it needs, then on a new row |
 | `BatteryIcon` | A battery outline filled up to the level, with a bolt while charging |
 | `FormField` | Single-line outlined field; `password` adds the eye toggle, `monospace` is for codes |
@@ -185,8 +186,8 @@ from the groups and the group on screen:
 | `NoGroups` | "Start a group": create, or join with a link |
 | `GroupGone` | The group was deleted or this phone's member removed; remove it from this phone |
 | `Alone` | "You're the only one here" with an invite button |
-| `Group` | "Members · 3" and one row per member |
-| `Member` | Avatar, name, status; Follow, History and Maps; Last location (the place in medium weight, then the time), Battery and Settings |
+| `Group` | "Members · 3" with Invite, which stay while the rows scroll, and one row per member |
+| `Member` | Avatar, name, status; Follow, History and Maps; Last location (the place in medium weight, then the time) and Settings |
 | `MemberSettings` | "Marco · Settings": notifications about them, role with Make admin, member ID |
 | `Following` | The same header as `Member`, with Follow on; the sheet goes down to it |
 
@@ -205,20 +206,19 @@ from the groups and the group on screen:
 - **Places are not in the sheet**: each member's row says the place they are in, and the places
   have their own page in the ⋮ menu.
 - **A member's row** has no chevron and no Admin label: the place they are in (`memberPlace`) is
-  at the end, with a marker icon, and tapping the row opens their details, where the Admin role is.
+  at the end, with a marker icon and at most 120 dp wide, so a long name leaves room for the age, and tapping the row opens their details, where the Admin role is.
 
 - **Tapping a member doesn't follow them.** The camera moves to them once and the sheet shows
   their details; following is the Follow button, and a drag of the map or Follow again stops it.
-- **A member's status** is only how old their position is ("Updated 3 h ago"), built by
-  `memberStatus`. How they move is the avatar's badge and nothing else: activity, age and battery
-  on one line wrapped badly with large text. The place is apart: at the end of their row, and in Last location in
+- **A member's status** is how old their position is and the battery that came with it
+  (`MemberStatusLine`). How they move is the avatar's badge and nothing else: activity, age and
+  battery on one line wrapped badly with large text. The place is apart: at the end of their row, and in Last location in
   their details ("**Home** · Today at 13:25"; outside a place, only the time). It doesn't say how far they are from this
   phone: the map already shows it. It doesn't say why a position is old
   ([Sharing](sharing.md#how-old-a-position-is)): the server can't tell a member who turned sharing off from a phone that is off or offline.
-- **A member's battery** always has a row in their sheet, under Last location ("62%, charging").
-  In the lists it follows the age only at 15% or less, Android's own low-battery mark, in the
-  error colour: otherwise it needs no attention. `BatteryIcon` is an outline whose fill rises with
-  the level. It is as old as the position it came with, which the age already says. A member whose battery isn't known (an older app, a position from before) shows none.
+- **A member's battery** follows the age, since it is as old as the position it came with. At 15%
+  or less, Android's own low-battery mark, it is in the error colour, also when the member is
+  faded. `BatteryIcon` is an outline whose fill rises with the level, with a bolt while charging. A member whose battery isn't known (an older app, a position from before) shows none.
 - **Notifications about a member** are switched off per member on this phone only, in the same
   Room table as the muted places ([Places](places.md)). It covers their arrivals at and departures from places,
   the only thing notified about them: nobody is told who shares ([Sharing](sharing.md)).
@@ -233,8 +233,9 @@ from the groups and the group on screen:
   under it, both wrapping: the one-line pill they replace cut the Italian text.
 - **Members are balloons**, like Life360: their avatar in a white balloon whose tip is the exact
   position, the name under the tip on a white label. A 36 dp avatar in a 44 dp balloon, small
-  enough that two people a street apart don't overlap; the selected member grows to 44 dp in a
-  52 dp balloon, with a halo in their colour. How they move is their colour on a white disc at
+  enough that two people a street apart don't overlap; the selected member keeps
+  that size and gets a 4 dp halo around the balloon, in their colour lightened with 20% white so
+  it stands out on dark maps too. How they move is their colour on a white disc at
   the avatar's corner. Past 10 minutes the age is under the name. A member right under the
   selected one has no label (`isLabelCovered`): their age came out from below and read as the
   other's. This phone's own position stays a

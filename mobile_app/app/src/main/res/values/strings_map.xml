@@ -101,9 +101,6 @@
     <string name="map_member_notifications">Notifications about %1$s</string>
     <string name="map_member_notifications_hint">Arrivals and departures</string>
     <string name="map_member_last_location">Last location</string>
-    <string name="map_member_battery">Battery</string>
-    <string name="map_member_battery_level">%1$d%%</string>
-    <string name="map_member_battery_charging">%1$d%%, charging</string>
     <string name="map_member_copy_coordinates">Copy coordinates</string>
     <string name="map_member_role_admin">Admin</string>
     <string name="map_member_role_member">Member</string>
