@@ -139,7 +139,8 @@ internal fun stayLine(
     val isFirst = index == 0
     val isLast = index == timeline.entries.lastIndex
     return when {
-        isLast && isToday -> atTime(R.plurals.history_stay_since_still_there, stay.start, timeZone)
+        isToday && timeline.isGoingOn(stay) ->
+            atTime(R.plurals.history_stay_since_still_there, stay.start, timeZone)
         stay.place == null -> UiText.Res(R.string.history_stay_no_place, start, end)
         isFirst && !isLast ->
             atTime(

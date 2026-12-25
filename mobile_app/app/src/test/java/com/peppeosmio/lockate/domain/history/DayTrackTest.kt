@@ -234,4 +234,120 @@ class DayTrackTest {
         val stay = timeline.entries.single() as Stay
         assertEquals(instant(8, 0) to instant(18, 0), stay.start to stay.end)
     }
+
+    private fun yesterday(hour: Int, activity: UserActivity) =
+        LocationRecord(north(0), LocalDateTime(2026, 11, 27, hour, 0), activity)
+
+    @Test
+    fun `a still member's silence is no data after 12 hours`() {
+        val records = listOf(record(6, 0, 0, UserActivity.Still))
+        val timeline = buildTimeline(records, listOf(home), instant(0, 0), instant(22, 0))
+
+        assertEquals(
+            listOf(
+                segment(0 to 0, 6 to 0, TrackKind.NoData),
+                segment(6 to 0, 18 to 0, TrackKind.Still),
+                segment(18 to 0, 22 to 0, TrackKind.NoData),
+            ),
+            timeline.trackSegments(instant(0, 0), instant(22, 0)),
+        )
+        val stay = timeline.entries.single() as Stay
+        assertEquals(instant(18, 0), stay.end)
+        assertEquals(instant(18, 0), timeline.knownUntil(stay))
+        assertEquals(stay, timeline.knownEntryAt(instant(17, 59)))
+        assertEquals(null, timeline.knownEntryAt(instant(18, 1)))
+        assertEquals(north(0), timeline.positionAt(instant(21, 0)))
+        assertEquals(false, timeline.isGoingOn(stay))
+    }
+
+    @Test
+    fun `the 12 hours of a still member count from the day before`() {
+        val records = listOf(yesterday(18, UserActivity.Still))
+        val timeline = buildTimeline(records, listOf(home), instant(0, 0), instant(20, 0))
+
+        assertEquals(
+            listOf(
+                segment(0 to 0, 6 to 0, TrackKind.Still),
+                segment(6 to 0, 20 to 0, TrackKind.NoData),
+            ),
+            timeline.trackSegments(instant(0, 0), instant(20, 0)),
+        )
+    }
+
+    @Test
+    fun `a stillness over before the day says nothing about it`() {
+        val before = yesterday(9, UserActivity.Still)
+        val alone = trackOf(listOf(before), instant(0, 0), instant(20, 0))
+        val withNext =
+            trackOf(
+                listOf(before, record(10, 0, 0, UserActivity.Still)),
+                instant(0, 0),
+                instant(20, 0),
+            )
+
+        assertEquals(listOf(segment(0 to 0, 20 to 0, TrackKind.NoData)), alone)
+        assertEquals(
+            listOf(
+                segment(0 to 0, 10 to 0, TrackKind.NoData),
+                segment(10 to 0, 20 to 0, TrackKind.Still),
+            ),
+            withNext,
+        )
+    }
+
+    @Test
+    fun `back in the same place after 12 hours of silence there are two stays`() {
+        for (activity in listOf(UserActivity.Still, UserActivity.Unknown)) {
+            val records = listOf(record(5, 0, 0, activity), record(20, 0, 0, UserActivity.Still))
+            val start = instant(5, 0)
+            val end = instant(21, 0)
+            val timeline = buildTimeline(records, listOf(home), start, end)
+
+            assertEquals(
+                listOf(5 to 17, 20 to 21).map { (from, to) -> instant(from, 0) to instant(to, 0) },
+                timeline.entries.map { it.start to it.end },
+            )
+            assertEquals(
+                listOf(
+                    segment(5 to 0, 17 to 0, TrackKind.Still),
+                    segment(17 to 0, 20 to 0, TrackKind.NoData),
+                    segment(20 to 0, 21 to 0, TrackKind.Still),
+                ),
+                timeline.trackSegments(start, end),
+            )
+            assertEquals(true, timeline.isGoingOn(timeline.entries.last()))
+        }
+    }
+
+    @Test
+    fun `turning up elsewhere after 12 hours of silence is no travel`() {
+        val records =
+            listOf(record(5, 0, 0, UserActivity.Still), record(20, 0, 40, UserActivity.Still))
+        val timeline = buildTimeline(records, emptyList(), instant(0, 0), instant(21, 0))
+
+        assertEquals(true, timeline.entries.all { it is Stay })
+        assertEquals(instant(17, 0), timeline.entries.first().end)
+        assertEquals(north(0), timeline.positionAt(instant(19, 0)))
+        assertEquals(north(40), timeline.positionAt(instant(20, 0)))
+    }
+
+    @Test
+    fun `a silence barely over 12 hours leaves no hole and no invented travel`() {
+        for (thousandths in listOf(0, 40)) {
+            val records =
+                listOf(
+                    record(5, 0, 0, UserActivity.Still),
+                    record(17, 20, thousandths, UserActivity.Still),
+                )
+            val start = instant(5, 0)
+            val end = instant(18, 0)
+            val timeline = buildTimeline(records, emptyList(), start, end)
+
+            assertEquals(true, timeline.entries.all { it is Stay })
+            assertEquals(
+                listOf(segment(5 to 0, 18 to 0, TrackKind.Still)),
+                timeline.trackSegments(start, end),
+            )
+        }
+    }
 }

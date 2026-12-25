@@ -329,12 +329,12 @@ class DayTimelineTest {
     fun `a day at home begins with the stay of the day before`() {
         val records = listOf(yesterday(21, north(0), UserActivity.Still))
 
-        val timeline = timelineOf(records, listOf(home), dayEnd = at(20, 0))
+        val timeline = timelineOf(records, listOf(home), dayEnd = at(8, 0))
 
         val stay = timeline.entries.single() as Stay
         assertEquals(home, stay.place)
         assertEquals(instant(0, 0), stay.start)
-        assertEquals(instant(20, 0), stay.end)
+        assertEquals(instant(8, 0), stay.end)
     }
 
     @Test

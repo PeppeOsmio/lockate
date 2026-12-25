@@ -1,12 +1,19 @@
 package com.peppeosmio.lockate.domain.history
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /** On the move the positions come every 50 m, so a longer silence means that we don't know */
 val NO_DATA_TIMEOUT: Duration = 30.minutes
+
+/**
+ * A still phone sends nothing, and neither does one that is off or no longer shares: after this
+ * long we don't know. Longer than a night, and every look at the map makes a still phone answer
+ */
+val STILL_TIMEOUT: Duration = 12.hours
 
 enum class TrackKind {
     Moving,
@@ -18,9 +25,9 @@ enum class TrackKind {
 data class TrackSegment(val start: Instant, val end: Instant, val kind: TrackKind)
 
 /**
- * What a member was doing over a day, for the bar of the group's history. A stay lasts however long
- * it is, since a still phone sends nothing, while on the move there is no data from
- * [NO_DATA_TIMEOUT] after a position until the next one.
+ * What a member was doing over a day, for the bar of the group's history. There is no data from
+ * [STILL_TIMEOUT] after a still position until the next one, and on the move from
+ * [NO_DATA_TIMEOUT].
  */
 @OptIn(ExperimentalTime::class)
 fun DayTimeline.trackSegments(dayStart: Instant, dayEnd: Instant): List<TrackSegment> {
@@ -29,8 +36,7 @@ fun DayTimeline.trackSegments(dayStart: Instant, dayEnd: Instant): List<TrackSeg
         add(TrackSegment(dayStart, first?.time ?: dayEnd, TrackKind.NoData))
         points.zipWithNext().forEach { (a, b) ->
             val middle = a.time + (b.time - a.time) / 2
-            val knownUntil =
-                if (entryAt(middle) is Stay) b.time else minOf(b.time, a.time + NO_DATA_TIMEOUT)
+            val knownUntil = if (entryAt(middle) is Stay) b.time else minOf(b.time, a.knownUntil)
             add(
                 TrackSegment(
                     a.time,
@@ -41,7 +47,7 @@ fun DayTimeline.trackSegments(dayStart: Instant, dayEnd: Instant): List<TrackSeg
             add(TrackSegment(knownUntil, b.time, TrackKind.NoData))
         }
         points.lastOrNull()?.let { last ->
-            val until = minOf(dayEnd, last.time + NO_DATA_TIMEOUT)
+            val until = minOf(dayEnd, last.knownUntil)
             add(TrackSegment(last.time, until, kindOfEntryAt(last.time) ?: TrackKind.Still))
             add(TrackSegment(until, dayEnd, TrackKind.NoData))
         }
@@ -49,13 +55,18 @@ fun DayTimeline.trackSegments(dayStart: Instant, dayEnd: Instant): List<TrackSeg
     return segments.filter { it.end > it.start }.mergeNeighbours()
 }
 
+@OptIn(ExperimentalTime::class)
+private val HistoryPoint.knownUntil: Instant
+    get() = if (isLastKnown) time else time + NO_DATA_TIMEOUT
+
 /**
- * How long [entry] holds: on the move, for [NO_DATA_TIMEOUT] after its last position unless another
- * entry begins before
+ * How long [entry] holds: for [NO_DATA_TIMEOUT] after its last position unless another entry begins
+ * before, or it is a stay that already lasted [STILL_TIMEOUT] without one
  */
 @OptIn(ExperimentalTime::class)
 fun DayTimeline.knownUntil(entry: TimelineEntry): Instant {
-    val timeout = entry.end + NO_DATA_TIMEOUT
+    val timeout =
+        points.lastOrNull { it.time == entry.end }?.knownUntil ?: (entry.end + NO_DATA_TIMEOUT)
     val next = entries.getOrNull(entries.indexOf(entry) + 1) ?: return timeout
     return minOf(next.start, timeout)
 }

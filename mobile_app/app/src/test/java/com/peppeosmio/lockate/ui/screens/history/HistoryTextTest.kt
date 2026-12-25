@@ -5,6 +5,7 @@ import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.domain.history.DayTimeline
+import com.peppeosmio.lockate.domain.history.HistoryPoint
 import com.peppeosmio.lockate.domain.history.Move
 import com.peppeosmio.lockate.domain.history.Stay
 import com.peppeosmio.lockate.domain.history.TrackKind
@@ -142,6 +143,27 @@ class HistoryTextTest {
         assertEquals(
             UiText.Res(R.string.history_stay_range, "11:25", "11:32", minutes(7)),
             stayLine(day, withSeconds, isToday = false, utc),
+        )
+    }
+
+    @Test
+    fun `a stay nobody knows about any more isn't still going on`() {
+        val lost =
+            DayTimeline(
+                listOf(atSchool),
+                listOf(
+                    HistoryPoint(
+                        school.center,
+                        atSchool.end,
+                        UserActivity.Still,
+                        isLastKnown = true,
+                    )
+                ),
+            )
+
+        assertEquals(
+            UiText.Res(R.string.history_stay_range, "8:04", "13:30", hoursAndMinutes(5, 26)),
+            stayLine(lost, atSchool, isToday = true, utc),
         )
     }
 
