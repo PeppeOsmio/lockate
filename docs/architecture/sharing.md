@@ -47,14 +47,17 @@ that group nobody is listening, and nothing happens: a request never turns the l
 itself. Otherwise the answer is an ordinary position ([Answering a
 request](sending.md#answering-a-request)).
 
-## Colours
+## How old a position is
 
-| Last position | Map |
+There is no live or stale state: no dot, no grey, no online or offline. A member keeps their colour,
+which only says who they are, and the age of their position says how much to trust it.
+
+| Where | What it says |
 |---|---|
-| ≤ 10 min | the member's colour, green dot |
-| > 10 min | grey, with its age |
+| Lists and the member's sheet | "Updated 3 h ago", "Updated just now" under a minute |
+| On the map, up to 10 minutes | only the name |
+| On the map, past 10 minutes | the age under the name (`markerAge`) |
 
-With a request every 5 minutes, everybody who answers stays in colour while the map is open
-(`LastSeenText.kt`, `LIVE_WINDOW`). For 30 s after the map opens, the time a phone may take to wake
-up and find itself, an old position reads "updating…" in place of its age; then whoever didn't
-answer goes back to the age ("Still · 3 h ago").
+While the map waits for an answer nothing says so: the last position stays, with its age, and the
+new one takes its place if it comes. The history is different: there a member with no data at the
+selected time is faded ([History](history.md)).

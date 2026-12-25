@@ -16,10 +16,13 @@ state and almost no code, and Quarkus native starts in milliseconds, so it can s
 | Status | Meaning |
 |---|---|
 | 200 | FCM took it |
-| 400 | No token, no data, or more than 8 entries / 3072 characters of data |
+| 400 | No token, no data, more than 8 entries / 3072 characters of data, or a `ttlSeconds` outside 0 to 2419200 |
 | 404 | FCM doesn't know the token any more: the backend drops the registration |
 | 429 | Over 30 pushes a minute for the token, or 1200 for the caller's IP |
 | 502 | FCM failed otherwise |
+
+`ttlSeconds` is optional: how long FCM keeps the push for a phone it can't reach. Without it, as long
+as it can (28 days).
 
 No authentication: knowing the token is the permission.
 

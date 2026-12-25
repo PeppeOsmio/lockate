@@ -27,8 +27,8 @@ import tools.jackson.databind.ObjectMapper;
  * A group as it happens, streamed to a member only while it looks at the group: a {@code snapshot}
  * event (members with their last saved record, places), then a {@code location} event for each
  * member message and a {@code frame} event ({@link AGFrameDto}) for each change and place event.
- * Our own place events and sharing changes aren't sent back to us. The stream ends after the {@code
- * member.left} of our removal or the {@code group.deleted} frame.
+ * Our own place events aren't sent back to us. The stream ends after the {@code member.left} of our
+ * removal or the {@code group.deleted} frame.
  *
  * <p>Each stream writes on a virtual thread of its own, from a bounded queue: what arrives from
  * {@link PubSub} is only queued, so a client that doesn't read holds up nobody else. A stream whose

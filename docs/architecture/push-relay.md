@@ -41,14 +41,16 @@ requests), see [Roadmap](../roadmap.md).
 ## What it sees
 
 The FCM token, the calling server's IP, when and how often it pushes, the registration id, the
-payload size, and so that several registration ids go to the same phone. Not groups, members or
+payload size, how long the push may wait, and so that several registration ids go to the same phone.
+The wait tells the kind of push (a request for a position, a place event), never its content. Not groups, members or
 contents: `data` is sealed by the backend ([Push notifications](push.md)).
 
 ## API
 
-`POST /v1/push {token, data}`: 200 sent; 400 no token or data, more than 8 entries or 3072
-characters; 404 FCM says the token is unregistered; 429 over 30 a minute per token or 1200 per IP
-(in memory, per instance); 502 any other FCM failure. FCM HTTP v1 with `android.priority = HIGH`.
+`POST /v1/push {token, data, ttlSeconds?}`: 200 sent; 400 no token or data, more than 8 entries or
+3072 characters, or a `ttlSeconds` outside 0 to 2 419 200 (28 days, the longest FCM keeps a push); 404 FCM says the token is unregistered; 429 over 30 a minute per token or 1200 per IP
+(in memory, per instance); 502 any other FCM failure. FCM HTTP v1 with `android.priority = HIGH`
+and `ttlSeconds` as `android.ttl`; without it FCM keeps the push as long as it can.
 
 ## How it's built and run
 

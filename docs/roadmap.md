@@ -36,7 +36,7 @@ accept for now.
 - A movement Activity Recognition misses is reported only when it sees it or somebody looks at the
   map, and a wrong "still" stops the positions of who is moving.
 - Whoever opens the map waits some seconds for the silent members, and a phone that Android doesn't
-  wake for the push stays grey.
+  wake for the push keeps an old position.
 - Requests for a position are high-priority pushes that show no notification, and FCM may lower the
   priority of all the pushes to a phone that keeps getting those (it looks at 7 days of them): in
   Doze they then arrive late, place notifications too. At most one push every 4 minutes goes to a
