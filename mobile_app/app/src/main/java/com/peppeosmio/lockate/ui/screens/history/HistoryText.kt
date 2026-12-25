@@ -112,7 +112,8 @@ internal fun doingLine(timeline: DayTimeline, entry: TimelineEntry?, timeZone: T
             else atTime(R.plurals.history_stopped_since, entry.start, timeZone)
         is Move -> {
             val previous = timeline.entries.getOrNull(timeline.entries.indexOf(entry) - 1) as? Stay
-            if (previous == null) entry.activity.moveLabel
+            // after a silence nobody knows when they left
+            if (previous == null || previous.end < entry.start) entry.activity.moveLabel
             else
                 atTime(
                     R.plurals.history_move_left,
@@ -130,7 +131,7 @@ internal fun doingLine(timeline: DayTimeline, entry: TimelineEntry?, timeZone: T
 internal fun stayLine(
     timeline: DayTimeline,
     stay: Stay,
-    isToday: Boolean,
+    isGoingOn: Boolean,
     timeZone: TimeZone,
 ): UiText {
     val start = clockTime(stay.start, timeZone)
@@ -139,8 +140,7 @@ internal fun stayLine(
     val isFirst = index == 0
     val isLast = index == timeline.entries.lastIndex
     return when {
-        isToday && timeline.isGoingOn(stay) ->
-            atTime(R.plurals.history_stay_since_still_there, stay.start, timeZone)
+        isGoingOn -> atTime(R.plurals.history_stay_since_still_there, stay.start, timeZone)
         stay.place == null -> UiText.Res(R.string.history_stay_no_place, start, end)
         isFirst && !isLast ->
             atTime(
