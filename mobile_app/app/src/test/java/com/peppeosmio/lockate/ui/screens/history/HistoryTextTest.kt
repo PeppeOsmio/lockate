@@ -2,14 +2,15 @@ package com.peppeosmio.lockate.ui.screens.history
 
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Coordinates
+import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.domain.history.DayTimeline
-import com.peppeosmio.lockate.domain.history.HistoryPoint
 import com.peppeosmio.lockate.domain.history.Move
 import com.peppeosmio.lockate.domain.history.Stay
 import com.peppeosmio.lockate.domain.history.TrackKind
 import com.peppeosmio.lockate.domain.history.TrackSegment
+import com.peppeosmio.lockate.domain.history.buildTimeline
 import com.peppeosmio.lockate.utils.UiText
 import java.util.Locale
 import kotlin.time.Duration.Companion.hours
@@ -17,6 +18,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -118,19 +120,19 @@ class HistoryTextTest {
     fun `the list tells the first stay, a stop and the stay still going on`() {
         assertEquals(
             UiText.Plural(R.plurals.history_stay_until, 7, listOf("7:42", hoursAndMinutes(7, 42))),
-            stayLine(timeline, home, isToday = false, utc),
+            stayLine(timeline, home, isGoingOn = false, utc),
         )
         assertEquals(
             UiText.Res(R.string.history_stay_range, "8:04", "13:30", hoursAndMinutes(5, 26)),
-            stayLine(timeline, atSchool, isToday = false, utc),
+            stayLine(timeline, atSchool, isGoingOn = false, utc),
         )
         assertEquals(
             UiText.Res(R.string.history_stay_no_place, "13:55", "15:10"),
-            stayLine(timeline, stop, isToday = false, utc),
+            stayLine(timeline, stop, isGoingOn = false, utc),
         )
         assertEquals(
             UiText.Plural(R.plurals.history_stay_since_still_there, 13, listOf("13:55")),
-            stayLine(timeline, stop, isToday = true, utc),
+            stayLine(timeline, stop, isGoingOn = true, utc),
         )
         assertEquals(
             UiText.Res(R.string.history_move_line, bikeLabel, km("3.1"), minutes(22)),
@@ -142,29 +144,29 @@ class HistoryTextTest {
         val day = DayTimeline(listOf(bike, withSeconds, walk), emptyList())
         assertEquals(
             UiText.Res(R.string.history_stay_range, "11:25", "11:32", minutes(7)),
-            stayLine(day, withSeconds, isToday = false, utc),
+            stayLine(day, withSeconds, isGoingOn = false, utc),
         )
     }
 
     @Test
-    fun `a stay nobody knows about any more isn't still going on`() {
-        val lost =
-            DayTimeline(
-                listOf(atSchool),
-                listOf(
-                    HistoryPoint(
-                        school.center,
-                        atSchool.end,
-                        UserActivity.Still,
-                        isLastKnown = true,
-                    )
-                ),
+    fun `a move after a silence doesn't say when the member left`() {
+        fun record(hour: Int, minute: Int, thousandths: Int, activity: UserActivity) =
+            LocationRecord(
+                Coordinates(40.85 + thousandths / 1000.0, 14.27),
+                LocalDateTime(2026, 11, 28, hour, minute),
+                activity,
             )
+        val records =
+            listOf(
+                record(6, 0, 0, UserActivity.Still),
+                record(20, 0, 0, UserActivity.OnFoot),
+                record(20, 2, 5, UserActivity.OnFoot),
+                record(20, 10, 20, UserActivity.OnFoot),
+            )
+        val day = buildTimeline(records, listOfNotNull(home.place), at(0, 0), at(20, 15))
 
-        assertEquals(
-            UiText.Res(R.string.history_stay_range, "8:04", "13:30", hoursAndMinutes(5, 26)),
-            stayLine(lost, atSchool, isToday = true, utc),
-        )
+        assertEquals(at(18, 0), day.entries.first().end)
+        assertEquals(onFoot, doingLine(day, day.entries.last(), utc))
     }
 
     @Test

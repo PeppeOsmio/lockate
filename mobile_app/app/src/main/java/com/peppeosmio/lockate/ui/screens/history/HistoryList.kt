@@ -142,15 +142,17 @@ internal fun HistoryList(
                 }
                 items(timeline.entries) { entry ->
                     val index = timeline.entries.indexOf(entry)
+                    // today ends now
+                    val isGoingOn = state.isToday && timeline.isGoingOn(entry, state.dayEnd)
                     when (entry) {
                         is Stay ->
                             StayRow(
                                 stay = entry,
                                 time = if (index == 0) "" else clockTime(entry.start, timeZone),
-                                line = stayLine(timeline, entry, state.isToday, timeZone),
+                                line = stayLine(timeline, entry, isGoingOn, timeZone),
                                 isFirst = index == 0,
                                 isLast = index == timeline.entries.lastIndex,
-                                isNow = state.isToday && timeline.isGoingOn(entry),
+                                isNow = isGoingOn,
                                 nowRing = memberColor(state.memberId).color,
                                 onAddPlace = { onAddPlace(entry.center) },
                                 onShowOnMap = { onShowOnMap(entry.start) },

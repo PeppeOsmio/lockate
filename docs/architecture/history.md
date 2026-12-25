@@ -83,6 +83,10 @@ time without such holes; it isn't there because it costs more posts and tells th
 phone is on and sharing. The history doesn't say that somebody wasn't sharing, because the server
 doesn't know it ([Sharing](sharing.md)).
 
+A move says when the member left the stay before it ("On foot · left School at 13:30") only when it
+starts there: after a silence the stay ends when we stopped knowing, which is no departure. The last
+stay of today reads "still there" as long as the bar has data for it.
+
 The day's totals are the sum of the moves (distance, time moving) and the places stayed at.
 In the list a stay or move lasts from its start to its end as they are shown, to the minute, so
 "8:04 – 13:30" always says 5 h 26 min.

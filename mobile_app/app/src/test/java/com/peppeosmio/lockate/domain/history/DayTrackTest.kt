@@ -257,7 +257,20 @@ class DayTrackTest {
         assertEquals(stay, timeline.knownEntryAt(instant(17, 59)))
         assertEquals(null, timeline.knownEntryAt(instant(18, 1)))
         assertEquals(north(0), timeline.positionAt(instant(21, 0)))
-        assertEquals(false, timeline.isGoingOn(stay))
+        assertEquals(false, timeline.isGoingOn(stay, instant(22, 0)))
+    }
+
+    @Test
+    fun `a stay seen last on the move goes on for 30 minutes`() {
+        val records =
+            listOf(record(9, 50, 0, UserActivity.OnFoot), record(10, 0, 0, UserActivity.OnFoot))
+        fun isGoingOnAt(now: Instant): Boolean {
+            val timeline = buildTimeline(records, listOf(home), instant(0, 0), now)
+            return timeline.isGoingOn(timeline.entries.single(), now)
+        }
+
+        assertEquals(true, isGoingOnAt(instant(10, 20)))
+        assertEquals(false, isGoingOnAt(instant(15, 0)))
     }
 
     @Test
@@ -315,7 +328,7 @@ class DayTrackTest {
                 ),
                 timeline.trackSegments(start, end),
             )
-            assertEquals(true, timeline.isGoingOn(timeline.entries.last()))
+            assertEquals(true, timeline.isGoingOn(timeline.entries.last(), end))
         }
     }
 

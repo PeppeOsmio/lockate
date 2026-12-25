@@ -83,9 +83,9 @@ data class DayTimeline(val entries: List<TimelineEntry>, val points: List<Histor
         it.start <= time && time <= it.end
     }
 
-    /** Whether the last [entry] of today lasts until now, rather than until we stopped knowing */
-    fun isGoingOn(entry: TimelineEntry): Boolean =
-        entry == entries.lastOrNull() && points.none { it.isLastKnown && it.time == entry.end }
+    /** Whether [entry], of today, still lasts [now], rather than until we stopped knowing */
+    fun isGoingOn(entry: TimelineEntry, now: Instant): Boolean =
+        entry == entries.lastOrNull() && now <= knownUntil(entry)
 
     /**
      * The stay [positionAt] puts the member in at [time]. Before the day's first position and after
