@@ -150,7 +150,7 @@ internal fun HistoryList(
                                 line = stayLine(timeline, entry, state.isToday, timeZone),
                                 isFirst = index == 0,
                                 isLast = index == timeline.entries.lastIndex,
-                                isNow = state.isToday && index == timeline.entries.lastIndex,
+                                isNow = state.isToday && timeline.isGoingOn(entry),
                                 nowRing = memberColor(state.memberId).color,
                                 onAddPlace = { onAddPlace(entry.center) },
                                 onShowOnMap = { onShowOnMap(entry.start) },

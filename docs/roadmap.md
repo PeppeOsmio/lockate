@@ -30,7 +30,8 @@ accept for now.
 - No notifications from a server without a push relay: notifications come only by push
   (`PUSH_RELAY_URL` empty sends none).
 - A phone that is off, one without network and a member who stopped sharing look the same: an old
-  position. The history shows whoever was still when it happened as still there.
+  position. The history shows whoever was still when it happened as still there for
+  12 hours.
 - A still phone learns of a changed place at its next post, when it moves or somebody looks at the map.
 - A movement Activity Recognition misses is reported only when it sees it or somebody looks at the
   map, and a wrong "still" stops the positions of who is moving.

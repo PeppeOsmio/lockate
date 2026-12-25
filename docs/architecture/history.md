@@ -61,9 +61,14 @@ most one position every 30 seconds, and one that lasted longer only with the nex
 - The moment in which Activity Recognition knows that the member moves but not how is part of the
   move that follows.
 
-**A stay lasts until the next position.** A still phone sends nothing, so silence after a still
+**A stay lasts until the next position, for 12 hours at most.** A still phone sends nothing, so silence after a still
 position means that the member is still there: the stay goes on until the next position, or until
-the end of the day (now, for today). A day spent at home has no position at all, so the endpoint
+the end of the day (now, for today). After 12 hours (`STILL_TIMEOUT`), counted also from the day
+before, there is no data until the next position: a phone that is off, without network or no longer
+sharing is as silent as a still one, and it would be shown there for ever. The 12 hours are longer
+than a night, and start again whenever somebody looks at the map, since a still phone answers then.
+Back in the same place after such a silence there are two stays; a hole of less than 30 minutes
+isn't shown. A day spent at home has no position at all, so the endpoint
 also gives the last one before `from`, and the day starts with it. A member who turns up elsewhere
 within 30 minutes travelled in between instead, and after a longer silence they leave when the new
 position comes, since it isn't known when they did: the way there counts as neither time nor
@@ -71,8 +76,11 @@ distance, and isn't drawn. Who doesn't know the activity (no permission) and sho
 spot after more than 30 minutes was still too. After a position on the move there is no data beyond
 those 30 minutes, also when the next one is in the same place: the day then has two stays there.
 
-The price: a phone that turned off, or a member who stopped sharing, while still is shown there
-until the next position. The history doesn't say that somebody wasn't sharing, because the server
+The price: a phone that turned off, or a member who stopped sharing, while still is shown there for
+12 hours, and a day spent at home while nobody looks at the map has a hole. A sign of life from a
+still phone, sent about every hour with the [health check](health-check.md), would allow a shorter
+time without such holes; it isn't there because it costs more posts and tells the server when a
+phone is on and sharing. The history doesn't say that somebody wasn't sharing, because the server
 doesn't know it ([Sharing](sharing.md)).
 
 The day's totals are the sum of the moves (distance, time moving) and the places stayed at.
@@ -103,8 +111,8 @@ going on is hidden at the end of the day, where the pin stays on its last positi
 back as soon as the selected time moves out of the stop, while playing too.
 
 The bar under the map is the day coloured by activity, and hatched where there is no data, by the
-same rule as [the whole group's](#the-whole-group): before the first known position, and on the move
-from 30 minutes after a position until the next one. There the line under the time says "No data"
+same rule as [the whole group's](#the-whole-group): before the first known position, and until the
+next one from 12 hours after a still position, or 30 minutes after one on the move. There the line under the time says "No data"
 (`DayTimeline.knownEntryAt`). Tapping or dragging it picks a time, and
 play runs the day's positions in 20 seconds. "See as list" shows the same day as stays and moves;
 a stop outside every place offers "Add place here", which opens the place editor centred on the
@@ -130,8 +138,9 @@ route looked dashed. In a member's history the stops away from a place are drawn
 so a route never hides one.
 
 Under the map, a bar per member on one time line: their colour while moving, a faint one while
-still, hatched where there is no data: before their first known position, and on the move from 30
-minutes after a position (`NO_DATA_TIMEOUT`) until the next one. A gap that long isn't drawn as a
+still, hatched where there is no data: before their first known position, and until the next one
+from 12 hours after a still position (`STILL_TIMEOUT`), or 30 minutes after one on the move
+(`NO_DATA_TIMEOUT`). A gap that long isn't drawn as a
 route either, and meanwhile the member is shown faded where they were last seen.
 
 Play runs everyone together, from the first position anyone has to the last one, at 60, 300 or 900

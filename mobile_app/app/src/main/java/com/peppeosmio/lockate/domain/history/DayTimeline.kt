@@ -21,13 +21,17 @@ private val SPEED_WINDOW = 1.minutes
 // shorter stays between moves are traffic lights and places driven through
 private val MIN_STAY = 5.minutes
 
-/** [isAfterGap]: the member turned up here after a long silence, by a way and at a time unknown */
+/**
+ * [isAfterGap]: the member turned up here after a long silence, by a way and at a time unknown.
+ * [isLastKnown]: they were still for [STILL_TIMEOUT] by now, and from here on nothing is known
+ */
 @OptIn(ExperimentalTime::class)
 data class HistoryPoint(
     val coordinates: Coordinates,
     val time: Instant,
     val activity: UserActivity,
     val isAfterGap: Boolean = false,
+    val isLastKnown: Boolean = false,
 )
 
 @OptIn(ExperimentalTime::class)
@@ -78,6 +82,10 @@ data class DayTimeline(val entries: List<TimelineEntry>, val points: List<Histor
     fun entryAt(time: Instant): TimelineEntry? = entries.lastOrNull {
         it.start <= time && time <= it.end
     }
+
+    /** Whether the last [entry] of today lasts until now, rather than until we stopped knowing */
+    fun isGoingOn(entry: TimelineEntry): Boolean =
+        entry == entries.lastOrNull() && points.none { it.isLastKnown && it.time == entry.end }
 
     /**
      * The stay [positionAt] puts the member in at [time]. Before the day's first position and after
@@ -158,10 +166,10 @@ fun buildTimeline(
 
 /**
  * A still phone sends nothing, so a member stays where they stopped until their next position, or
- * until [dayEnd]: their point is repeated at that time. When they turn up elsewhere within
- * [NO_DATA_TIMEOUT] they travelled in between instead, and after longer the next point is one after
- * a gap. A phone that doesn't know its activity was still too if it hasn't moved for longer than
- * that.
+ * until [dayEnd], but for [STILL_TIMEOUT] at most: their point is repeated at that time. When they
+ * turn up elsewhere within [NO_DATA_TIMEOUT] they travelled in between instead, and after longer
+ * the next point is one after a gap. A phone that doesn't know its activity was still too if it
+ * hasn't moved for longer than that.
  */
 @OptIn(ExperimentalTime::class)
 private fun List<HistoryPoint>.holdStays(dayEnd: Instant): List<HistoryPoint> = buildList {
@@ -190,8 +198,17 @@ private fun List<HistoryPoint>.holdStays(dayEnd: Instant): List<HistoryPoint> = 
         if (until == null) add(point)
         else {
             val still = point.copy(activity = UserActivity.Still)
+            val limit = point.time + STILL_TIMEOUT
+            // a hole shorter than the one that parts two stays isn't worth showing
+            val isLost = until > if (next == null) limit else limit + NO_DATA_TIMEOUT
             add(still)
-            add(still.copy(time = until, isAfterGap = false))
+            add(
+                still.copy(
+                    time = if (isLost) limit else until,
+                    isAfterGap = false,
+                    isLastKnown = isLost,
+                )
+            )
         }
     }
 }
@@ -202,16 +219,15 @@ private fun List<HistoryPoint>.startingAt(dayStart: Instant): List<HistoryPoint>
     val (before, day) = partition { it.time < dayStart }
     val last = before.lastOrNull() ?: return day
     val first = day.firstOrNull() ?: return day
-    val isKnown = last.activity == UserActivity.Still || first.time - last.time <= NO_DATA_TIMEOUT
-    return if (isKnown && first.time > dayStart) listOf(last.copy(time = dayStart)) + day else day
+    return if (last.isKnownUntil(first) && first.time > dayStart)
+        listOf(last.copy(time = dayStart)) + day
+    else day
 }
 
-/**
- * Whoever was still stayed there, however long the silence; whoever moved may have gone anywhere
- */
+/** Whoever was still stayed there, until they are lost; whoever moved may have gone anywhere */
 @OptIn(ExperimentalTime::class)
 private fun HistoryPoint.isKnownUntil(next: HistoryPoint) =
-    activity == UserActivity.Still || next.time - time <= NO_DATA_TIMEOUT
+    (activity == UserActivity.Still && !isLastKnown) || next.time - time <= NO_DATA_TIMEOUT
 
 @OptIn(ExperimentalTime::class)
 private fun classify(points: List<HistoryPoint>, places: List<Place>): List<Run> {
