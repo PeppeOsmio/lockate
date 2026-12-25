@@ -102,6 +102,7 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MyMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlaceOverlay
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlaceStyle
+import com.peppeosmio.lockate.ui.screens.anonymous_group_details.memberPoints
 import com.peppeosmio.lockate.ui.screens.map.placeWidthFraction
 import com.peppeosmio.lockate.ui.screens.map.resolveMapStyleUrl
 import com.peppeosmio.lockate.ui.screens.map.zoomToFitPlace

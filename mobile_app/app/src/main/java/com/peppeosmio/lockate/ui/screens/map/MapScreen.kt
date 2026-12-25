@@ -69,7 +69,7 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.LocationStreamS
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MARKER_MOVE_DURATION_MS
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MembersMap
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.markerAge
+import com.peppeosmio.lockate.ui.screens.anonymous_group_details.memberPoints
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.LockateTheme
 import com.peppeosmio.lockate.ui.theme.rememberMemberColorSlots
@@ -268,19 +268,8 @@ fun MapScreen(
         val membersPoints =
             remember(details.members, now, details.anonymousGroup, details.selectedMemberId) {
                 val group = details.anonymousGroup ?: return@remember null
-                details.members?.mapNotNull { (memberId, member) ->
-                    if (group.memberId == memberId) {
-                        return@mapNotNull null
-                    }
-                    val locationRecord = member.lastLocationRecord ?: return@mapNotNull null
-                    MapPoint(
-                        coordinates = locationRecord.coordinates,
-                        name = member.name,
-                        isSelected = memberId == details.selectedMemberId,
-                        id = memberId,
-                        activity = locationRecord.activity,
-                        age = markerAge(locationRecord.timestamp, now),
-                    )
+                details.members?.let {
+                    memberPoints(it.values, group.memberId, now, details.selectedMemberId)
                 }
             }
 

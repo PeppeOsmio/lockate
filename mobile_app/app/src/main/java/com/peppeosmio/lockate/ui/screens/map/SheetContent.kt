@@ -5,6 +5,7 @@ import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.domain.anonymous_group.nearestContaining
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.AGDetailsState
+import com.peppeosmio.lockate.ui.screens.anonymous_group_details.isPositionOld
 import com.peppeosmio.lockate.utils.DateTimeUtils
 import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.ExperimentalTime
@@ -74,18 +75,17 @@ fun opensSheet(previous: SheetContent?, next: SheetContent): Boolean =
         else -> true
     }
 
-/**
- * One line about a member: how long ago we knew where they were. Their activity is the badge of the
- * avatar, and the place is shown apart, at the end of the row or in Last location.
- */
+/** How long ago we knew where a member was, null when we never did */
 @OptIn(ExperimentalTime::class)
-fun memberStatus(member: AGMember, now: Instant): UiText {
-    val record = member.lastLocationRecord ?: return UiText.Res(R.string.map_no_location_yet)
-    return UiText.Res(
-        R.string.map_updated,
-        DateTimeUtils.formatRelative(record.timestamp.toInstant(TimeZone.UTC), now),
-    )
-}
+fun memberAge(member: AGMember, now: Instant): UiText? =
+    member.lastLocationRecord?.let {
+        DateTimeUtils.formatRelative(it.timestamp.toInstant(TimeZone.UTC), now)
+    }
+
+/** Whether a member's avatar is faded: their position is too old to say where they are */
+@OptIn(ExperimentalTime::class)
+fun isMemberFaded(member: AGMember, now: Instant): Boolean =
+    member.lastLocationRecord?.let { isPositionOld(it.timestamp, now) } ?: false
 
 /** The place the member's last position is in, if any */
 fun memberPlace(member: AGMember, places: List<Place>): Place? =

@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -133,7 +134,7 @@ private val BALLOON_PADDING = 4.dp
 private val BALLOON_TAIL = 10.dp
 private val TAIL_HALF_WIDTH = 6.dp
 private val AVATAR_SIZE = 36.dp
-private val SELECTED_AVATAR_SIZE = 44.dp
+private val HALO_WIDTH = 4.dp
 // how far the second disc of a group's balloon covers the first
 private val GROUP_OVERLAP = 10.dp
 
@@ -156,13 +157,17 @@ private fun DrawScope.drawBalloon(balloon: Path) {
     }
 }
 
-/** The ring of the selected or followed member, around an avatar centred on [center] */
-private fun DrawScope.drawHalo(color: Color, avatarSize: Dp, center: Offset, alpha: Float) {
+/**
+ * The ring of the selected or followed member, around a disc of [radius]. Lighter than their
+ * colour, so it stands out on dark maps too.
+ */
+private fun DrawScope.drawHalo(memberColor: Color, radius: Float, center: Offset) {
+    val width = HALO_WIDTH.toPx()
     drawCircle(
-        color.copy(alpha = alpha),
-        radius = (avatarSize / 2 + 3.dp).toPx(),
+        lerp(memberColor, Color.White, 0.2f).copy(alpha = 0.6f),
+        radius = radius + width / 2,
         center = center,
-        style = Stroke(width = 6.dp.toPx()),
+        style = Stroke(width = width),
     )
 }
 
@@ -210,8 +215,8 @@ private fun MarkerLabel(tip: DpOffset, text: String, age: UiText?, onClick: () -
 
 /**
  * A member as a white balloon holding their avatar, like Life360: the tip of the balloon is the
- * exact position. The selected member's balloon is bigger, with a halo in their colour; the name
- * sits under the tip unless [showName] is false, with the age of a position that isn't recent.
+ * exact position. The selected member's balloon has a halo in their colour; the name sits under the
+ * tip unless [showName] is false, with the age of a position that isn't recent.
  */
 @Composable
 fun MemberMarker(
@@ -220,8 +225,7 @@ fun MemberMarker(
     onClick: () -> Unit,
     showName: Boolean = true,
 ) {
-    val avatarSize = if (member.isSelected) SELECTED_AVATAR_SIZE else AVATAR_SIZE
-    val diameter = avatarSize + BALLOON_PADDING * 2
+    val diameter = AVATAR_SIZE + BALLOON_PADDING * 2
     val height = diameter + BALLOON_TAIL
     val memberColor = memberColor(member.id).color
     Box(
@@ -234,7 +238,7 @@ fun MemberMarker(
             val radius = size.width / 2
             drawBalloon(balloonPath(radius, size.height, TAIL_HALF_WIDTH.toPx()))
             if (member.isSelected) {
-                drawHalo(memberColor, avatarSize, Offset(radius, radius), alpha = 0.22f)
+                drawHalo(memberColor, radius, Offset(radius, radius))
             }
         }
         Box(Modifier.offset(BALLOON_PADDING, BALLOON_PADDING)) {
@@ -242,13 +246,13 @@ fun MemberMarker(
                 name = member.name,
                 memberId = member.id,
                 isFaded = member.isFaded,
-                size = avatarSize,
+                size = AVATAR_SIZE,
             )
             if (!member.isFaded) {
                 ActivityBadge(
                     activity = member.activity,
                     color = memberColor,
-                    size = if (member.isSelected) 20.dp else 18.dp,
+                    size = 18.dp,
                     modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 6.dp),
                 )
             }
@@ -291,7 +295,7 @@ fun GroupMarker(
             drawCircle(Color.White, avatarRadius + 2.dp.toPx(), secondCenter)
             drawCircle(Color.White, avatarRadius + 2.dp.toPx(), firstCenter)
             if (first.id == followedId) {
-                drawHalo(firstColor, AVATAR_SIZE, firstCenter, alpha = 0.35f)
+                drawHalo(firstColor, avatarRadius + 2.dp.toPx(), firstCenter)
             }
         }
         val secondOffset = BALLOON_PADDING + AVATAR_SIZE - GROUP_OVERLAP
@@ -300,6 +304,7 @@ fun GroupMarker(
                 modifier = Modifier.offset(secondOffset, BALLOON_PADDING),
                 name = members[1].name,
                 memberId = members[1].id,
+                isFaded = members[1].isFaded,
                 size = AVATAR_SIZE,
             )
         } else {
@@ -322,6 +327,7 @@ fun GroupMarker(
             modifier = Modifier.offset(BALLOON_PADDING, BALLOON_PADDING),
             name = first.name,
             memberId = first.id,
+            isFaded = first.isFaded,
             size = AVATAR_SIZE,
         )
     }

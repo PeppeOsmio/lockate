@@ -1,7 +1,6 @@
 package com.peppeosmio.lockate.ui.screens.map
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -45,14 +43,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
-import com.peppeosmio.lockate.domain.Battery
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.Place
-import com.peppeosmio.lockate.ui.composables.BatteryIcon
 import com.peppeosmio.lockate.ui.composables.ButtonRows
 import com.peppeosmio.lockate.ui.composables.CheckSwitch
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
+import com.peppeosmio.lockate.ui.composables.MemberStatusLine
 import com.peppeosmio.lockate.ui.composables.NameLine
 import com.peppeosmio.lockate.utils.UiText
 import com.peppeosmio.lockate.utils.friendlyDateTime
@@ -64,10 +61,12 @@ import kotlin.time.Instant
  * Back, the member's avatar and what is under the name. The avatar starts at 56 dp, in line with
  * the text of the rows below.
  */
+@OptIn(ExperimentalTime::class)
 @Composable
 private fun MemberTitle(
     member: AGMember,
     isMe: Boolean,
+    now: Instant,
     onBack: () -> Unit,
     backDescription: String,
     text: @Composable () -> Unit,
@@ -88,6 +87,7 @@ private fun MemberTitle(
             memberId = member.id,
             isMe = isMe,
             activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
+            isFaded = isMemberFaded(member, now),
             size = 48.dp,
         )
         Spacer(Modifier.size(16.dp))
@@ -99,17 +99,19 @@ private fun MemberTitle(
  * The top of the member's sheet, which stays up when the sheet is collapsed: who, and the actions
  * that need the map. Following shows the same, with Follow on.
  */
+@OptIn(ExperimentalTime::class)
 @Composable
 fun MemberHeader(
     member: AGMember,
     isMe: Boolean,
     isFollowing: Boolean,
-    status: UiText,
+    now: Instant,
     actions: MapSheetActions,
 ) {
     MemberTitle(
         member,
         isMe,
+        now,
         onBack = actions.onBackToGroup,
         backDescription = stringResource(R.string.map_back_to_group),
     ) {
@@ -118,11 +120,10 @@ fun MemberHeader(
             suffix = if (isMe) stringResource(R.string.map_you) else null,
             style = MaterialTheme.typography.titleLarge,
         )
-        Text(
-            status.asString(),
+        MemberStatusLine(
+            age = memberAge(member, now)?.asString(),
+            battery = member.lastLocationRecord?.battery,
             modifier = Modifier.padding(top = 2.dp),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
     if (member.lastLocationRecord == null) return
@@ -235,7 +236,6 @@ fun MemberBody(
                     }
                 },
             )
-            record.battery?.let { BatteryItem(it) }
         }
         ListItem(
             modifier = Modifier.clickable(onClick = actions.onOpenMemberSettings),
@@ -246,45 +246,19 @@ fun MemberBody(
     }
 }
 
-/** The member's battery when their last position was taken, in the error colour when it is low */
-@Composable
-private fun BatteryItem(battery: Battery) {
-    val error = MaterialTheme.colorScheme.error
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        leadingContent = {
-            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                BatteryIcon(
-                    battery.level,
-                    if (battery.isLow) error else LocalContentColor.current,
-                    size = 24.dp,
-                )
-            }
-        },
-        headlineContent = { Text(stringResource(R.string.map_member_battery)) },
-        supportingContent = {
-            Text(
-                stringResource(
-                    if (battery.isCharging) R.string.map_member_battery_charging
-                    else R.string.map_member_battery_level,
-                    battery.level,
-                ),
-                color = if (battery.isLow) error else Color.Unspecified,
-            )
-        },
-    )
-}
-
 /** The top of the member's settings, inside the same sheet: "Marco · Settings" */
+@OptIn(ExperimentalTime::class)
 @Composable
 fun MemberSettingsHeader(
     member: AGMember,
     isMe: Boolean,
+    now: Instant,
     onBack: () -> Unit,
 ) {
     MemberTitle(
         member,
         isMe,
+        now,
         onBack = onBack,
         backDescription = stringResource(R.string.common_back),
     ) {

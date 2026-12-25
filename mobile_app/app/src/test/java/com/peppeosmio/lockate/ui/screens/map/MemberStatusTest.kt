@@ -8,12 +8,13 @@ import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.utils.UiText
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 @OptIn(ExperimentalTime::class)
@@ -42,31 +43,22 @@ class MemberStatusTest {
             isAGAdmin = false,
         )
 
-    private fun status(member: AGMember) = memberStatus(member, now)
-
-    private fun updated(ago: UiText) = UiText.Res(R.string.map_updated, ago)
-
     @Test
-    fun `no position yet`() {
-        assertEquals(
-            UiText.Res(R.string.map_no_location_yet),
-            status(member(coordinates = null)),
-        )
+    fun `no age without a position`() {
+        assertNull(memberAge(member(coordinates = null), now))
     }
 
     @Test
     fun `a position of now`() {
-        assertEquals(updated(UiText.Res(R.string.map_ago_just_now)), status(member()))
+        assertEquals(UiText.Res(R.string.map_ago_just_now), memberAge(member(), now))
     }
 
     @Test
-    fun `only the age, since the activity is the avatar's badge`() {
-        UserActivity.entries.forEach { activity ->
-            assertEquals(
-                updated(UiText.Res(R.string.map_ago_hours, 3)),
-                status(member(activity = activity, age = 180.minutes)),
-            )
-        }
+    fun `an old position keeps its age`() {
+        assertEquals(
+            UiText.Res(R.string.map_ago_hours, 13),
+            memberAge(member(age = 13.hours), now),
+        )
     }
 
     @Test

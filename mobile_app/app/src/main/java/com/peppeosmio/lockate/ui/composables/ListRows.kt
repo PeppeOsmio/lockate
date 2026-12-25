@@ -10,34 +10,41 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Battery
 import com.peppeosmio.lockate.domain.UserActivity
 
 /**
- * A member in a list: avatar with the [activity], name and one line of status, with an optional
- * [trailing] slot. The [battery] shows only when it is low; the member's sheet always has it.
+ * A member in a list: avatar with the [activity], or faded when their position is old, name and
+ * [MemberStatusLine], with an optional [trailing] slot
  */
 @Composable
 fun MemberRow(
     name: String,
     memberId: String,
-    supporting: String,
+    age: String?,
     modifier: Modifier = Modifier,
     nameSuffix: String? = null,
     isMe: Boolean = false,
     activity: UserActivity = UserActivity.Unknown,
+    isFaded: Boolean = false,
     battery: Battery? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -51,10 +58,11 @@ fun MemberRow(
                 memberId = memberId,
                 isMe = isMe,
                 activity = activity,
+                isFaded = isFaded,
             )
         },
         headlineContent = { NameLine(name, nameSuffix) },
-        supportingContent = { StatusLine(supporting, battery?.takeIf { it.isLow }) },
+        supportingContent = { MemberStatusLine(age, battery) },
         trailingContent = trailing,
     )
 }
@@ -78,17 +86,44 @@ fun NameLine(name: String, suffix: String?, style: TextStyle = LocalTextStyle.cu
     )
 }
 
-/** A status ending with the [battery] when given, on the next line if it doesn't fit */
+/**
+ * How old a member's position is, which stands out, and the [battery] that came with it, on the
+ * next line if it doesn't fit. A null [age] means that there is no position yet.
+ */
 @Composable
-private fun StatusLine(text: String, battery: Battery?) {
-    FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-        Text(
-            if (battery != null) "$text · " else text,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (battery != null) BatteryLevel(battery)
+fun MemberStatusLine(age: String?, battery: Battery?, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val status =
+        if (age == null) AnnotatedString(stringResource(R.string.map_no_location_yet))
+        else
+            emphasize(
+                stringResource(R.string.map_updated, age),
+                age,
+                SpanStyle(color = scheme.onSurface, fontWeight = FontWeight.Medium),
+            )
+    CompositionLocalProvider(
+        LocalContentColor provides scheme.onSurfaceVariant,
+        LocalTextStyle provides MaterialTheme.typography.bodyMedium,
+    ) {
+        FlowRow(modifier = modifier, itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(
+                buildAnnotatedString {
+                    append(status)
+                    if (battery != null) append(" · ")
+                }
+            )
+            if (battery != null) BatteryLevel(battery)
+        }
     }
+}
+
+/** [text] with [part] in [style], wherever the translation puts it */
+internal fun emphasize(text: String, part: String, style: SpanStyle): AnnotatedString {
+    val start = text.indexOf(part)
+    return AnnotatedString(
+        text,
+        listOf(AnnotatedString.Range(style, start, start + part.length)),
+    )
 }
 
 /** A place in a list: place icon, name and one line (radius, who is inside) */
@@ -121,21 +156,23 @@ private fun ListRowsPreview() {
             MemberRow(
                 name = "Giulia",
                 memberId = "me",
-                supporting = "At Home",
+                age = "just now",
                 nameSuffix = "You",
                 isMe = true,
+                battery = Battery(level = 84, isCharging = true),
             )
             MemberRow(
                 name = "Marco",
                 memberId = "a",
-                supporting = "Updated 1 min ago",
+                age = "1 min ago",
                 activity = UserActivity.InVehicle,
                 onClick = {},
             )
             MemberRow(
                 name = "Sara",
                 memberId = "b",
-                supporting = "Updated 42 min ago",
+                age = "yesterday",
+                isFaded = true,
                 battery = Battery(level = 12, isCharging = false),
             )
             PlaceRow(

@@ -77,7 +77,9 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MyMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlaceOverlay
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlaceStyle
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.ProjectedAt
-import com.peppeosmio.lockate.ui.screens.map.memberStatus
+import com.peppeosmio.lockate.ui.screens.anonymous_group_details.memberPoints
+import com.peppeosmio.lockate.ui.screens.map.isMemberFaded
+import com.peppeosmio.lockate.ui.screens.map.memberAge
 import com.peppeosmio.lockate.ui.screens.map.occupiedPlaces
 import com.peppeosmio.lockate.ui.screens.map.resolveMapStyleUrl
 import com.peppeosmio.lockate.ui.screens.map.youFirst
@@ -366,8 +368,9 @@ private fun Details(
                 name = member.name,
                 nameSuffix = if (isMe) you else null,
                 memberId = member.id,
-                supporting = memberStatus(member, now).asString(),
+                age = memberAge(member, now)?.asString(),
                 isMe = isMe,
+                isFaded = isMemberFaded(member, now),
                 activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
                 battery = member.lastLocationRecord?.battery,
                 onClick = { onMember(member.id) },
