@@ -60,7 +60,7 @@ A phone can be in groups on several servers at once; each server knows only its 
 | Not on screen | Notifications by FCM push, encrypted end to end, through the push relay. |
 | Not sharing anywhere | Nothing runs in the background. |
 
-The map shows each member's last position in colour up to 10 min old, then grey with its age.
+The map shows each member's last position, with its age once it is over 10 minutes old.
 Nobody is told who shares and who doesn't.
 
 Two flows show most of the system:
@@ -75,7 +75,6 @@ sequenceDiagram
 
     A->>A: fix inside "Home" place → encrypt position + event
     A->>BE: POST /locations {coords, activity, battery, placeEvents}
-    BE->>BE: refresh Alice's sharing timer
     BE-->>B: SSE location + place.event (if Bob has the map open)
     BE->>BE: seal place.event with Bob's push key
     BE->>R: POST /v1/push {Bob's token, {r, iv, c}}
@@ -122,7 +121,7 @@ sequenceDiagram
 | [Places](architecture/places.md) | Places of a group, geofencing on the phone, place events |
 | [History](architecture/history.md) | A member's day from the saved positions: stays, moves, the map and the list; the group's day played back |
 | [Sending positions](architecture/sending.md) | Moving and still modes, the REST endpoint, Doze, rate limits, keeping the places current |
-| [Sharing](architecture/sharing.md) | Asking the silent members for their position, map colours |
+| [Sharing](architecture/sharing.md) | Asking the silent members for their position, how old a position is |
 | [Real-time](architecture/realtime.md) | The SSE stream of the group on screen, why there is no socket, PostgreSQL NOTIFY across instances |
 | [Push notifications](architecture/push.md) | Registration, sealed payloads, what the app does with a push |
 | [Push relay](architecture/push-relay.md) | Why it exists, what it sees, how it runs and is deployed |
