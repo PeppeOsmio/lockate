@@ -147,7 +147,7 @@ than the pin every map app uses.
 | `FloatingTopBar` | The 56 dp pill over the map: navigation, title and subtitle, actions |
 | `MemberAvatar` | Initials on the member's colour, with a badge for how they move, which TalkBack reads; no badge when still or unknown. Faded (60% opaque, no badge) when we no longer know where they are: from 12 hours without a position, and in the history where there is no data |
 | `MemberRow`, `PlaceRow` | List rows for members and places: a name with an optional suffix ("You"), a line under it, an optional trailing slot |
-| `MemberStatusLine` | "Updated **3 h ago** · 62%", the same in the lists and in the member's sheet: the age stands out, and the battery goes to the next line when there is no room, so the age is never cut |
+| `MemberStatusLine` | "Updated 3 h ago · 62%", the same in the lists and in the member's sheet, all in the secondary colour so the name leads the row. The battery goes to the next line when there is no room, so the age is never cut |
 | `ButtonRows` | Buttons side by side that never cut their labels: equal while they fit, then each as wide as it needs, then on a new row |
 | `BatteryIcon` | A battery outline filled up to the level, with a bolt while charging |
 | `FormField` | Single-line outlined field; `password` adds the eye toggle, `monospace` is for codes |

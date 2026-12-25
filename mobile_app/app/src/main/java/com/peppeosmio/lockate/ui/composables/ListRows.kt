@@ -20,11 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import com.peppeosmio.lockate.R
@@ -87,43 +85,23 @@ fun NameLine(name: String, suffix: String?, style: TextStyle = LocalTextStyle.cu
 }
 
 /**
- * How old a member's position is, which stands out, and the [battery] that came with it, on the
- * next line if it doesn't fit. A null [age] means that there is no position yet.
+ * How old a member's position is and the [battery] that came with it, on the next line if it
+ * doesn't fit. A null [age] means that there is no position yet.
  */
 @Composable
 fun MemberStatusLine(age: String?, battery: Battery?, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
     val status =
-        if (age == null) AnnotatedString(stringResource(R.string.map_no_location_yet))
-        else
-            emphasize(
-                stringResource(R.string.map_updated, age),
-                age,
-                SpanStyle(color = scheme.onSurface, fontWeight = FontWeight.Medium),
-            )
+        if (age == null) stringResource(R.string.map_no_location_yet)
+        else stringResource(R.string.map_updated, age)
     CompositionLocalProvider(
-        LocalContentColor provides scheme.onSurfaceVariant,
+        LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
         LocalTextStyle provides MaterialTheme.typography.bodyMedium,
     ) {
         FlowRow(modifier = modifier, itemVerticalAlignment = Alignment.CenterVertically) {
-            Text(
-                buildAnnotatedString {
-                    append(status)
-                    if (battery != null) append(" · ")
-                }
-            )
+            Text(if (battery != null) "$status · " else status)
             if (battery != null) BatteryLevel(battery)
         }
     }
-}
-
-/** [text] with [part] in [style], wherever the translation puts it */
-internal fun emphasize(text: String, part: String, style: SpanStyle): AnnotatedString {
-    val start = text.indexOf(part)
-    return AnnotatedString(
-        text,
-        listOf(AnnotatedString.Range(style, start, start + part.length)),
-    )
 }
 
 /** A place in a list: place icon, name and one line (radius, who is inside) */
