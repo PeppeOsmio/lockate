@@ -127,8 +127,9 @@ fun LockateApp(
                 null
             }
         if (home != null) {
-            home.savedStateHandle[SHOW_GROUP_KEY] = target.groupInternalId
+            // the member first: the map looks at it when it sees the group
             home.savedStateHandle[SHOW_MEMBER_KEY] = target.memberId
+            home.savedStateHandle[SHOW_GROUP_KEY] = target.groupInternalId
             appNavController.popBackStack<HomeRoute>(inclusive = false)
         }
         notificationTaps.handled(target)

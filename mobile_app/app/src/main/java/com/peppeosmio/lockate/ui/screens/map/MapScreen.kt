@@ -155,6 +155,14 @@ fun MapScreen(
         LaunchedEffect(groupToShow) {
             groupToShow ?: return@LaunchedEffect
             val shown = viewModel.showGroup(groupToShow)
+            if (shown) {
+                // the group itself, which may be on the map already with one of its members open
+                if (memberToShow == null) {
+                    detailsViewModel.clearSelectedMember()
+                    detailsViewModel.closeSpot()
+                }
+                coroutineScope.launch { drawerState.close() }
+            }
             onGroupShown(groupToShow, !shown)
         }
 
