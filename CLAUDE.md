@@ -17,7 +17,7 @@ The design lives in `docs/`, and it is the only place it is written down: `docs/
 | Places, geofencing, place events, notifications | `docs/architecture/places.md` |
 | Sending positions: still/moving, the distance filter, wake locks, the locations endpoint | `docs/architecture/sending.md` |
 | Location history: the history endpoint, stays and moves, the history screens | `docs/architecture/history.md` |
-| Asking the silent members for their position, map colours | `docs/architecture/sharing.md` |
+| Asking the silent members for their position, how old a position is | `docs/architecture/sharing.md` |
 | The SSE stream, frames, PostgreSQL NOTIFY across instances | `docs/architecture/realtime.md` |
 | Push registration and sealed pushes | `docs/architecture/push.md` |
 | `push_relay/` | `docs/architecture/push-relay.md` |
