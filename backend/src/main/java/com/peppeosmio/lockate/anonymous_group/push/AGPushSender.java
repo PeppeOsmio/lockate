@@ -36,7 +36,7 @@ import tools.jackson.databind.ObjectMapper;
 public class AGPushSender {
   static final String AAD_PREFIX = "lockate-push-v1|";
   private static final int IV_BYTES = 12;
-  // who looks at the map waits 30 s, and an open map asks again
+  // an open map asks again, and an older request would only cost a fix
   static final Duration LOCATION_REQUEST_TTL = Duration.ofMinutes(1);
   // as long as the app keeps the notification
   static final Duration PLACE_EVENT_TTL = Duration.ofHours(1);

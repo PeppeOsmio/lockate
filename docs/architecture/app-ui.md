@@ -88,7 +88,7 @@ Every colour with a meaning comes from the scheme, so it follows the accent:
 `LockateColors`, read with `LockateTheme.colors`, holds the activities and the member colours,
 built from the scheme by `lockateColors`.
 
-The freshness dot (green, grey) is a separate thing, described in [Sharing](sharing.md).
+A member's colour never changes with the age of their position ([Sharing](sharing.md#how-old-a-position-is)).
 
 ## App icon
 
@@ -145,8 +145,9 @@ than the pin every map app uses.
 | Component | What |
 |---|---|
 | `FloatingTopBar` | The 56 dp pill over the map: navigation, title and subtitle, actions |
-| `MemberAvatar` | Initials on the member's colour, activity badge, greyed when its position is old |
-| `MemberRow`, `PlaceRow` | List rows for members and places: a name with an optional suffix ("You"), a status line after the freshness dot, an optional trailing slot |
+| `MemberAvatar` | Initials on the member's colour, with a badge for how they move, which TalkBack reads; no badge when still or unknown. Faded only in the history, where there is no data |
+| `MemberRow`, `PlaceRow` | List rows for members and places: a name with an optional suffix ("You"), a status line, the battery after it when it is low, an optional trailing slot |
+| `ButtonRows` | Buttons side by side that never cut their labels: equal while they fit, then each as wide as it needs, then on a new row |
 | `BatteryIcon` | A battery outline filled up to the level, with a bolt while charging |
 | `FormField` | Single-line outlined field; `password` adds the eye toggle, `monospace` is for codes |
 | `DayChips` | One elevated filter chip per day of the 7 days of history, so they read on a map and on the list; the selected one has a check, as in the mockups, which widens it |
@@ -185,7 +186,7 @@ from the groups and the group on screen:
 | `GroupGone` | The group was deleted or this phone's member removed; remove it from this phone |
 | `Alone` | "You're the only one here" with an invite button |
 | `Group` | "Members · 3" and one row per member |
-| `Member` | Avatar, name, status; Follow, History and Maps; Last location (the place in medium weight, then the time) and Settings |
+| `Member` | Avatar, name, status; Follow, History and Maps; Last location (the place in medium weight, then the time), Battery and Settings |
 | `MemberSettings` | "Marco · Settings": notifications about them, role with Make admin, member ID |
 | `Following` | The same header as `Member`, with Follow on; the sheet goes down to it |
 
@@ -208,20 +209,16 @@ from the groups and the group on screen:
 
 - **Tapping a member doesn't follow them.** The camera moves to them once and the sheet shows
   their details; following is the Follow button, and a drag of the map or Follow again stops it.
-- **A member's status** is one line built by `memberStatus`: how they move and how long ago
-  ("Still · just now"). The place is apart: at the end of their row, and in Last location in
+- **A member's status** is only how old their position is ("Updated 3 h ago"), built by
+  `memberStatus`. How they move is the avatar's badge and nothing else: activity, age and battery
+  on one line wrapped badly with large text. The place is apart: at the end of their row, and in Last location in
   their details ("**Home** · Today at 13:25"; outside a place, only the time). It doesn't say how far they are from this
-  phone: the map already shows it. An old position
-  ([Sharing](sharing.md#colours)) reads like a fresh one, with its age ("Still · 42
-  min ago"), and the grey dot and avatar say it is old; just after the map opens it says
-  "updating…" while the phone may still answer. It doesn't say why: the server can't tell
-  a member who turned sharing off from a phone that is off or offline.
-- **A member's battery** ends their status line, in the list and in their details ("On foot ·
-  1 min ago · 62%"): `BatteryIcon`, an outline whose fill rises with the level and touches it, a
-  bolt beside it while charging, then the percentage. It is as old as the position it came with,
-  which the line already says. It keeps the line's muted colour, and turns to the error colour at
-  15% or less, Android's own low-battery mark; there is no green, since a full battery needs no
-  attention. A member whose battery isn't known (an older app, a position from before) shows none.
+  phone: the map already shows it. It doesn't say why a position is old
+  ([Sharing](sharing.md#how-old-a-position-is)): the server can't tell a member who turned sharing off from a phone that is off or offline.
+- **A member's battery** always has a row in their sheet, under Last location ("62%, charging").
+  In the lists it follows the age only at 15% or less, Android's own low-battery mark, in the
+  error colour: otherwise it needs no attention. `BatteryIcon` is an outline whose fill rises with
+  the level. It is as old as the position it came with, which the age already says. A member whose battery isn't known (an older app, a position from before) shows none.
 - **Notifications about a member** are switched off per member on this phone only, in the same
   Room table as the muted places ([Places](places.md)). It covers their arrivals at and departures from places,
   the only thing notified about them: nobody is told who shares ([Sharing](sharing.md)).
@@ -238,12 +235,13 @@ from the groups and the group on screen:
   position, the name under the tip on a white label. A 36 dp avatar in a 44 dp balloon, small
   enough that two people a street apart don't overlap; the selected member grows to 44 dp in a
   52 dp balloon, with a halo in their colour. How they move is their colour on a white disc at
-  the avatar's corner. An old position is greyed with a fainter label and no badge, and doesn't
-  say how old it is: the member's details and the list do. This phone's own position stays a
+  the avatar's corner. Past 10 minutes the age is under the name. A member right under the
+  selected one has no label (`isLabelCovered`): their age came out from below and read as the
+  other's. This phone's own position stays a
   dot, 18 dp in a 40 dp halo, so it never reads as someone else.
 - **Members too close to tell apart share a balloon**: a 70 dp pill with the first avatar and
   either the second or "+N", like the dots of a place, labelled "Marco and Luca" or "Marco and 2
-  others". There's no activity badge, since each may move differently. Tapping it zooms in when
+  others". There's no activity badge and no age, since they differ from one to the other. Tapping it zooms in when
   the members are apart; when they're at the same spot (within 25 m) or the map is zoomed in
   all the way, the sheet lists who is there instead, and back from one of them returns to that
   list. The selected member always has their own balloon. A followed member stays in the
@@ -268,8 +266,8 @@ choice is this phone's, for this group only. One list of switches, the whole row
 - **Tell others about my places**: off, this phone still sends its positions but no place events
   ([Places](places.md#geofencing-on-the-senders-phone)). The others still see the place we are in
   on the map, since they work it out from our position; they just aren't notified.
-- **Notifications from the group**: off, nothing about the group is notified on this phone, place
-  events or sharing changes, whatever the bells of its places and members say.
+- **Notifications from the group**: off, nothing about the group is notified on this phone, whatever
+  the bells of its places and members say.
 
 Under them, at the bottom: Leave group, and for admins Delete group ("For everyone · admins
 only"), each after the same confirmation as before. Once done, the page goes back to the map.

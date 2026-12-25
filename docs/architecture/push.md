@@ -62,6 +62,21 @@ same one. The relay URL is `lockate.push.relay-url` (`PUSH_RELAY_URL`), by defau
 pushes nothing, and
 without a relay, or with one unreachable, everything works except notifications.
 
+### How long a push waits
+
+FCM keeps a push for a phone it can't reach, 28 days by default and at most 100 of them: past that it
+drops them **all**, place events included. A phone off for a day in a group somebody looks at would
+get there with requests alone. So each kind says how long it is worth (`AGPushSender.ttlOf`), and
+the relay passes it to FCM:
+
+| Push | Kept for | Why |
+|---|---|---|
+| `location.request` | 1 minute | An open map asks again; an old request would only cost a fix |
+| `place.event` | 1 hour | As long as the app keeps the notification |
+| `member.left`, `group.deleted` | as long as FCM can | The phone must know whenever it comes back |
+
+A relay before 0.2.0 ignores the limit and pushes as before.
+
 ## On the phone
 
 `LockateMessagingService.onMessageReceived` → `AnonymousGroupService.openPush`: look up `r` in Room
