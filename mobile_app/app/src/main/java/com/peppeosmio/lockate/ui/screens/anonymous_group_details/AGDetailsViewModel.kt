@@ -78,7 +78,10 @@ class AGDetailsViewModel(
     // only from resumeMyLocation: the map may be created behind the lock screen and never started
     private fun startMyLocation() {
         startMyLocationJob = viewModelScope.launch {
-            runCatching { getAndMoveToMyLocation(moveCamera = true) }
+            // a member picked meanwhile, as by a tapped notification, keeps the camera
+            runCatching {
+                getAndMoveToMyLocation(moveCamera = { state.value.selectedMemberId == null })
+            }
         }
     }
 
@@ -428,7 +431,7 @@ class AGDetailsViewModel(
      */
     @OptIn(ExperimentalTime::class)
     @Throws
-    private suspend fun getAndMoveToMyLocation(moveCamera: Boolean = true) {
+    private suspend fun getAndMoveToMyLocation(moveCamera: () -> Boolean = { true }) {
         Log.d("", "Getting my location")
         try {
             val coordinates = locationService.getCurrentLocation()
@@ -444,14 +447,14 @@ class AGDetailsViewModel(
                             )
                     )
                 }
-                if (moveCamera) _cameraPositionEvents.trySend(CameraTarget(coordinates))
-            } else if (moveCamera && state.value.myLocationRecordFromGPS != null) {
+                if (moveCamera()) _cameraPositionEvents.trySend(CameraTarget(coordinates))
+            } else if (moveCamera() && state.value.myLocationRecordFromGPS != null) {
                 _cameraPositionEvents.trySend(
                     CameraTarget(state.value.myLocationRecordFromGPS!!.coordinates)
                 )
             }
         } catch (e: Exception) {
-            if (moveCamera && state.value.myLocationRecordFromGPS != null) {
+            if (moveCamera() && state.value.myLocationRecordFromGPS != null) {
                 _cameraPositionEvents.trySend(
                     CameraTarget(state.value.myLocationRecordFromGPS!!.coordinates)
                 )

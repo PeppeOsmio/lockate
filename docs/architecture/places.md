@@ -97,7 +97,7 @@ summary per group (`PlaceNotificationBook`); they expire after 1 hour. The time 
 reached the server, not when the push arrived, and a push that waited over 1 hour is dropped by FCM
 ([Push](push.md#how-long-a-push-waits)). Tapping a member's
 notification opens the map on its group, switching server if needed, with the member selected;
-the summary opens the group. Each carries its `NotificationTarget` to `NotificationTapActivity`,
+the summary opens the group, closing the member open on it. Each carries its `NotificationTarget` to `NotificationTapActivity`,
 which isn't exported: only the app's own notifications can move the map, and the exported
 `MainActivity` reads no extras. The intent's identifier is the notification's tag, since a
 PendingIntent tells intents apart by it and not by their extras. `NotificationTapActivity` runs in

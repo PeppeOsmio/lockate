@@ -2,6 +2,10 @@ package com.peppeosmio.lockate.ui.screens.anonymous_group_details
 
 import android.util.Log
 import com.peppeosmio.lockate.domain.Coordinates
+import com.peppeosmio.lockate.domain.LocationRecord
+import com.peppeosmio.lockate.domain.UserActivity
+import com.peppeosmio.lockate.domain.anonymous_group.AGMember
+import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.platform_service.DeviceOrientationService
 import com.peppeosmio.lockate.platform_service.LocationService
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
@@ -18,11 +22,13 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDateTime
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -49,9 +55,27 @@ class AGDetailsViewModelTest {
                 }
         }
 
+    private val someTime = LocalDateTime(2026, 11, 28, 10, 0)
+    private val marco =
+        AGMember(
+            1,
+            "marco",
+            "Marco",
+            someTime,
+            LocationRecord(Coordinates(40.85, 14.27), someTime, UserActivity.Still),
+            isAGAdmin = false,
+        )
+    private val anonymousGroupService =
+        mockk<AnonymousGroupService>(relaxed = true) {
+            every { events } returns MutableSharedFlow()
+            coEvery { getAGByInternalId(1) } returns
+                mockk<AnonymousGroup>(relaxed = true) { every { memberId } returns "me" }
+            coEvery { getLocalAGMembers(any()) } returns listOf(marco)
+        }
+
     private fun viewModel() =
         AGDetailsViewModel(
-            mockk<AnonymousGroupService> { every { events } returns MutableSharedFlow() },
+            anonymousGroupService,
             locationService,
             mockk(relaxed = true),
             mockk<DeviceOrientationService> {
@@ -97,6 +121,27 @@ class AGDetailsViewModelTest {
 
             viewModel.resumeMyLocation()
             runCurrent()
+            assertEquals(1, gpsCollectors)
+        }
+
+    @Test
+    fun `our location found after a member was picked leaves the camera on them`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.resumeMyLocation()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            viewModel.selectMember("marco")
+            currentLocation.complete(Coordinates(45.0, 9.0))
+            runCurrent()
+
+            val targets = mutableListOf<Coordinates>()
+            val camera = launch {
+                viewModel.cameraPositionEvents.collect { targets.add(it.coordinates) }
+            }
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(Coordinates(40.85, 14.27)), targets)
             assertEquals(1, gpsCollectors)
         }
 
