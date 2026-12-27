@@ -47,6 +47,10 @@ The design lives in `docs/`, and it is the only place it is written down: `docs/
 
 Every module has `make all`: it formats the code, then checks formatting, lints and tests. CI runs `make ci`, the same without formatting.
 
+## Running things locally
+
+When you start an emulator, a backend, a database, a dev server or any other long-running process, shut it down as soon as you no longer need it, and at the latest before you finish the task. Stop only what you started: leave alone anything that was already running.
+
 ## Coding standards
 
 ### General
