@@ -41,8 +41,11 @@ every fix.
 since after a stop no other comes: the first time as soon as the network returns, if it was missing,
 and otherwise (the server is restarting) after 10 s, 30 s, 1 minute, 5 minutes, then every 10. The
 network returning, or Doze letting us use it again, ends a wait, but two tries are at least 10 s
-apart. The CPU is kept on for the first three waits. The later ones count the time the phone sleeps
-(`delayWhileAsleep`) but don't wake it: the post goes the first time that something else does.
+apart. No wait keeps the CPU on: a server that is off for hours, or a phone without a network, must
+not cost battery. The waits count the time the phone sleeps (`delayWhileAsleep`) but don't wake it:
+the post goes the first time that something else does. Meanwhile the others see an older position,
+and a place event comes late; whoever opens the map [asks for the position](#answering-a-request),
+which reaches the phone as soon as it has a network.
 
 Posts go one at a time, so they reach the server in order. OkHttp keeps the connection open between
 posts (HTTP/2 over TLS when the server or its proxy offers it, HTTP/1.1 keep-alive otherwise; the

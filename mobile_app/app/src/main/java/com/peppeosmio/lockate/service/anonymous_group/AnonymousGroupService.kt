@@ -1055,38 +1055,17 @@ class AnonymousGroupService(
                                 delivered,
                                 Clock.System.now().toEpochMilliseconds(),
                             )
-                            if (!delivered)
-                                wakeLockService.acquire(
-                                    "lockate:failed",
-                                    HANDOVER_WAKE_LOCK_MILLIS,
-                                )
                         }
                     }
                 },
                 isNetworkAvailable = connectivityService::isNetworkAvailable,
-                awaitNetworkAvailable = {
-                    connectivityService.awaitNetworkAvailable()
-                    wakeLockService.acquire("lockate:returned", HANDOVER_WAKE_LOCK_MILLIS)
-                },
-                awaitNetworkReturn = {
-                    connectivityService.awaitNetworkReturn()
-                    wakeLockService.acquire(
-                        "lockate:returned",
-                        MIN_RETRY_GAP.inWholeMilliseconds + HANDOVER_WAKE_LOCK_MILLIS,
-                    )
-                },
+                // The waits hold no wake lock: a server or a network that is gone for long must not
+                // keep the phone awake. A retry goes when something else wakes it, and somebody
+                // who opens the map asks for our position anyway.
+                awaitNetworkAvailable = connectivityService::awaitNetworkAvailable,
+                awaitNetworkReturn = connectivityService::awaitNetworkReturn,
                 waitToRetry = { retry ->
-                    val wait = retryDelay(retry)
-                    suspend fun waitForIt() = delayWhileAsleep(wait, SystemClock::elapsedRealtime)
-                    if (retry >= AWAKE_RETRIES) waitForIt()
-                    else
-                        wakeLockService.held(
-                            "lockate:retry",
-                            wait.inWholeMilliseconds + HANDOVER_WAKE_LOCK_MILLIS,
-                        ) {
-                            waitForIt()
-                            wakeLockService.acquire("lockate:retrying", HANDOVER_WAKE_LOCK_MILLIS)
-                        }
+                    delayWhileAsleep(retryDelay(retry), SystemClock::elapsedRealtime)
                 },
             )
     }
