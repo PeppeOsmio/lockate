@@ -230,7 +230,8 @@ from the groups and the group on screen:
 - **Notices under the top bar**, one at a time, for as long as their problem lasts and with no
   way to close them: "You aren't sharing" (permissions are missing to send your location, with
   Allow) while some group on any server shares and a permission sharing needs is missing, and
-  "Can't reach the server" (positions may be old, with Retry). Missing permissions come first:
+  "Can't reach the server" (positions may be old, with Retry), also when its address doesn't
+  resolve, as for a server whose domain is gone. Missing permissions come first:
   until they are on nothing is sent, whatever the server does. A group that doesn't share asks
   for nothing, so a member who only watches never sees the first. Each has a title and a line
   under it, both wrapping: the one-line pill they replace cut the Italian text.

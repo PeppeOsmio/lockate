@@ -8,12 +8,16 @@ import com.peppeosmio.lockate.exceptions.LocalAGNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
+import java.net.UnknownHostException
 import kotlinx.serialization.SerializationException
 
 data class ErrorInfo(val title: UiText, val body: UiText, val exception: Throwable?) {
 
     val isConnectionError: Boolean
-        get() = exception is ConnectException || exception is NoRouteToHostException
+        get() =
+            exception is ConnectException ||
+                exception is NoRouteToHostException ||
+                exception is UnknownHostException
 
     companion object {
         fun fromException(e: Throwable): ErrorInfo =
@@ -27,7 +31,8 @@ data class ErrorInfo(val title: UiText, val body: UiText, val exception: Throwab
                         e,
                     )
                 is ConnectException,
-                is NoRouteToHostException ->
+                is NoRouteToHostException,
+                is UnknownHostException ->
                     of(R.string.error_connection, R.string.error_connection_body, e)
                 is SerializationException ->
                     ErrorInfo(
