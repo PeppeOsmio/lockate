@@ -8,7 +8,7 @@ class MissingEndpointTest {
 
     @Test
     fun `a 404 is a missing endpoint`() {
-        assertTrue(isMissingEndpoint(404, """{"error":"not_found"}"""))
+        assertTrue(isMissingEndpoint(404, "not_found"))
     }
 
     @Test
@@ -16,17 +16,17 @@ class MissingEndpointTest {
         assertTrue(
             isMissingEndpoint(
                 500,
-                """{"error":"No static resource api/version for request '/api/version'."}""",
+                "No static resource api/version for request '/api/version'.",
             )
         )
     }
 
     @Test
     fun `any other failure is not`() {
-        assertFalse(isMissingEndpoint(500, """{"error":"Connection refused"}"""))
-        assertFalse(isMissingEndpoint(502, ""))
+        assertFalse(isMissingEndpoint(500, "Connection refused"))
+        assertFalse(isMissingEndpoint(502, null))
         // a proxy, while the server is off
-        assertFalse(isMissingEndpoint(404, "404 page not found"))
-        assertFalse(isMissingEndpoint(404, ""))
+        assertFalse(isMissingEndpoint(404, null))
+        assertFalse(isMissingEndpoint(404, "page_not_found"))
     }
 }

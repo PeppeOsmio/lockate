@@ -4,6 +4,7 @@ import com.peppeosmio.lockate.data.apiJson
 import com.peppeosmio.lockate.domain.Connection
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.domain.crypto.EncryptedData
+import com.peppeosmio.lockate.exceptions.APIException
 import com.peppeosmio.lockate.exceptions.InviteNotFoundException
 import com.peppeosmio.lockate.exceptions.TooManyRequestsException
 import com.peppeosmio.lockate.service.ConnectionService
@@ -272,6 +273,21 @@ class LinkInviteServiceTest {
             )
             fail("Expected InviteNotFoundException")
         } catch (_: InviteNotFoundException) {}
+    }
+
+    @Test
+    fun `a 404 that isn't Lockate's own doesn't say that the invite is gone`() = runTest {
+        status = HttpStatusCode.NotFound
+        body = "404 page not found"
+
+        try {
+            service.read(
+                InviteLink("https://lockate.example.org", cryptoService.generateInviteSecret())
+            )
+            fail("Expected APIException")
+        } catch (e: APIException) {
+            assertEquals(404, e.statusCode)
+        }
     }
 
     @Test

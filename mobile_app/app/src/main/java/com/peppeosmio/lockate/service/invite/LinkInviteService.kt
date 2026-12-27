@@ -130,7 +130,8 @@ class LinkInviteService(
         val response = httpClient.get {
             url("${link.server}/api/v1/link-invites/${keys.lookupIdText}")
         }
-        if (response.status.value == 404) throw InviteNotFoundException()
+        if (response.status.value == 404 && response.errorCode() == "invite_not_found")
+            throw InviteNotFoundException()
         response.checkStatus()
         val dto = response.body<LinkInvitePreviewDto>()
         val payload =

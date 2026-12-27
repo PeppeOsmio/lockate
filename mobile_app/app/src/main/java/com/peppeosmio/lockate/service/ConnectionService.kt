@@ -15,6 +15,7 @@ import com.peppeosmio.lockate.exceptions.ServerAlreadyAddedException
 import com.peppeosmio.lockate.exceptions.UnauthorizedException
 import com.peppeosmio.lockate.platform_service.KeyStoreService
 import com.peppeosmio.lockate.utils.ErrorHandler
+import com.peppeosmio.lockate.utils.errorCode
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
@@ -72,7 +73,7 @@ class ConnectionService(
             }
             when {
                 response.status.value == 200 -> Unit
-                isMissingEndpoint(response.status.value, response.bodyAsText()) ->
+                isMissingEndpoint(response.status.value, response.errorCode()) ->
                     return@withContext null
                 else -> ErrorHandler.handleGeneric(response)
             }
@@ -210,6 +211,6 @@ class ConnectionService(
  * Whether the server answered that it has no such endpoint. Servers older than 0.7.1 answer an
  * unknown path with 500 "No static resource …" instead of 404.
  */
-internal fun isMissingEndpoint(status: Int, body: String): Boolean =
-    (status == 404 && body.contains("\"error\"")) ||
-        (status == 500 && body.contains("No static resource"))
+internal fun isMissingEndpoint(status: Int, errorCode: String?): Boolean =
+    (status == 404 && errorCode == "not_found") ||
+        (status == 500 && errorCode?.contains("No static resource") == true)
