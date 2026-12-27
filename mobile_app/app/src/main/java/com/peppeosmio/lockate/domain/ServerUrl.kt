@@ -7,14 +7,14 @@ import java.util.Locale
 object ServerUrl {
     /**
      * The one form a server's address is saved in, so the same server can't be saved twice: scheme
-     * and host in lower case, no default port, no trailing slash. An address that isn't a URL is
-     * only trimmed.
+     * and host in lower case, no default port, no trailing slash, https when no scheme is written.
+     * An address that isn't a URL is only trimmed.
      */
     fun normalize(url: String): String {
         val trimmed = url.trim()
         val uri =
             try {
-                URI(trimmed)
+                URI(withScheme(trimmed))
             } catch (_: URISyntaxException) {
                 return trimmed.trimEnd('/')
             }
@@ -34,8 +34,14 @@ object ServerUrl {
     /** The host of [url], to name a server when the user doesn't */
     fun host(url: String): String? =
         try {
-            URI(url.trim()).host?.lowercase(Locale.ROOT)
+            URI(withScheme(url)).host?.lowercase(Locale.ROOT)
         } catch (_: URISyntaxException) {
             null
         }
+
+    // "localhost:3118" would parse as the scheme "localhost", so look for "://" instead
+    private fun withScheme(url: String): String {
+        val trimmed = url.trim()
+        return if ("://" in trimmed) trimmed else "https://$trimmed"
+    }
 }

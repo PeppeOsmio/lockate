@@ -44,4 +44,18 @@ class ServerUrlTest {
         assertEquals("lockate.example.com", ServerUrl.host("https://Lockate.example.com:8443/x"))
         assertNull(ServerUrl.host("not a url"))
     }
+
+    @Test
+    fun `an address without a scheme is https`() {
+        assertEquals("https://lockate.example.com", ServerUrl.normalize(" lockate.example.com/ "))
+        assertEquals("https://10.0.2.2:3118", ServerUrl.normalize("10.0.2.2:3118"))
+        assertEquals("https://localhost:3118", ServerUrl.normalize("localhost:3118"))
+        assertEquals("http://10.0.2.2:3118", ServerUrl.normalize("http://10.0.2.2:3118"))
+    }
+
+    @Test
+    fun `an address without a scheme still names the server`() {
+        assertEquals("lockate.example.com", ServerUrl.host("Lockate.example.com"))
+        assertEquals("localhost", ServerUrl.host("localhost:3118"))
+    }
 }
