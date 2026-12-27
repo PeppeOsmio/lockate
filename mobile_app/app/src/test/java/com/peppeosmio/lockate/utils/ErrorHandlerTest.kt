@@ -66,14 +66,60 @@ class ErrorHandlerTest {
     @Test
     fun `handleNotFound for a group that is gone throws RemoteAGNotFoundException`() = runTest {
         val gone = mockResponse("""{"error":"ag_not_found"}""", HttpStatusCode.NotFound)
-        val noBody = mockResponse("Not Found", HttpStatusCode.NotFound, contentType = "text/plain")
 
         assertThrows(RemoteAGNotFoundException::class.java) {
             kotlinx.coroutines.runBlocking { ErrorHandler.handleNotFound(gone) }
         }
-        assertThrows(RemoteAGNotFoundException::class.java) {
-            kotlinx.coroutines.runBlocking { ErrorHandler.handleNotFound(noBody) }
+    }
+
+    // failureOf
+
+    @Test
+    fun `a 404, 401 or 403 that isn't Lockate's own doesn't say that the group is gone`() =
+        runTest {
+            val statuses =
+                listOf(
+                    HttpStatusCode.NotFound,
+                    HttpStatusCode.Unauthorized,
+                    HttpStatusCode.Forbidden,
+                )
+            val bodies =
+                listOf(
+                    "404 page not found" to "text/plain",
+                    "<html>Lockate is off</html>" to "text/html",
+                    "" to "text/plain",
+                    "not json" to "application/json",
+                    "{}" to "application/json",
+                )
+
+            for (status in statuses) {
+                for ((body, contentType) in bodies) {
+                    val failure = ErrorHandler.failureOf(mockResponse(body, status, contentType))
+
+                    assertEquals(APIException::class, failure::class)
+                    assertEquals(status.value, (failure as APIException).statusCode)
+                    assertEquals(body, failure.body)
+                }
+            }
         }
+
+    @Test
+    fun `a 404 for an endpoint the server doesn't have doesn't say that the group is gone`() =
+        runTest {
+            val response = mockResponse("""{"error":"not_found"}""", HttpStatusCode.NotFound)
+
+            assertEquals(APIException::class, ErrorHandler.failureOf(response)::class)
+        }
+
+    @Test
+    fun `Lockate's own answers say that the group is gone or that we were removed`() = runTest {
+        val gone = mockResponse("""{"error":"ag_not_found"}""", HttpStatusCode.NotFound)
+        val removed = mockResponse("""{"error":"unauthorized"}""", HttpStatusCode.Unauthorized)
+        val badKey = mockResponse("""{"error":"invalid_api_key"}""", HttpStatusCode.Unauthorized)
+
+        assertEquals(RemoteAGNotFoundException::class, ErrorHandler.failureOf(gone)::class)
+        assertEquals(UnauthorizedException::class, ErrorHandler.failureOf(removed)::class)
+        assertEquals(InvalidApiKeyException::class, ErrorHandler.failureOf(badKey)::class)
     }
 
     // handleUnauthorized
@@ -125,23 +171,6 @@ class ErrorHandlerTest {
                 fail("Expected AGMemberNotAdminException")
             } catch (e: AGMemberNotAdminException) {
                 // expected
-            }
-        }
-
-    @Test
-    fun `handleUnauthorized with a body that isn't an error code throws UnauthorizedException`() =
-        runTest {
-            val bodies =
-                listOf(
-                    mockResponse("not json", HttpStatusCode.Unauthorized),
-                    mockResponse("{}", HttpStatusCode.Unauthorized),
-                    mockResponse("Unauthorized", HttpStatusCode.Unauthorized, "text/plain"),
-                )
-
-            bodies.forEach { response ->
-                assertThrows(UnauthorizedException::class.java) {
-                    kotlinx.coroutines.runBlocking { ErrorHandler.handleUnauthorized(response) }
-                }
             }
         }
 

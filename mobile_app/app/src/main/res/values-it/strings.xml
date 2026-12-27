@@ -22,6 +22,8 @@
     <string name="error_invalid_response">Risposta JSON non valida</string>
     <string name="error_invalid_api_key">Chiave API non valida</string>
     <string name="error_invalid_api_key_body">La chiave API inserita non è valida o è scaduta.</string>
+    <string name="error_member_not_found">Membro non trovato</string>
+    <string name="error_member_not_found_body">Non fa più parte di questo gruppo.</string>
     <string name="error_not_member">Non sei membro del gruppo</string>
     <string name="error_not_member_body">Un admin ti ha rimosso da questo gruppo anonimo.</string>
     <string name="error_server">Errore del server</string>

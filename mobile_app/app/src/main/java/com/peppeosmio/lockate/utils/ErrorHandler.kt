@@ -25,17 +25,24 @@ suspend fun HttpResponse.errorCode(): String? =
         null
     }
 
+/**
+ * What an error response means. A reverse proxy can answer for a server that is off, often with a
+ * 404 too, so only the server's own error codes say that a group is gone or that we were removed
+ * from it: any other answer is an [APIException], a server that can't be used now.
+ */
 object ErrorHandler {
     @Throws(
         InvalidApiKeyException::class,
         AGMemberNotAdminException::class,
         UnauthorizedException::class,
+        APIException::class,
     )
     suspend fun handleUnauthorized(response: HttpResponse): Nothing =
         when (response.errorCode()) {
             "invalid_api_key",
             "missing_api_key" -> throw InvalidApiKeyException()
             "ag_member_not_admin" -> throw AGMemberNotAdminException()
+            null -> handleGeneric(response)
             else -> throw UnauthorizedException()
         }
 
@@ -43,11 +50,17 @@ object ErrorHandler {
      * A 404 from a group's endpoint: the member asked about isn't in the group, or the group itself
      * is gone
      */
-    @Throws(RemoteAGMemberNotFoundException::class, RemoteAGNotFoundException::class)
-    suspend fun handleNotFound(response: HttpResponse): Nothing {
-        if (response.errorCode() == "ag_member_not_found") throw RemoteAGMemberNotFoundException()
-        throw RemoteAGNotFoundException()
-    }
+    @Throws(
+        RemoteAGMemberNotFoundException::class,
+        RemoteAGNotFoundException::class,
+        APIException::class,
+    )
+    suspend fun handleNotFound(response: HttpResponse): Nothing =
+        when (response.errorCode()) {
+            "ag_member_not_found" -> throw RemoteAGMemberNotFoundException()
+            "ag_not_found" -> throw RemoteAGNotFoundException()
+            else -> handleGeneric(response)
+        }
 
     @Throws(APIException::class)
     suspend fun handleGeneric(response: HttpResponse): Nothing =
@@ -55,6 +68,21 @@ object ErrorHandler {
             statusCode = response.status.value,
             body = response.errorCode() ?: response.bodyAsText(),
         )
+
+    /** The exception that says what an error response means */
+    suspend fun failureOf(response: HttpResponse): Exception =
+        try {
+            when (response.status.value) {
+                401,
+                403 -> handleUnauthorized(response)
+                404 -> handleNotFound(response)
+                else -> handleGeneric(response)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e
+        }
 
     /**
      * @param customHandler: a function that returns an `ErrorInfo` for the exceptions it must

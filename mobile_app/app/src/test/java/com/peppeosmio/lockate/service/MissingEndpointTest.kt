@@ -25,5 +25,8 @@ class MissingEndpointTest {
     fun `any other failure is not`() {
         assertFalse(isMissingEndpoint(500, """{"error":"Connection refused"}"""))
         assertFalse(isMissingEndpoint(502, ""))
+        // a proxy, while the server is off
+        assertFalse(isMissingEndpoint(404, "404 page not found"))
+        assertFalse(isMissingEndpoint(404, ""))
     }
 }

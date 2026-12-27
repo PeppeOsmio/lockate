@@ -388,7 +388,7 @@ class AnonymousGroupService(
                         ErrorHandler.handleUnauthorized(response)
                     }
 
-                    404 -> throw RemoteAGNotFoundException()
+                    404 -> ErrorHandler.handleNotFound(response)
 
                     else -> ErrorHandler.handleGeneric(response)
                 }
@@ -571,7 +571,7 @@ class AnonymousGroupService(
                 200 -> Unit
                 401,
                 403 -> ErrorHandler.handleUnauthorized(response)
-                404 -> throw RemoteAGNotFoundException()
+                404 -> ErrorHandler.handleNotFound(response)
                 else -> ErrorHandler.handleGeneric(response)
             }
             val body = response.body<AGJoinResDto>()
@@ -669,7 +669,7 @@ class AnonymousGroupService(
                     200 -> Unit
                     401,
                     403 -> ErrorHandler.handleUnauthorized(response)
-                    404 -> throw RemoteAGNotFoundException()
+                    404 -> ErrorHandler.handleNotFound(response)
                     else -> ErrorHandler.handleGeneric(response)
                 }
                 // just if it was marked as not existing by mistake
@@ -748,19 +748,6 @@ class AnonymousGroupService(
             statusJob.cancel()
         }
     }
-
-    private suspend fun responseFailure(response: HttpResponse, e: Exception): Exception =
-        try {
-            when (response.status.value) {
-                401,
-                403 -> ErrorHandler.handleUnauthorized(response)
-                404 -> throw RemoteAGNotFoundException()
-                else -> ErrorHandler.handleGeneric(response)
-            }
-            e
-        } catch (ee: Exception) {
-            ee
-        }
 
     /**
      * Follows the location and posts it. GPS faults are reported in the channel's status and the
@@ -889,17 +876,12 @@ class AnonymousGroupService(
             when (response.status.value) {
                 200,
                 409 -> response
-                401,
-                403 -> {
-                    setAGIsMemberFalse(anonymousGroup)
-                    null
-                }
-                404 -> {
-                    setAGExistsRemoteFalse(anonymousGroup)
-                    null
-                }
                 else -> {
                     sendLoopLog.log("post $path ${anonymousGroup.id} ${response.status.value}")
+                    when (ErrorHandler.failureOf(response)) {
+                        is UnauthorizedException -> setAGIsMemberFalse(anonymousGroup)
+                        is RemoteAGNotFoundException -> setAGExistsRemoteFalse(anonymousGroup)
+                    }
                     null
                 }
             }
@@ -1347,7 +1329,7 @@ class AnonymousGroupService(
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     val response = (e as? SSEClientException)?.response
-                    val failure = response?.let { responseFailure(it, e) } ?: e
+                    val failure = response?.let { ErrorHandler.failureOf(it) } ?: e
                     when (failure) {
                         is UnauthorizedException -> setAGIsMemberFalse(anonymousGroup)
                         is RemoteAGNotFoundException -> setAGExistsRemoteFalse(anonymousGroup)
@@ -1582,7 +1564,7 @@ class AnonymousGroupService(
                 200 -> Unit
                 401,
                 403 -> ErrorHandler.handleUnauthorized(response)
-                404 -> throw RemoteAGNotFoundException()
+                404 -> ErrorHandler.handleNotFound(response)
                 else -> ErrorHandler.handleGeneric(response)
             }
         } catch (e: UnauthorizedException) {
@@ -1934,7 +1916,7 @@ class AnonymousGroupService(
                 200 -> Unit
                 401,
                 403 -> ErrorHandler.handleUnauthorized(response)
-                404 -> throw RemoteAGNotFoundException()
+                404 -> ErrorHandler.handleNotFound(response)
                 else -> ErrorHandler.handleGeneric(response)
             }
             deleteLocalAnonymousGroup(anonymousGroup)
@@ -1973,7 +1955,7 @@ class AnonymousGroupService(
                     200 -> Unit
                     401,
                     403 -> ErrorHandler.handleUnauthorized(response)
-                    404 -> throw RemoteAGNotFoundException()
+                    404 -> ErrorHandler.handleNotFound(response)
                     else -> ErrorHandler.handleGeneric(response)
                 }
             } catch (e: AGMemberNotAdminException) {

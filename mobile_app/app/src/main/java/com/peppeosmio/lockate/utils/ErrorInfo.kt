@@ -5,6 +5,7 @@ import com.peppeosmio.lockate.exceptions.AGMemberUnauthorizedException
 import com.peppeosmio.lockate.exceptions.APIException
 import com.peppeosmio.lockate.exceptions.InvalidApiKeyException
 import com.peppeosmio.lockate.exceptions.LocalAGNotFoundException
+import com.peppeosmio.lockate.exceptions.RemoteAGMemberNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
@@ -24,6 +25,8 @@ data class ErrorInfo(val title: UiText, val body: UiText, val exception: Throwab
             when (e) {
                 is RemoteAGNotFoundException ->
                     of(R.string.error_group_not_found, R.string.error_group_not_found_body, e)
+                is RemoteAGMemberNotFoundException ->
+                    of(R.string.error_member_not_found, R.string.error_member_not_found_body, e)
                 is LocalAGNotFoundException ->
                     of(
                         R.string.error_local_group_not_found,
