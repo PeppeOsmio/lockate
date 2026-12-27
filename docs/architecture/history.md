@@ -69,7 +69,7 @@ From the member sheet, History opens the day on the map: the moves in their acti
 between two saved positions on the straight line joining them. Before the day's first position
 and after its last, the member is shown at that position.
 When the history can't be loaded, the time sheet (or the list) holds only one error row. It
-says "Can't reach the server" when the connection fails, and "Can't load the history" for any
+says "Can't reach the server" when the connection fails or the server's address doesn't resolve, and "Can't load the history" for any
 other failure. Both come with Retry, which loads the same day again. When the phone's member was
 removed or the group is gone, Retry can't help: the row says so, with no Retry. The row's icon
 follows the cause: a crossed cloud for the connection, a person removed for a removed member,
