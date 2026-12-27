@@ -21,8 +21,7 @@ still in:
    - The server doesn't serve the app's API (`APP_API`): a notification "*server* needs an update"
      (no `/api/version`, or only older majors) or "Update Lockate to use *server*" (only newer
      majors) is shown once, and its groups aren't checked: answers to an API it doesn't speak mean
-     nothing, and a 404 would mark them deleted. When it speaks our API again the notification is
-     cleared.
+     nothing. When it speaks our API again the notification is cleared.
 2. **Each group of a compatible server:** `GET …/members/auth/verify`
    (`AnonymousGroupService.verifyMemberAuth`). A 401/403 or 404 with the server's own error code
    ([Real time](realtime.md)) means we were removed or the group was deleted, and the group is

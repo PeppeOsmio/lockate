@@ -10,8 +10,7 @@ import com.peppeosmio.lockate.service.version.ApiCompatibility
  *
  * A server that doesn't answer is skipped until the next run, without a notification: it is often
  * only out of reach for a while (a VPN turned off). A server that doesn't speak our API is notified
- * once, and its groups aren't checked: its answers to our API mean nothing, and a 404 would mark
- * them deleted.
+ * once, and its groups aren't checked: its answers to our API mean nothing.
  */
 class HealthCheck(
     private val listGroups: suspend () -> List<Group>,
