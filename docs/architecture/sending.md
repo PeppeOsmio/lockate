@@ -12,7 +12,7 @@ which fixes are sent.
 
 ```mermaid
 stateDiagram-v2
-    Moving: Moving<br/>GPS every 2 to 15 s by activity, a post every 50 m
+    Moving: Moving<br/>GPS every 2 to 15 s by activity, a post every 25 m
     Still: Still<br/>one accurate fix of where we stopped, then the GPS is off
     Moving --> Still: Activity Recognition says still
     Still --> Moving: activity changes (sent at once)
@@ -31,9 +31,11 @@ different threads. The GPS runs at the pace of the activity (`fixIntervalMillis`
 | On foot | 15 s |
 
 Every fix goes to the group's geofence tracker, but only some are posted (`SendFilter`): the ones at
-least 50 m from the last one the server got, the ones that bring a place event or a new activity.
-So a car posts every few seconds, a walk every half a minute, and a red light nothing. After a
-failed post the next ones wait 10 s, so a server that is down isn't asked at every fix.
+least 25 m from the last one the server got, the ones that bring a place event or a new activity.
+So a car in town posts every 2 s or so, a walk about every half a minute (every second fix), and a
+red light nothing. Much less than 25 m would be within the error of the GPS, and post moves that
+nobody made. After a failed post the next ones wait 10 s, so a server that is down isn't asked at
+every fix.
 
 **A failed post** is sent again until it gets through or a newer position replaces it (`postEach`),
 since after a stop no other comes: the first time as soon as the network returns, if it was missing,
@@ -96,12 +98,12 @@ be announced as leaving.
 
 Fused can filter by itself (`setMinUpdateDistanceMeters`), but then it also hides the fixes in
 between from the geofence tracker, which needs a second one a minute after a crossing: arriving
-home and walking around the house was announced only at the next 50 m, or never. iOS would have the
+home and walking around the house was announced only at the next 25 m, or never. iOS would have the
 same choice, and the same filter on the app's side works there too.
 
 | Considered | Dropped because |
 |---|---|
-| The interval from the speed, and every fix posted | A state machine to keep the GPS about 50 m apart, and 60 posts an hour from somebody around the house. The distance gives the same spacing directly. |
+| The interval from the speed, and every fix posted | A state machine to keep the fixes about as far apart as the posts, and 60 posts an hour from somebody around the house. The distance gives the same spacing directly. |
 | A still fix every 10 minutes | The main cost of a phone at home, day and night, for positions nobody looks at. |
 | `setMinUpdateDistanceMeters` | See above. |
 | Exact `AlarmManager` alarm, WorkManager | Nothing has to happen on time any more while still. |

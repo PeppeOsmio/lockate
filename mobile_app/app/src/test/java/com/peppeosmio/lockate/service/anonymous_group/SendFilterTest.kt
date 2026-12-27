@@ -42,12 +42,12 @@ class SendFilterTest {
     }
 
     @Test
-    fun `moving, positions are sent 50 m from the last one the server got`() {
+    fun `moving, positions are sent 25 m from the last one the server got`() {
         filter.onPosted(position(0.0), delivered = true, 0)
 
-        assertFalse(shouldSend(position(30.0)))
-        assertFalse(shouldSend(position(-30.0)))
-        assertTrue(shouldSend(position(51.0)))
+        assertFalse(shouldSend(position(20.0)))
+        assertFalse(shouldSend(position(-20.0)))
+        assertTrue(shouldSend(position(26.0)))
     }
 
     @Test
@@ -60,14 +60,14 @@ class SendFilterTest {
     }
 
     @Test
-    fun `a place event is sent without moving 50 m`() {
+    fun `a place event is sent without moving 25 m`() {
         filter.onPosted(position(0.0), delivered = true, 0)
 
         assertTrue(shouldSend(position(5.0), hasPlaceEvents = true))
     }
 
     @Test
-    fun `a new activity is sent without moving 50 m`() {
+    fun `a new activity is sent without moving 25 m`() {
         filter.onPosted(position(0.0), delivered = true, 0)
 
         assertTrue(shouldSend(position(0.0, UserActivity.InVehicle, isFresh = false)))
@@ -84,7 +84,7 @@ class SendFilterTest {
     }
 
     @Test
-    fun `a failed post is tried again without another 50 m, but not at every fix`() {
+    fun `a failed post is tried again without another 25 m, but not at every fix`() {
         filter.onPosted(position(0.0), delivered = true, 0)
         filter.onPosted(position(60.0), delivered = false, 0)
 

@@ -52,9 +52,9 @@ internal suspend fun awaitSignal(signal: Flow<Unit>, condition: suspend () -> Bo
 private const val MAP_FIX_INTERVAL_MILLIS = 2_000L
 
 /**
- * How often the GPS looks for a fix: a car makes the 50 m between two posts in a few seconds, on
- * foot they take half a minute and the GPS can rest. Still is the moment we stop, when one fix is
- * wanted soon. Unknown starts at this pace, then follows [UnknownActivityPace].
+ * How often the GPS looks for a fix: a car makes the 25 m between two posts in about 2 s, on foot
+ * they take some 20 s and the GPS can rest. Still is the moment we stop, when one fix is wanted
+ * soon. Unknown starts at this pace, then follows [UnknownActivityPace].
  */
 internal fun fixIntervalMillis(activity: UserActivity): Long =
     when (activity) {
