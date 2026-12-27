@@ -31,7 +31,7 @@ internal class SendFilter {
     }
 
     companion object {
-        const val SPACING_METERS = 50.0
+        const val SPACING_METERS = 25.0
         const val RETRY_MILLIS = 10_000L
     }
 }

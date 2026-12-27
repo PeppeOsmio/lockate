@@ -6,7 +6,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-/** On the move the positions come every 50 m, so a longer silence means that we don't know */
+/** On the move the positions come every 25 m, so a longer silence means that we don't know */
 val NO_DATA_TIMEOUT: Duration = 30.minutes
 
 /**

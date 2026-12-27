@@ -51,7 +51,7 @@ avoid learning:
 
 - which members are in which group, when they joined and left, who is admin, who invited whom;
 - when each member sends, and therefore whether it is moving or still (no posts), and
-  roughly how fast it moves: a moving member posts every 50 m
+  roughly how fast it moves: a moving member posts every 25 m
   ([Sending positions](sending.md#modes));
 - when somebody looks at a group on the map, and which phones answer with their position;
 - that a request carries place events, and how many, not which place or whether in or out;
