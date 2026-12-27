@@ -122,8 +122,8 @@ The system keeps the CPU on only while `onReceive` runs, so when an Activity Rec
 or guess changes the activity, `ActivityService` takes a 30 s wake lock: enough for the fix of where
 we stopped and for the send loops to reach their post. Without it the CPU could sleep first, and
 nothing would wake it until we move. It isn't released by hand, since nothing knows when every
-group's send loop has taken its own. A request that comes by push holds the CPU for at most 20 s
-while the fix is taken, and for 5 s more so that the send loop reaches its post.
+group's send loop has taken its own. A request that comes by push holds the CPU from when it
+arrives until its answer is posted, also while an earlier post hangs, and at most 1 minute.
 
 Each send then holds its own wake lock until it is done (`WakeLockService`, at most 1 minute), and
 every post has a 15 s timeout, set per request with Ktor's `HttpTimeout` (OkHttp's `callTimeout`
@@ -174,8 +174,10 @@ calls `holdAllSharing`, which runs `holdSharing` for each group we share with (m
 there, sharing on) and follows the groups that start or stop being shared. `holdSharing` follows our
 location through `PositionProvider`, runs the group's `GeofenceTracker` and posts each position with
 its place events, one post at a time. When sharing stops the others aren't told
-([Sharing](sharing.md)). A post answered 401
-or 404 marks the group removed or deleted, which stops its sharing.
+([Sharing](sharing.md)). A post that
+the server itself refuses, saying that we were removed or that the group is gone
+([Real time](realtime.md)), marks the group so, which stops its sharing. Any other error, such as a
+proxy's 404, is a failed post.
 
 The service stops itself when no group is shared. It is started at app launch, when the app sees a
 group start being shared (created, joined, sharing turned on), and on boot; with nothing to share it
