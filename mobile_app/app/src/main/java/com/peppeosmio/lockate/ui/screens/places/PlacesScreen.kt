@@ -62,12 +62,15 @@ import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
 import com.peppeosmio.lockate.ui.composables.PlaceRow
+import com.peppeosmio.lockate.ui.composables.currentTime
 import com.peppeosmio.lockate.ui.screens.map.PlaceDot
+import com.peppeosmio.lockate.ui.screens.map.isMemberFaded
 import com.peppeosmio.lockate.ui.screens.map.occupiedPlaces
 import com.peppeosmio.lockate.ui.screens.map.placeDots
 import com.peppeosmio.lockate.ui.screens.map.whoIsHere
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.rememberMemberColorSlots
+import kotlin.time.Instant
 import org.koin.compose.viewmodel.koinViewModel
 
 private val DOT_SIZE = 28.dp
@@ -144,6 +147,7 @@ fun PlacesScreen(
                 }
                 return@Scaffold
             }
+            val now by currentTime()
             val occupied = occupiedPlaces(state.places, state.members)
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
@@ -178,6 +182,7 @@ fun PlacesScreen(
                         place = place,
                         inside = inside,
                         myMemberId = state.myMemberId,
+                        now = now,
                         isMuted = place.id in state.mutedTargets,
                         onClick = { navigateToPlace(place.id) },
                         onMutedChange = { viewModel.setTargetMuted(place.id, it) },
@@ -267,17 +272,25 @@ private fun SearchField(query: String, placeholder: String, onQueryChange: (Stri
 
 /** Overlapping, each ringed in the surface colour so the one behind still reads */
 @Composable
-private fun PlaceDots(dots: List<PlaceDot>, myMemberId: String, modifier: Modifier = Modifier) {
+private fun PlaceDots(
+    dots: List<PlaceDot>,
+    myMemberId: String,
+    now: Instant,
+    modifier: Modifier = Modifier,
+) {
     val ring = MaterialTheme.colorScheme.surface
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
         for (dot in dots) {
-            val dotModifier = Modifier.border(2.dp, ring, CircleShape).padding(2.dp)
+            // the ring's disc is behind the dot too: a faded one is see-through
+            val dotModifier =
+                Modifier.background(ring, CircleShape).border(2.dp, ring, CircleShape).padding(2.dp)
             when (dot) {
                 is PlaceDot.Avatar ->
                     MemberAvatar(
                         name = dot.member.name,
                         memberId = dot.member.id,
                         isMe = dot.member.id == myMemberId,
+                        isFaded = isMemberFaded(dot.member, now),
                         size = DOT_SIZE,
                         modifier = dotModifier,
                     )
@@ -306,6 +319,7 @@ private fun PlaceListRow(
     place: Place,
     inside: List<AGMember>,
     myMemberId: String,
+    now: Instant,
     isMuted: Boolean,
     onClick: () -> Unit,
     onMutedChange: (Boolean) -> Unit,
@@ -322,6 +336,7 @@ private fun PlaceListRow(
                     PlaceDots(
                         dots = placeDots(inside, myMemberId),
                         myMemberId = myMemberId,
+                        now = now,
                         modifier =
                             Modifier.padding(end = 4.dp).clearAndSetSemantics {
                                 contentDescription = whoIsInside
