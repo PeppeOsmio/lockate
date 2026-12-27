@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.screens.anonymous_group_details
 
 import android.util.Log
 import com.peppeosmio.lockate.domain.Coordinates
+import com.peppeosmio.lockate.domain.LocationFix
 import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
@@ -22,6 +23,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -143,6 +145,30 @@ class AGDetailsViewModelTest {
             camera.cancel()
             assertEquals(listOf(Coordinates(40.85, 14.27)), targets)
             assertEquals(1, gpsCollectors)
+        }
+
+    @Test
+    fun `our location followed after a member was picked leaves the camera on them`() =
+        runTest(dispatcher) {
+            every { locationService.getMapLocationUpdates() } returns
+                flowOf(LocationFix(Coordinates(45.0, 9.0), 5f, atMillis = 0))
+            val viewModel = viewModel()
+            viewModel.resumeMyLocation()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            // stopped before the first fix, and back from a tapped notification
+            viewModel.pauseMyLocation()
+            viewModel.selectMember("marco")
+            viewModel.resumeMyLocation()
+            runCurrent()
+
+            val targets = mutableListOf<Coordinates>()
+            val camera = launch {
+                viewModel.cameraPositionEvents.collect { targets.add(it.coordinates) }
+            }
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(Coordinates(40.85, 14.27)), targets)
         }
 
     @Test
