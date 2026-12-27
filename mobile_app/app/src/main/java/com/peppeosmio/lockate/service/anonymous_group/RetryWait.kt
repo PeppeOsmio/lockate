@@ -10,9 +10,6 @@ private val FIRST_RETRIES = listOf(10.seconds, 30.seconds, 1.minutes, 5.minutes)
 private val LATER_RETRIES = 10.minutes
 private val CLOCK_CHECK = 5.seconds
 
-/** The retries worth keeping the CPU on for: a server that restarts is back within them */
-internal const val AWAKE_RETRIES = 3
-
 /** How long to wait before the [retry]-th retry of a post, from 0 */
 internal fun retryDelay(retry: Int): Duration = FIRST_RETRIES.getOrElse(retry) { LATER_RETRIES }
 
