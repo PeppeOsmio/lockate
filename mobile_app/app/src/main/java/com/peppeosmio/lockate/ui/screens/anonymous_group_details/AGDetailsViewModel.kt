@@ -405,7 +405,11 @@ class AGDetailsViewModel(
                 Log.d("", "Streaming my position")
                 locationService.getMapLocationUpdates().collect { fix ->
                     val coordinates = fix.coordinates
-                    if (state.value.myLocationRecordFromGPS == null) {
+                    // a member picked meanwhile keeps the camera here too
+                    if (
+                        state.value.myLocationRecordFromGPS == null &&
+                            state.value.selectedMemberId == null
+                    ) {
                         _cameraPositionEvents.trySend(CameraTarget(coordinates))
                     }
                     _state.update {
