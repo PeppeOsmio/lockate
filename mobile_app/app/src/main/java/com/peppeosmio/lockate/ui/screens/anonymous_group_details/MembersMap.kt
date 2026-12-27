@@ -324,7 +324,10 @@ fun GroupMarker(
             }
         }
         MemberAvatar(
-            modifier = Modifier.offset(BALLOON_PADDING, BALLOON_PADDING),
+            // a faded one is see-through, and the disc behind it must not show
+            modifier =
+                Modifier.offset(BALLOON_PADDING, BALLOON_PADDING)
+                    .background(Color.White, CircleShape),
             name = first.name,
             memberId = first.id,
             isFaded = first.isFaded,
