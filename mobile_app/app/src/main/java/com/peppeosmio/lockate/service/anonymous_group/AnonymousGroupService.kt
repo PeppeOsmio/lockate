@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.service.anonymous_group
 
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import com.peppeosmio.lockate.dao.AnonymousGroupDao
@@ -116,6 +117,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.update
@@ -158,9 +160,6 @@ private const val MAX_PLACE_REFRESHES = 2
 private val LOCATION_REQUEST_INTERVAL = 5.minutes
 private val LOCATION_REQUEST_RETRY = 30.seconds
 
-// longer than the fix may take
-private const val ANSWER_WAKE_LOCK_MILLIS = 20_000L
-
 // until another coroutine, which takes over, holds its own
 private const val HANDOVER_WAKE_LOCK_MILLIS = 5_000L
 
@@ -168,7 +167,8 @@ private const val HANDOVER_WAKE_LOCK_MILLIS = 5_000L
 // comes; it must fail while the phone is awake, so the next fix gets a new connection
 private const val POST_TIMEOUT_MILLIS = 15_000L
 
-// bounds a send (a post, its place refreshes and their reposts) if it never returns
+// bounds a send (a post, its place refreshes and their reposts), and an answer from its request to
+// its post, if they never return
 private const val POST_WAKE_LOCK_MILLIS = 60_000L
 
 class AnonymousGroupService(
@@ -991,16 +991,19 @@ class AnonymousGroupService(
         // must not go back
         val latest = AtomicReference<Position>()
 
+        // held from a request until its answer is posted, also while a post before it hangs
+        val answerLock = AtomicReference<PowerManager.WakeLock?>()
+        fun releaseAnswerLock() = answerLock.getAndSet(null)?.release()
+
         val requested =
             locationRequests
                 .filter { it == anonymousGroup.internalId }
                 .mapNotNull {
                     sendLoopLog.log("channel ${anonymousGroup.id} location requested")
-                    wakeLockService.held("lockate:answer", ANSWER_WAKE_LOCK_MILLIS) {
-                        positionProvider.answer().also {
-                            wakeLockService.acquire("lockate:answered", HANDOVER_WAKE_LOCK_MILLIS)
-                        }
-                    }
+                    answerLock
+                        .getAndSet(wakeLockService.acquire("lockate:answer", POST_WAKE_LOCK_MILLIS))
+                        ?.release()
+                    positionProvider.answer().also { if (it == null) releaseAnswerLock() }
                 }
 
         merge(positionProvider.positions(), requested)
@@ -1014,6 +1017,7 @@ class AnonymousGroupService(
                     )
                 }
             }
+            .onCompletion { releaseAnswerLock() }
             // before postEach: a position not worth a post must not replace one waiting for the
             // network
             .filter { position ->
@@ -1037,6 +1041,7 @@ class AnonymousGroupService(
                                 delivered,
                                 Clock.System.now().toEpochMilliseconds(),
                             )
+                            if (position.isRequested) releaseAnswerLock()
                         }
                     }
                 },
