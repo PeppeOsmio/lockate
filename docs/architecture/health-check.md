@@ -24,8 +24,9 @@ still in:
      nothing, and a 404 would mark them deleted. When it speaks our API again the notification is
      cleared.
 2. **Each group of a compatible server:** `GET …/members/auth/verify`
-   (`AnonymousGroupService.verifyMemberAuth`). A 401/403 or 404 means we were removed or the group
-   was deleted, and the group is marked as such, as a push or the stream would do.
+   (`AnonymousGroupService.verifyMemberAuth`). A 401/403 or 404 with the server's own error code
+   ([Real time](realtime.md)) means we were removed or the group was deleted, and the group is
+   marked as such, as a push or the stream would do.
 3. **Pushes:** every group is registered again (`PushRegistrationService.registerAll`), which
    replaces each registration with the current FCM token. A token change missed by `onNewToken` is
    fixed within the hour.

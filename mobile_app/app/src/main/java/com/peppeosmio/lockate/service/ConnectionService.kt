@@ -211,4 +211,5 @@ class ConnectionService(
  * unknown path with 500 "No static resource …" instead of 404.
  */
 internal fun isMissingEndpoint(status: Int, body: String): Boolean =
-    status == 404 || (status == 500 && body.contains("No static resource"))
+    (status == 404 && body.contains("\"error\"")) ||
+        (status == 500 && body.contains("No static resource"))

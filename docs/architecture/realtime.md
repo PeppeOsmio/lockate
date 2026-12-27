@@ -42,13 +42,17 @@ ended, and its phone reconnects with a snapshot instead of minutes of old positi
 stream's own thread ends its response, since even that waits on the socket. The stream
 ends right after the `member.left` of our removal or the `group.deleted` frame, which the phone
 applies (the group is marked removed or deleted) before it sees the end, so it doesn't reconnect.
-A 401 or 404 when connecting marks the group the same way. Reconnects back off up to 60 s, or wait
-for the network.
+A 401 or 404 of the server when connecting marks the group the same way. Reconnects back off up to
+60 s, or wait for the network.
 
 A restart ends every stream. A phone that has gone away is no error on the backend: it writes no
 body and logs no stack trace, since nobody is left to read them. On the phone, an error answer
 that isn't `{"error":"<code>"}`, such as a proxy's page or a JSON of another shape while the
 backend restarts, is a server error with the answer's text, never a failure to read it.
+
+**Only the server's own codes say that a group is gone** (`ErrorHandler`): `ag_not_found` that it was
+deleted, a 401 or 403 with a code that we were removed. A proxy in front of a server that is off may
+answer 404 as well, and believing it stopped the sharing until the app was opened again.
 
 On the phone, `holdGroupStream` applies every frame to Room under a per-group lock and emits it on
 `groupFrames`; positions are saved to Room before the map gets them. Every snapshot (stream, join,
