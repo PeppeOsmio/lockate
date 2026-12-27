@@ -342,7 +342,8 @@ The name always comes first. In `Add` it follows the address's host until it is 
   and once there is really no server left. Its welcome map uses the phone's own map styles.
 
 - **One server per address.** `ServerUrl.normalize` is the one form an address is saved in
-  (scheme and host in lower case, no default port, no trailing slash), and Room keeps it unique.
+  (scheme and host in lower case, no default port, no trailing slash, `https://` added to an
+  address written without a scheme), and Room keeps it unique.
   Adding an address already saved opens that server with "Already added". The database
   migration to version 8 merged the servers saved twice into the oldest, with their groups and
   the newest API key.
