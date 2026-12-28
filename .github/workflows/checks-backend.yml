@@ -34,6 +34,8 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: maven
+          # the default key covers every pom.xml of the repo, so backend and relay would share one cache
+          cache-dependency-path: backend/pom.xml
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - run: make ci
         env:
