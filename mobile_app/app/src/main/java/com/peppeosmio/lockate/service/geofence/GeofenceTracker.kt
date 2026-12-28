@@ -11,18 +11,20 @@ import kotlin.math.min
 /**
  * Tells when we enter or leave the places of a group, from our own fixes. Entering needs to get
  * [HYSTERESIS_MAX_METERS] (at most a fifth of the radius) inside the place and leaving that far
- * outside, so a GPS jittering on the edge doesn't produce a burst of events. Which fixes are
- * accurate enough is up to
- * [PositionProvider][com.peppeosmio.lockate.service.location.PositionProvider].
+ * outside, so a GPS jittering on the edge doesn't produce a burst of events.
  *
- * A poor GPS indoors can put a fix far outside the building, so one fix isn't enough: a crossing is
- * announced once a fix at least [SETTLE_MILLIS] later is still on the new side, and a jump out and
- * back or a quick pass by a place announces nothing. While Activity Recognition says we are still,
- * fixes cross nothing, since we can't have left: a still phone indoors is where most jumps happen.
- * The one exception is the accurate fix taken as we stop: the moving ones come seconds apart, so it
- * may be the first inside the place. Turning still settles the crossings waiting for a later fix
- * instead, because we stopped on their side: arriving home and sitting down at once is announced,
- * and no other fix would come.
+ * Only accurate fixes count. The map takes a poor one when there is nothing better, but here it
+ * would send the others annoying and false notifications, that we left home while we sit in it:
+ * better a late event, or none, than a false one.
+ *
+ * Indoors even a fix that says it is accurate can be far outside the building, so one fix isn't
+ * enough: a crossing is announced once a fix at least [SETTLE_MILLIS] later is still on the new
+ * side, and a jump out and back or a quick pass by a place announces nothing. While Activity
+ * Recognition says we are still, fixes cross nothing, since we can't have left: a still phone
+ * indoors is where most jumps happen. The one exception is the accurate fix taken as we stop: the
+ * moving ones come seconds apart, so it may be the first inside the place. Turning still settles
+ * the crossings waiting for a later fix instead, because we stopped on their side: arriving home
+ * and sitting down at once is announced, and no other fix would come.
  *
  * The first fix takes the state of our position without announcing anything, so nobody is told
  * about an arrival that happened hours ago. A place that is new, moved or resized takes the state
@@ -99,7 +101,7 @@ class GeofenceTracker {
         isStopFix: Boolean = false,
     ): List<PlaceTransition> {
         val isStill = activity == UserActivity.Still
-        if (!isStill || isStopFix || position == null) see(fix, nowMillis)
+        if (fix.isAccurate && (!isStill || isStopFix || position == null)) see(fix, nowMillis)
         if (isStill) unsettledSince.clear()
         return pending(nowMillis)
     }

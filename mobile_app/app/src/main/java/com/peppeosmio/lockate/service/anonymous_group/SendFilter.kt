@@ -5,8 +5,8 @@ import com.peppeosmio.lockate.service.location.Position
 
 /**
  * Which positions of a group's send loop are worth a post: the GPS gives one every few seconds, and
- * all of them go to the geofence tracker, but the server gets only the ones [SPACING_METERS] from
- * the last one it got, the ones with a place event or a new activity, and those of a stop, since no
+ * the geofence tracker sees them all, but the server gets only the ones [SPACING_METERS] from the
+ * last one it got, the ones with a place event or a new activity, and those of a stop, since no
  * other follows. A requested one always goes: somebody is waiting for it. After a failed post the
  * next ones wait [RETRY_MILLIS], so a server that is down isn't asked at every fix.
  */
