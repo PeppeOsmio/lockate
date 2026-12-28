@@ -961,7 +961,7 @@ class AnonymousGroupService(
                             " fix=${Clock.System.now() - (SystemClock.elapsedRealtime() - position.fix.atMillis).milliseconds}" +
                             " activity=${position.activity} fresh=${position.isFresh}" +
                             " placeEvents=${if (sendPlaceEvents) transitions.size else 0}" +
-                            " ${position.fix.speedForLog()}"
+                            " ${position.fix.forLog()}"
                     )
                     tracker.confirm(transitions, nowMillis)
                     _events.tryEmit(
