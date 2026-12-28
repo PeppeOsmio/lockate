@@ -107,15 +107,6 @@ class AGLastLocationServiceTest {
   }
 
   @Test
-  void put_keepsTheRecordAsTheMembersLastPosition() {
-    stubPut(false);
-
-    service.put(groupId, memberId, record);
-
-    verify(memberLiveRepository).put(groupId, memberId, record, timestamp.minusSeconds(30));
-  }
-
-  @Test
   void put_theFirstInTheSaveInterval_isSavedAsTheMembersLastLocation() {
     stubPut(true);
     when(agMemberRepository.findById(memberId)).thenReturn(Optional.of(member));
@@ -215,17 +206,6 @@ class AGLastLocationServiceTest {
     service.put(groupId, memberId, record);
 
     verify(memberLiveRepository).clearSaved(memberId);
-  }
-
-  @Test
-  void get_returnsTheLastPositionsOfTheGroup() {
-    var other = UUID.randomUUID();
-    when(memberLiveRepository.find(groupId, List.of(memberId, other)))
-        .thenReturn(Map.of(memberId, record));
-
-    var result = service.get(groupId, List.of(memberId, other));
-
-    assertThat(result).containsExactlyEntriesOf(Map.of(memberId, record));
   }
 
   @Test

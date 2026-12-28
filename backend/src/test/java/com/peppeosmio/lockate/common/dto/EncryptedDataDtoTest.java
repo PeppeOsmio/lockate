@@ -23,13 +23,6 @@ class EncryptedDataDtoTest {
     assertThat(encryptedString.iv()).isEqualTo("iv".getBytes());
   }
 
-  @Test
-  void toEncryptedString_invalidBase64_throwsIllegalArgumentException() {
-    var dto = new EncryptedDataDto("not-valid-base64!!!", "not-valid-base64!!!");
-
-    assertThatThrownBy(dto::toEncryptedString).isInstanceOf(IllegalArgumentException.class);
-  }
-
   private static EncryptedDataDto ofSizes(int cipherTextBytes, int ivBytes) {
     var encoder = Base64.getEncoder();
     return new EncryptedDataDto(

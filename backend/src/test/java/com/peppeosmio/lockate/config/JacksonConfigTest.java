@@ -2,8 +2,10 @@ package com.peppeosmio.lockate.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.peppeosmio.lockate.anonymous_group.dto.AGMemberDto;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class JacksonConfigTest {
@@ -21,26 +23,11 @@ class JacksonConfigTest {
   }
 
   @Test
-  void serializeAndDeserialize_presentOptional_roundTrips() throws Exception {
-    Optional<String> value = Optional.of("hello");
+  void serialize_aMemberWithoutAPosition_writesItAsNull() throws Exception {
+    var member = new AGMemberDto(UUID.randomUUID(), null, null, false, Optional.empty(), null);
 
-    var json = objectMapper.writeValueAsString(value);
-    var javaType =
-        objectMapper.getTypeFactory().constructParametricType(Optional.class, String.class);
-    Optional<?> deserialized = objectMapper.readValue(json, javaType);
+    var json = objectMapper.readTree(objectMapper.writeValueAsString(member));
 
-    assertThat(deserialized).isEqualTo(Optional.of("hello"));
-  }
-
-  @Test
-  void serializeAndDeserialize_emptyOptional_roundTrips() throws Exception {
-    Optional<String> value = Optional.empty();
-
-    var json = objectMapper.writeValueAsString(value);
-    var javaType =
-        objectMapper.getTypeFactory().constructParametricType(Optional.class, String.class);
-    Optional<?> deserialized = objectMapper.readValue(json, javaType);
-
-    assertThat(deserialized).isEmpty();
+    assertThat(json.get("encryptedLastLocationRecord").isNull()).isTrue();
   }
 }

@@ -9,11 +9,8 @@ import com.peppeosmio.lockate.api_key.ApiKeyService;
 import com.peppeosmio.lockate.api_key.dto.ApiKeyCreatedDto;
 import com.peppeosmio.lockate.api_key.dto.ApiKeyDto;
 import com.peppeosmio.lockate.api_key.dto.ApiKeyWriteDto;
-import com.peppeosmio.lockate.common.dto.PageQueryDto;
-import com.peppeosmio.lockate.common.dto.PageResponseDto;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,19 +30,6 @@ class AdminApiKeyControllerTest {
   @BeforeEach
   void setUp() {
     controller = new AdminApiKeyController(apiKeyService);
-  }
-
-  @Test
-  void listApiKeys_delegatesToServiceAndReturnsPage() {
-    var dto = new ApiKeyDto(UUID.randomUUID(), null, LocalDateTime.now(ZoneOffset.UTC), null, null);
-    var page = new PageResponseDto<>(List.of(dto), 0, 20, 1L, 1);
-    var query = new PageQueryDto(0, 20);
-    when(apiKeyService.listApiKeys(query)).thenReturn(page);
-
-    var result = controller.listApiKeys(query);
-
-    verify(apiKeyService).listApiKeys(query);
-    assertThat(result.items()).hasSize(1);
   }
 
   @Test

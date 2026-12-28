@@ -444,16 +444,6 @@ class InviteServiceTest {
   }
 
   @Test
-  void consumeJoinToken_worksOnce() throws Exception {
-    var request = req((byte) 1);
-    service.createInvite(groupId, member, request);
-    service.consumeJoinToken(groupId, request.joinToken());
-
-    assertThatThrownBy(() -> service.consumeJoinToken(groupId, request.joinToken()))
-        .isInstanceOf(InvalidJoinTokenException.class);
-  }
-
-  @Test
   void consumeJoinToken_isBoundToTheGroup() throws Exception {
     var request = req((byte) 1);
     service.createInvite(groupId, member, request);

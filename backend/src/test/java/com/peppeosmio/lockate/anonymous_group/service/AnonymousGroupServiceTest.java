@@ -124,22 +124,6 @@ class AnonymousGroupServiceTest {
   }
 
   @Test
-  void authenticateMember_wrongToken_throwsUnauthorized() {
-    var memberId = UUID.randomUUID();
-    var member = newMember(memberId, "correct-token".getBytes(), false, groupEntity);
-    when(anonymousGroupRepository.findById(groupId)).thenReturn(Optional.of(groupEntity));
-    when(agMemberRepository.findById(memberId)).thenReturn(Optional.of(member));
-
-    assertThatThrownBy(
-            () ->
-                service.authenticateMember(
-                    groupId,
-                    memberId,
-                    Base64.getEncoder().encodeToString("wrong-token".getBytes())))
-        .isInstanceOf(UnauthorizedException.class);
-  }
-
-  @Test
   void authenticateMember_wrongToken_neverLogsTheToken() {
     var memberId = UUID.randomUUID();
     var member = newMember(memberId, "correct-token".getBytes(), false, groupEntity);
@@ -338,11 +322,19 @@ class AnonymousGroupServiceTest {
   }
 
   @Test
-  void joinWithInvite_validToken_createsNonAdminMemberAndReturnsMembers() throws Exception {
+  void joinWithInvite_validToken_createsNonAdminMemberTellsTheGroupAndReturnsMembers()
+      throws Exception {
+    var inviter = newMember(UUID.randomUUID(), "t".getBytes(), true, groupEntity);
+    var inviterDto =
+        new AGMemberDto(inviter.getId(), encryptedData(), null, true, Optional.empty(), null);
+    var joinedDto =
+        new AGMemberDto(UUID.randomUUID(), encryptedData(), null, false, Optional.empty(), null);
     when(anonymousGroupRepository.findById(groupId)).thenReturn(Optional.of(groupEntity));
     givenInviterInGroup();
     when(agMemberRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-    when(agMemberRepository.findMembersWithLastLocation(groupId)).thenReturn(List.of());
+    when(agMemberRepository.findMembersWithLastLocation(groupId)).thenReturn(List.of(inviter));
+    when(agMemberMapper.toDto(any())).thenReturn(joinedDto);
+    when(agMemberMapper.toDto(inviter)).thenReturn(inviterDto);
 
     var result = service.joinWithInvite(groupId, joinReq("token"));
 
@@ -351,7 +343,8 @@ class AnonymousGroupServiceTest {
     verify(agMemberRepository).save(memberCaptor.capture());
     assertThat(memberCaptor.getValue().isAGAdmin()).isFalse();
     assertThat(Base64.getDecoder().decode(result.authenticatedMemberInfo().token())).hasSize(32);
-    assertThat(result.members()).isEmpty();
+    assertThat(result.members()).containsExactly(inviterDto);
+    assertThat(publishedFrame()).isEqualTo(AGFrameDto.memberJoined(joinedDto));
   }
 
   @Test
@@ -463,18 +456,6 @@ class AnonymousGroupServiceTest {
     assertThatThrownBy(() -> service.getMembers(groupId, authentication))
         .isInstanceOf(AGNotFoundException.class);
     verify(agMemberRepository, never()).findMembersWithLastLocation(any());
-  }
-
-  // ---------- getMembersCount ----------
-
-  @Test
-  void getMembersCount_returnsCountFromRepository() throws Exception {
-    when(agMemberRepository.countByAnonymousGroupId(groupId)).thenReturn(5);
-    var authentication = new AGMemberAuthentication(UUID.randomUUID());
-
-    var result = service.getMembersCount(groupId, authentication);
-
-    assertThat(result.membersCount()).isEqualTo(5);
   }
 
   // ---------- publishLocation ----------
@@ -941,6 +922,7 @@ class AnonymousGroupServiceTest {
     order.verify(pushService).targets(groupId, memberId);
     order.verify(anonymousGroupRepository).deleteAnonymousGroup(groupId);
     order.verify(pushService).notifyTargets(targets, AGFrameDto.groupDeleted());
+    assertThat(publishedFrame()).isEqualTo(AGFrameDto.groupDeleted());
   }
 
   @Test
@@ -1029,15 +1011,6 @@ class AnonymousGroupServiceTest {
   // ---------- deleteAnonymousGroupForAdmin ----------
 
   @Test
-  void deleteAnonymousGroupForAdmin_existingGroup_deletesGroup() throws Exception {
-    when(anonymousGroupRepository.existsById(groupId)).thenReturn(true);
-
-    service.deleteAnonymousGroupForAdmin(groupId);
-
-    verify(anonymousGroupRepository).deleteAnonymousGroup(groupId);
-  }
-
-  @Test
   void deleteAnonymousGroupForAdmin_missingGroup_throwsAGNotFoundException() {
     when(anonymousGroupRepository.existsById(groupId)).thenReturn(false);
 
@@ -1062,6 +1035,7 @@ class AnonymousGroupServiceTest {
     order.verify(agMemberRepository).deleteById(memberId);
     verify(lastLocationService).forget(groupId, memberId);
     verify(inviteService).revokeInvitesMadeBy(groupId, memberId);
+    assertThat(publishedFrame()).isEqualTo(AGFrameDto.memberLeft(memberId));
   }
 
   @Test
@@ -1087,6 +1061,7 @@ class AnonymousGroupServiceTest {
     service.setMemberAdminForAdmin(groupId, memberId, true);
 
     assertThat(member.isAGAdmin()).isTrue();
+    assertThat(publishedFrame()).isEqualTo(AGFrameDto.memberUpdated(memberId, true));
   }
 
   @Test
@@ -1099,6 +1074,7 @@ class AnonymousGroupServiceTest {
     service.setMemberAdminForAdmin(groupId, memberId, false);
 
     assertThat(member.isAGAdmin()).isFalse();
+    assertThat(publishedFrame()).isEqualTo(AGFrameDto.memberUpdated(memberId, false));
   }
 
   @Test

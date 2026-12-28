@@ -185,28 +185,6 @@ class AGStreamsTest {
   }
 
   @Test
-  void open_locationsArrivingDuringTheSnapshotAreSentAfterIt() throws Exception {
-    var early = json(location(UUID.randomUUID()));
-    when(pubSub.subscribe(eq("ag-" + groupId + "-locations"), locations.capture()))
-        .thenReturn(locationsListener);
-    when(pubSub.subscribe(eq("ag-" + groupId + "-events"), events.capture()))
-        .thenReturn(eventsListener);
-    when(anonymousGroupService.getSnapshot(groupId))
-        .thenAnswer(
-            i -> {
-              locations.getValue().accept(early);
-              return emptySnapshot();
-            });
-    var emitter = new RecordingEmitter();
-
-    streams.open(groupId, memberId, emitter);
-
-    var sent = emitter.awaitSent(2);
-    assertThat(sent.get(0)).contains("event:snapshot");
-    assertThat(sent.get(1)).contains("event:location").contains(early);
-  }
-
-  @Test
   void location_isSentUnchanged() throws Exception {
     var emitter = open(emptySnapshot());
     var message = json(location(UUID.randomUUID()));

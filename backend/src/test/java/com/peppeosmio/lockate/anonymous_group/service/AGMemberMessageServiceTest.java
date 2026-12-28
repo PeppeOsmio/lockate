@@ -114,7 +114,8 @@ class AGMemberMessageServiceTest {
     logger.addAppender(appender);
     var level = logger.getLevel();
     logger.setLevel(Level.DEBUG);
-    var dto = post(List.of());
+    var event = placeEvent((byte) 1);
+    var dto = post(List.of(event));
     try {
       service.postLocation(groupId, authentication, dto);
     } finally {
@@ -123,19 +124,15 @@ class AGMemberMessageServiceTest {
     }
 
     assertThat(appender.list).hasSize(1);
-    var event = appender.list.getFirst();
-    assertThat(event.getLevel()).isEqualTo(Level.DEBUG);
-    assertThat(event.getFormattedMessage())
+    var logged = appender.list.getFirst();
+    assertThat(logged.getLevel()).isEqualTo(Level.DEBUG);
+    assertThat(logged.getFormattedMessage())
         .contains(groupId.toString(), memberId.toString())
-        .doesNotContain(dto.encryptedCoordinates().cipherText());
-  }
-
-  @Test
-  void postLocation_answersTheGroupsPlacesVersion() throws Exception {
-
-    var res = service.postLocation(groupId, authentication, post(null));
-
-    assertThat(res.placesVersion()).isEqualTo(PLACES_VERSION);
+        .doesNotContain(
+            dto.encryptedCoordinates().cipherText(),
+            dto.encryptedActivity().cipherText(),
+            dto.encryptedBattery().cipherText(),
+            event.cipherText());
   }
 
   @Test

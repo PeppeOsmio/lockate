@@ -108,12 +108,10 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  void handleException_jsonAcceptHeader_returnsJsonBody() {
-    var request = new MockHttpServletRequest();
-    request.addHeader("Accept", "application/json");
-    var webRequest = new ServletWebRequest(request);
+  void handleException_anyOtherException_returns500WithItsMessage() {
+    var request = new ServletWebRequest(new MockHttpServletRequest());
 
-    var response = handler.handleException(new RuntimeException("boom"), webRequest);
+    var response = handler.handleException(new RuntimeException("boom"), request);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     assertThat(response.getBody().error()).isEqualTo("boom");
