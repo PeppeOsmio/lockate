@@ -146,8 +146,9 @@ than the pin every map app uses.
 |---|---|
 | `FloatingTopBar` | The 56 dp pill over the map: navigation, title and subtitle, actions |
 | `MemberAvatar` | Initials on the member's colour, with a badge for how they move, which TalkBack reads; no badge when still or unknown. Faded (60% opaque, no badge) when we no longer know where they are: from 12 hours without a position, and in the history where there is no data |
-| `MemberRow`, `PlaceRow` | List rows for members and places: a name with an optional suffix ("You"), a line under it, an optional trailing slot |
-| `MemberStatusLine` | "Updated 3 h ago · 62%", the same in the lists and in the member's sheet, all in the secondary colour so the name leads the row. The battery goes to the next line when there is no room, so the age is never cut |
+| `MemberRow` | A member in a list: name with an optional suffix ("You") and the battery at the end of the line; under it the place they are in and the age of their position ("Home · 3 h ago"), or "Updated 3 h ago" outside places. Only the name and the place are cut when long, never the suffix, the battery or the age |
+| `PlaceRow` | A place in a list: name, a line under it, an optional trailing slot |
+| `MemberStatusLine` | "Updated 3 h ago · 62%" under the name in the member's sheet, all in the secondary colour so the name leads the row. The battery goes to the next line when there is no room, so the age is never cut |
 | `ButtonRows` | Buttons side by side that never cut their labels: equal while they fit, then each as wide as it needs, then on a new row |
 | `BatteryIcon` | A battery outline filled up to the level, with a bolt while charging |
 | `FormField` | Single-line outlined field; `password` adds the eye toggle, `monospace` is for codes |
@@ -205,18 +206,24 @@ from the groups and the group on screen:
   sheet, next to "Members".
 - **Places are not in the sheet**: each member's row says the place they are in, and the places
   have their own page in the ⋮ menu.
-- **A member's row** has no chevron and no Admin label: the place they are in (`memberPlace`) is
-  at the end, with a marker icon and at most 120 dp wide, so a long name leaves room for the age, and tapping the row opens their details, where the Admin role is.
+- **A member's row** has no chevron and no Admin label: tapping the row opens their details,
+  where the Admin role is. The place they are in (`memberPlace`) is under the name, with a marker
+  icon, and the battery at the right: texts of any length on the left with the whole line to
+  themselves, short ones on the right. At the right, the place was cut at 120 dp. The names of
+  members and places stay at 40 characters at most.
+- **"Home · 3 h ago" is the age of the position**, not how long they have been there: walking
+  around the house and sitting down again would restart that count, while the age is always true.
+  In a place's page the rows say "Updated 3 h ago", since everybody listed is in that place.
 
 - **Tapping a member doesn't follow them.** The camera moves to them once and the sheet shows
   their details; following is the Follow button, and a drag of the map or Follow again stops it.
 - **A member's status** is how old their position is and the battery that came with it
-  (`MemberStatusLine`). How they move is the avatar's badge and nothing else: activity, age and
-  battery on one line wrapped badly with large text. The place is apart: at the end of their row, and in Last location in
+  (`MemberRow`, and `MemberStatusLine` in their details). How they move is the avatar's badge and nothing else: activity, age and
+  battery on one line wrapped badly with large text. The place is with the age in their row, and in Last location in
   their details ("**Home** · Today at 13:25"; outside a place, only the time). It doesn't say how far they are from this
   phone: the map already shows it. It doesn't say why a position is old
   ([Sharing](sharing.md#how-old-a-position-is)): the server can't tell a member who turned sharing off from a phone that is off or offline.
-- **A member's battery** follows the age, since it is as old as the position it came with. At 15%
+- **A member's battery** is as old as the position it came with. At 15%
   or less, Android's own low-battery mark, it is in the error colour, also when the member is
   faded. `BatteryIcon` is an outline whose fill rises with the level, with a bolt while charging. A member whose battery isn't known (an older app, a position from before) shows none.
 - **Notifications about a member** are switched off per member on this phone only, in the same
