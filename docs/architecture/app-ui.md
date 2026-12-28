@@ -145,7 +145,7 @@ than the pin every map app uses.
 | Component | What |
 |---|---|
 | `FloatingTopBar` | The 56 dp pill over the map: navigation, title and subtitle, actions |
-| `MemberAvatar` | Initials on the member's colour, with a badge for how they move, which TalkBack reads; no badge when still or unknown. Faded (60% opaque, no badge) when we no longer know where they are: from 12 hours without a position, and in the history where there is no data |
+| `MemberAvatar` | Initials on the member's colour, the same size whatever the phone's text size, or they would leave the circle, with a badge for how they move, which TalkBack reads; no badge when still or unknown. Faded (60% opaque, no badge) when we no longer know where they are: from 12 hours without a position, and in the history where there is no data |
 | `MemberRow` | A member in a list: name with an optional suffix ("You") and the battery at the end of the line; under it the place they are in and the age of their position ("Home · 3 h ago"), or "Updated 3 h ago" outside places. Only the name and the place are cut when long, never the suffix, the battery or the age, which goes to the next line when large text leaves no room for the place |
 | `PlaceRow` | A place in a list: name, a line under it, an optional trailing slot |
 | `MemberStatusLine` | "Updated 3 h ago · 62%" under the name in the member's sheet, all in the secondary colour so the name leads the row. The battery goes to the next line when there is no room, so the age is never cut |
@@ -188,7 +188,7 @@ from the groups and the group on screen:
 | `GroupGone` | The group was deleted or this phone's member removed; remove it from this phone |
 | `Alone` | "You're the only one here" with an invite button |
 | `Group` | "Members · 3" with Invite, which stay while the rows scroll, and one row per member |
-| `Member` | Avatar, name, status; Follow, History and Maps; Last location (the place in medium weight, then the time) and Settings |
+| `Member` | Avatar, name, status; Follow, History and Maps; Last location (the place in medium weight, then the time, wrapping when they are long) and Settings |
 | `MemberSettings` | "Marco · Settings": notifications about them, role with Make admin, member ID |
 | `Following` | The same header as `Member`, with Follow on; the sheet goes down to it |
 
@@ -243,7 +243,7 @@ from the groups and the group on screen:
   enough that two people a street apart don't overlap; the selected member keeps
   that size and gets a 4 dp halo around the balloon, in their colour lightened with 20% white so
   it stands out on dark maps too. How they move is their colour on a white disc at
-  the avatar's corner. Past 10 minutes the age is under the name. A member right under the
+  the avatar's corner. Past 10 minutes the age is under the name, on two lines when large text needs them. A member right under the
   selected one has no label (`isLabelCovered`): their age came out from below and read as the
   other's. This phone's own position stays a
   dot, 18 dp in a 40 dp halo, so it never reads as someone else.
