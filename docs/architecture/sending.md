@@ -187,8 +187,10 @@ the server itself refuses, saying that we were removed or that the group is gone
 proxy's 404, is a failed post.
 
 The service stops itself when no group is shared. It is started at app launch, when the app sees a
-group start being shared (created, joined, sharing turned on), and on boot; with nothing to share it
-stops at once. Nothing else needs it: notifications come by push
+group start being shared (created, joined, sharing turned on), and by `BootReceiver` on boot and after
+an app update, which kills it: without that, somebody who updates and doesn't open the app would stop
+sharing without knowing. The receiver starts it only with "Allow all the time". With nothing to share
+it stops at once. Nothing else needs it: notifications come by push
 ([Push notifications](push.md)), and the stream of the group on screen is held by the screen.
 
 Its notification says only "Sharing your location", or "Location is off" while the location is

@@ -7,12 +7,15 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 
+/**
+ * Resumes sharing after a reboot or an app update: both kill the service, and nobody restarts it.
+ */
 class BootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        if (intent.action !in RESTART_ACTIONS) return
 
-        // At boot the app is in the background, where the while-in-use location
+        // Here the app is in the background, where the while-in-use location
         // permission is inactive. A location foreground service is only eligible
         // to start here when background location is also granted; otherwise
         // startForeground(location) throws SecurityException and crashes.
@@ -43,5 +46,9 @@ class BootReceiver : BroadcastReceiver() {
                 action = AndroidSendLocationService.ACTION_START
             }
         ContextCompat.startForegroundService(context, serviceIntent)
+    }
+
+    private companion object {
+        val RESTART_ACTIONS = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)
     }
 }
