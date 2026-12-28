@@ -1,4 +1,6 @@
 .PHONY: all ci test format format-check lint check
+# the targets share the build folder, and format must come before the checks
+.NOTPARALLEL:
 
 test:
 	./mvnw clean test -Pdev

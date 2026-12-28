@@ -1,4 +1,6 @@
 .PHONY: all test format format-check lint check ci build
+# the targets share the build folder, and format must come before the checks
+.NOTPARALLEL:
 
 all: format format-check lint test
 
