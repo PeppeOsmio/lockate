@@ -125,8 +125,9 @@ class AGMemberAuthInterceptorTest {
     request.setAttribute(
         HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
         Map.of("anonymousGroupId", groupId.toString()));
-    request.addHeader("Authorization", "AGMember " + UUID.randomUUID() + " token");
-    when(agMemberAuthenticator.authenticate(any(), any()))
+    var header = "AGMember " + UUID.randomUUID() + " token";
+    request.addHeader("Authorization", header);
+    when(agMemberAuthenticator.authenticate(groupId, header))
         .thenThrow(new AGNotFoundException(groupId));
 
     boolean result = interceptor.preHandle(request, response, securedHandlerMethod());
@@ -139,11 +140,14 @@ class AGMemberAuthInterceptorTest {
 
   @Test
   void preHandle_unauthorizedException_sendsError401WithJsonBody() throws Exception {
+    var groupId = UUID.randomUUID();
+    var header = "AGMember " + UUID.randomUUID() + " token";
     request.setAttribute(
         HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
-        Map.of("anonymousGroupId", UUID.randomUUID().toString()));
-    request.addHeader("Authorization", "AGMember " + UUID.randomUUID() + " token");
-    when(agMemberAuthenticator.authenticate(any(), any())).thenThrow(new UnauthorizedException());
+        Map.of("anonymousGroupId", groupId.toString()));
+    request.addHeader("Authorization", header);
+    when(agMemberAuthenticator.authenticate(groupId, header))
+        .thenThrow(new UnauthorizedException());
 
     boolean result = interceptor.preHandle(request, response, securedHandlerMethod());
 
@@ -156,12 +160,14 @@ class AGMemberAuthInterceptorTest {
   @Test
   void preHandle_success_setsSecurityContextAndReturnsTrue() throws Exception {
     var memberId = UUID.randomUUID();
+    var groupId = UUID.randomUUID();
+    var header = "AGMember " + memberId + " token";
     var authentication = new AGMemberAuthentication(memberId);
     request.setAttribute(
         HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
-        Map.of("anonymousGroupId", UUID.randomUUID().toString()));
-    request.addHeader("Authorization", "AGMember " + memberId + " token");
-    when(agMemberAuthenticator.authenticate(any(), any())).thenReturn(authentication);
+        Map.of("anonymousGroupId", groupId.toString()));
+    request.addHeader("Authorization", header);
+    when(agMemberAuthenticator.authenticate(groupId, header)).thenReturn(authentication);
 
     boolean result = interceptor.preHandle(request, response, securedHandlerMethod());
 
