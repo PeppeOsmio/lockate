@@ -8,6 +8,7 @@ RUN corepack enable && yarn install --immutable
 COPY . .
 RUN yarn build
 
+# only copies: a RUN here would need QEMU in release-backend.yml to build for arm64
 FROM nginx:alpine AS app
 
 COPY --from=builder /app/dist /usr/share/nginx/html
