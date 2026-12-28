@@ -47,8 +47,6 @@ jobs:
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
           outputs: type=image,name=${{ vars.DOCKERHUB_USERNAME }}/lockate-push-relay,push-by-digest=true,name-canonical=true,push=true
-          cache-from: type=gha,scope=push-relay-${{ matrix.arch }}
-          cache-to: type=gha,scope=push-relay-${{ matrix.arch }},mode=max
       - run: |
           mkdir -p "$RUNNER_TEMP/relay-digests"
           digest="${{ steps.build.outputs.digest }}"

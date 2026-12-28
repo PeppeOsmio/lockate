@@ -50,8 +50,6 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: LOCKATE_VERSION=${{ steps.version.outputs.version }}
           outputs: type=image,name=${{ vars.DOCKERHUB_USERNAME }}/lockate-backend,push-by-digest=true,name-canonical=true,push=true
-          cache-from: type=gha,scope=backend-${{ matrix.arch }}
-          cache-to: type=gha,scope=backend-${{ matrix.arch }},mode=max
       - run: |
           mkdir -p "$RUNNER_TEMP/digests"
           digest="${{ steps.build.outputs.digest }}"
@@ -131,5 +129,3 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=admin-ui
-          cache-to: type=gha,scope=admin-ui,mode=max

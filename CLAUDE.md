@@ -79,4 +79,4 @@ Versions follow `docs/versioning.md`: plain `X.Y.Z`, and from `1.0.0` on a compo
 - `mobile-vX.Y.Z` → `.github/workflows/release-mobile.yml` attaches the signed APKs to a GitHub release, with `versionCode` = major × 1000000 + minor × 1000 + patch.
 - `relay-vX.Y.Z` → `.github/workflows/release-relay.yml` publishes `lockate-push-relay`; deploying it is a Terragrunt apply with that version.
 
-Release workflows only build and publish; the `checks-*` workflows run on pull requests only, except `checks-mobile`, `checks-backend` and `checks-push-relay`, which also run on pushes to `main` to refresh the Gradle and Maven caches that PRs and releases restore.
+Release workflows only build and publish, without a Docker layer cache (GitHub gives a tag's cache to no other tag, so writing one only costs time and space); the `checks-*` workflows run on pull requests only, except `checks-mobile`, `checks-backend` and `checks-push-relay`, which also run on pushes to `main` to refresh the Gradle and Maven caches that PRs and releases restore.
