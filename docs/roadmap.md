@@ -47,7 +47,10 @@ accept for now.
   40 s on foot.
 - A car that takes over 20 s to pass through a place is announced as arriving and leaving: below
   about 36 km/h for a radius of 100 m. A wait chosen for each place could fix it.
-- A GPS jump outside a place, followed by stopping within 20 s, is announced as a crossing.
+- A GPS jump outside a place, followed by stopping within 20 s, is announced as a crossing. So is one
+  followed by stopping within 5 minutes, if only poor fixes came meanwhile.
+- A place created around somebody who has had only poor fixes since arriving may be announced as an
+  arrival at their next accurate ones.
 - Where no fix within 30 m comes for a minute, the map takes the poor ones, however poor: a phone
   moved around a basement may be shown far off. Places ignore them, so a crossing there is announced
   late, or never.
