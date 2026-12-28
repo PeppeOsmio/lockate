@@ -12,14 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,7 +42,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -279,40 +276,12 @@ private fun MemberRows(
             nameSuffix = if (isMe) stringResource(R.string.map_you) else null,
             memberId = member.id,
             age = memberAge(member, now)?.asString(),
+            place = memberPlace(member, details.places)?.name,
             isMe = isMe,
             isFaded = isMemberFaded(member, now),
             activity = member.lastLocationRecord?.activity ?: UserActivity.Unknown,
             battery = member.lastLocationRecord?.battery,
             onClick = { actions.onSelectMember(member.id) },
-            trailing =
-                memberPlace(member, details.places)?.let { place -> { PlaceChip(place.name) } },
-        )
-    }
-}
-
-// a long name is cut, or with large text it would leave no room for the age
-private val PLACE_CHIP_MAX_WIDTH = 120.dp
-
-/** The place a member is in, at the end of their row */
-@Composable
-private fun PlaceChip(name: String) {
-    Row(
-        modifier = Modifier.widthIn(max = PLACE_CHIP_MAX_WIDTH),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            Icons.Filled.Place,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.size(4.dp))
-        Text(
-            name,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

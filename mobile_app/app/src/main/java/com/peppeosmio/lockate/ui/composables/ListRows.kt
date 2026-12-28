@@ -3,8 +3,14 @@ package com.peppeosmio.lockate.ui.composables
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
@@ -20,18 +26,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.domain.Battery
 import com.peppeosmio.lockate.domain.UserActivity
 
 /**
- * A member in a list: avatar with the [activity], or faded when their position is old, name and
- * [MemberStatusLine], with an optional [trailing] slot
+ * A member in a list: avatar with the [activity], or faded when their position is old, name with
+ * the [battery] at the end of its line, and under it the [place] they are in with the [age] of
+ * their position. A null [age] means that there is no position yet.
  */
 @Composable
 fun MemberRow(
@@ -39,6 +45,7 @@ fun MemberRow(
     memberId: String,
     age: String?,
     modifier: Modifier = Modifier,
+    place: String? = null,
     nameSuffix: String? = null,
     isMe: Boolean = false,
     activity: UserActivity = UserActivity.Unknown,
@@ -59,30 +66,73 @@ fun MemberRow(
                 isFaded = isFaded,
             )
         },
-        headlineContent = { NameLine(name, nameSuffix) },
-        supportingContent = { MemberStatusLine(age, battery) },
+        headlineContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NameLine(name, nameSuffix, modifier = Modifier.weight(1f))
+                if (battery != null) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
+                        LocalTextStyle provides MaterialTheme.typography.bodyMedium,
+                    ) {
+                        BatteryLevel(battery, modifier = Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
+        },
+        supportingContent = {
+            if (place != null && age != null) PlaceAndAge(place, age) else Text(updatedText(age))
+        },
         trailingContent = trailing,
     )
 }
 
-/** A name, with a lighter [suffix] after it such as "You" */
+/** A name, with a lighter [suffix] after it such as "You"; a long name is cut, never the suffix */
 @Composable
-fun NameLine(name: String, suffix: String?, style: TextStyle = LocalTextStyle.current) {
-    Text(
-        text =
-            buildAnnotatedString {
-                append(name)
-                if (suffix != null) {
-                    withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
-                        append(" · $suffix")
-                    }
-                }
-            },
-        style = style,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
+fun NameLine(
+    name: String,
+    suffix: String?,
+    modifier: Modifier = Modifier,
+    style: TextStyle = LocalTextStyle.current,
+) {
+    Row(modifier = modifier.semantics(mergeDescendants = true) {}) {
+        Text(
+            name,
+            style = style,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (suffix != null) {
+            Text(
+                " · $suffix",
+                style = style,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
 }
+
+/** The place a member is in and how old their position is; a long place is cut, never the age */
+@Composable
+private fun PlaceAndAge(place: String, age: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.Place, contentDescription = null, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(
+            place,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Text(" · $age", maxLines = 1)
+    }
+}
+
+@Composable
+private fun updatedText(age: String?): String =
+    if (age == null) stringResource(R.string.map_no_location_yet)
+    else stringResource(R.string.map_updated, age)
 
 /**
  * How old a member's position is and the [battery] that came with it, on the next line if it
@@ -90,9 +140,7 @@ fun NameLine(name: String, suffix: String?, style: TextStyle = LocalTextStyle.cu
  */
 @Composable
 fun MemberStatusLine(age: String?, battery: Battery?, modifier: Modifier = Modifier) {
-    val status =
-        if (age == null) stringResource(R.string.map_no_location_yet)
-        else stringResource(R.string.map_updated, age)
+    val status = updatedText(age)
     CompositionLocalProvider(
         LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
         LocalTextStyle provides MaterialTheme.typography.bodyMedium,
@@ -132,9 +180,10 @@ private fun ListRowsPreview() {
     PreviewSurface {
         Column {
             MemberRow(
-                name = "Giulia",
+                name = "Giulia Alessandra Montefiori Bianchi",
                 memberId = "me",
                 age = "just now",
+                place = "Home",
                 nameSuffix = "You",
                 isMe = true,
                 battery = Battery(level = 84, isCharging = true),
@@ -150,6 +199,7 @@ private fun ListRowsPreview() {
                 name = "Sara",
                 memberId = "b",
                 age = "yesterday",
+                place = "Grandparents' house in Castellammare",
                 isFaded = true,
                 battery = Battery(level = 12, isCharging = false),
             )
