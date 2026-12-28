@@ -218,12 +218,19 @@ public class AnonymousGroupService {
       log.error("Wrong anonymousGroupId " + anonymousGroupId);
       throw new UnauthorizedException();
     }
-    var decoder = Base64.getDecoder();
-    if (!agMemberEntity.hasToken(decoder.decode(memberToken))) {
+    if (!hasToken(agMemberEntity, memberToken)) {
       log.error("Wrong token for member " + agMemberId);
       throw new UnauthorizedException();
     }
     return new AGMemberAuthentication(agMemberId);
+  }
+
+  private static boolean hasToken(AGMemberEntity member, String base64Token) {
+    try {
+      return member.hasToken(Base64.getDecoder().decode(base64Token));
+    } catch (IllegalArgumentException e) {
+      return false;
+    }
   }
 
   @Transactional

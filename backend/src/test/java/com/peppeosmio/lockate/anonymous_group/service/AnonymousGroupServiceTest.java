@@ -147,6 +147,17 @@ class AnonymousGroupServiceTest {
   }
 
   @Test
+  void authenticateMember_tokenThatIsNotBase64_throwsUnauthorized() {
+    var memberId = UUID.randomUUID();
+    var member = newMember(memberId, "correct-token".getBytes(), false, groupEntity);
+    when(anonymousGroupRepository.findById(groupId)).thenReturn(Optional.of(groupEntity));
+    when(agMemberRepository.findById(memberId)).thenReturn(Optional.of(member));
+
+    assertThatThrownBy(() -> service.authenticateMember(groupId, memberId, "not*base64"))
+        .isInstanceOf(UnauthorizedException.class);
+  }
+
+  @Test
   void authenticateMember_memberBelongsToDifferentGroup_throwsUnauthorized() {
     var otherGroup =
         new AnonymousGroupEntity(
