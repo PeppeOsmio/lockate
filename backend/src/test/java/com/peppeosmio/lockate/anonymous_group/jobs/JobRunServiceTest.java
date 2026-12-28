@@ -5,11 +5,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.peppeosmio.lockate.anonymous_group.jobs.JobRunService.Job;
 import com.peppeosmio.lockate.anonymous_group.jobs.JobRunService.JobRun;
+import java.sql.ResultSet;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -76,12 +78,15 @@ class JobRunServiceTest {
 
   @Test
   @SuppressWarnings("unchecked")
-  void last_readsTheRecordedRun() {
-    var run = new JobRun(LocalDateTime.of(2026, 11, 21, 10, 0), 7);
+  void last_readsTheRecordedRun() throws Exception {
+    var at = LocalDateTime.of(2026, 11, 21, 10, 0);
+    var row = mock(ResultSet.class);
+    when(row.getObject("last_run_at", LocalDateTime.class)).thenReturn(at);
+    when(row.getLong("last_count")).thenReturn(7L);
     when(jdbc.query(anyString(), eq(Map.of("name", "location-retention")), any(RowMapper.class)))
-        .thenReturn(List.of(run));
+        .thenAnswer(i -> List.of(i.getArgument(2, RowMapper.class).mapRow(row, 0)));
 
-    assertThat(service.last(Job.LOCATION_RETENTION)).contains(run);
+    assertThat(service.last(Job.LOCATION_RETENTION)).contains(new JobRun(at, 7));
   }
 
   @Test

@@ -13,7 +13,9 @@ import com.peppeosmio.lockate.anonymous_group.jobs.JobRunService;
 import com.peppeosmio.lockate.anonymous_group.jobs.JobRunService.Job;
 import com.peppeosmio.lockate.anonymous_group.jobs.JobRunService.JobRun;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -136,10 +138,17 @@ class AdminOverviewServiceTest {
   }
 
   @Test
-  void overview_retentionJobMissingItsCronRunByAnHour_isOverdue() {
+  void overview_retentionJobMissingItsCronRun_isOverdueAfterAnHour() {
+    // the cron runs at midnight in the server's time zone
+    var cronRun =
+        LocalDate.of(2026, 1, 15)
+            .atStartOfDay(ZoneId.systemDefault())
+            .withZoneSameInstant(ZoneOffset.UTC)
+            .toLocalDateTime();
     when(jobRunService.last(Job.LOCATION_RETENTION))
-        .thenReturn(Optional.of(new JobRun(now.minusHours(26), 0)));
+        .thenReturn(Optional.of(new JobRun(cronRun.minusDays(1), 0)));
 
-    assertThat(service.overview(now).locationRetention().overdue()).isTrue();
+    assertThat(service.overview(cronRun.plusHours(1)).locationRetention().overdue()).isFalse();
+    assertThat(service.overview(cronRun.plusMinutes(61)).locationRetention().overdue()).isTrue();
   }
 }

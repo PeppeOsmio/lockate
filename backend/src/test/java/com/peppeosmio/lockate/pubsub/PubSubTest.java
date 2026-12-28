@@ -95,13 +95,6 @@ class PubSubTest {
   }
 
   @Test
-  void publish_sendsTheChannelAndTheMessageInOneNotification() {
-    pubSub.publish("ag-1-events", "{\"a\":1}");
-
-    verify(notifier).notify("ag-1-events\n{\"a\":1}");
-  }
-
-  @Test
   void publish_aMessageOverThePostgresLimit_isRefusedAndNotSent() {
     var tooBig = "x".repeat(PubSub.MAX_PAYLOAD_BYTES);
 

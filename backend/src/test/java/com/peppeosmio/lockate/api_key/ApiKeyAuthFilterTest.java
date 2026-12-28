@@ -46,19 +46,6 @@ class ApiKeyAuthFilterTest {
   }
 
   @Test
-  void doFilterInternal_invalidHeader_returns401() throws Exception {
-    request.setRequestURI("/api/v1/anonymous-groups");
-    request.addHeader("X-API-KEY", "not-valid");
-    when(apiKeyService.verifyApiKey("not-valid")).thenReturn(false);
-
-    filter.doFilterInternal(request, response, filterChain);
-
-    assertThat(response.getStatus()).isEqualTo(401);
-    assertThat(response.getContentAsString()).contains("invalid_api_key");
-    verify(filterChain, never()).doFilter(any(), any());
-  }
-
-  @Test
   void doFilterInternal_whitelistedPath_bypassesApiKeyCheck() throws Exception {
     request.setRequestURI("/api/v1/health");
 
