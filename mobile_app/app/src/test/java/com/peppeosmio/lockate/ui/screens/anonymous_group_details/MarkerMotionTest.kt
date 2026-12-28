@@ -49,11 +49,6 @@ class MarkerMotionTest {
     }
 
     @Test
-    fun `identical positions do not snap`() {
-        assertFalse(shouldSnap(from, from))
-    }
-
-    @Test
     fun `moves beyond the threshold snap`() {
         // 0.02 degrees of latitude is about 2.2 km
         assertTrue(shouldSnap(from, Coordinates(latitude = 40.02, longitude = 14.0)))

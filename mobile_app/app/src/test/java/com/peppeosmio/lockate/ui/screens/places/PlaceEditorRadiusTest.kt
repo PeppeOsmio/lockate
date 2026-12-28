@@ -26,8 +26,12 @@ class PlaceEditorRadiusTest {
 
     @Test
     fun `radii are rounded to 10 m below 1 km and to 50 m above`() {
-        assertEquals(0, (sliderToRadius(0.3f) % 10).toInt())
-        assertEquals(0, (sliderToRadius(0.8f) % 50).toInt())
+        val radii = (0..2_000).map { sliderToRadius(it / 2_000f) }.distinct()
+
+        assertEquals(
+            (30..990 step 10).map { it.toDouble() } + (1_000..5_000 step 50).map { it.toDouble() },
+            radii,
+        )
     }
 
     @Test

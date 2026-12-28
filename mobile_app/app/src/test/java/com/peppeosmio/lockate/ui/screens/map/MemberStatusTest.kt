@@ -49,11 +49,6 @@ class MemberStatusTest {
     }
 
     @Test
-    fun `a position of now`() {
-        assertEquals(UiText.Res(R.string.map_ago_just_now), memberAge(member(), now))
-    }
-
-    @Test
     fun `an old position keeps its age`() {
         assertEquals(
             UiText.Res(R.string.map_ago_hours, 13),

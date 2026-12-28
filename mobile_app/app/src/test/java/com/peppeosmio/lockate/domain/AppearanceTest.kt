@@ -1,5 +1,7 @@
 package com.peppeosmio.lockate.domain
 
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -81,19 +83,26 @@ class AppearanceTest {
     }
 
     @Test
-    fun `every icon has its own launcher entry`() {
+    fun `every icon has its launcher entry in the manifest, and only orange is on at first`() {
+        val android = "http://schemas.android.com/apk/res/android"
+        val aliases =
+            DocumentBuilderFactory.newInstance()
+                .apply { isNamespaceAware = true }
+                .newDocumentBuilder()
+                .parse(File("src/main/AndroidManifest.xml"))
+                .getElementsByTagName("activity-alias")
+        val enabled =
+            (0 until aliases.length).associate {
+                val attributes = aliases.item(it).attributes
+                attributes.getNamedItemNS(android, "name").nodeValue to
+                    attributes.getNamedItemNS(android, "enabled").nodeValue
+            }
+
         assertEquals(
-            listOf(
-                "LauncherOrange",
-                "LauncherRed",
-                "LauncherPink",
-                "LauncherPurple",
-                "LauncherBlue",
-                "LauncherTeal",
-                "LauncherGreen",
-                "LauncherSystem",
-            ),
-            AppIcon.entries.map { it.launcherName },
+            AppIcon.entries.associate {
+                ".${it.launcherName}" to "${it == AppIcon.Preset(AccentPreset.Orange)}"
+            },
+            enabled,
         )
     }
 

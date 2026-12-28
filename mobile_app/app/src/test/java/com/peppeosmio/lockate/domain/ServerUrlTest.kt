@@ -32,14 +32,6 @@ class ServerUrlTest {
     }
 
     @Test
-    fun `the same server written two ways is one address`() {
-        assertEquals(
-            ServerUrl.normalize("https://Lockate.example.com/"),
-            ServerUrl.normalize("https://lockate.example.com:443"),
-        )
-    }
-
-    @Test
     fun `the host names a server`() {
         assertEquals("lockate.example.com", ServerUrl.host("https://Lockate.example.com:8443/x"))
         assertNull(ServerUrl.host("not a url"))

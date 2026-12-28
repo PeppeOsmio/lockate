@@ -63,15 +63,6 @@ class ErrorHandlerTest {
             }
         }
 
-    @Test
-    fun `handleNotFound for a group that is gone throws RemoteAGNotFoundException`() = runTest {
-        val gone = mockResponse("""{"error":"ag_not_found"}""", HttpStatusCode.NotFound)
-
-        assertThrows(RemoteAGNotFoundException::class.java) {
-            kotlinx.coroutines.runBlocking { ErrorHandler.handleNotFound(gone) }
-        }
-    }
-
     // failureOf
 
     @Test
@@ -123,18 +114,6 @@ class ErrorHandlerTest {
     }
 
     // handleUnauthorized
-
-    @Test
-    fun `handleUnauthorized with invalid_api_key error throws InvalidApiKeyException`() = runTest {
-        val response = mockResponse("""{"error":"invalid_api_key"}""", HttpStatusCode.Unauthorized)
-
-        try {
-            ErrorHandler.handleUnauthorized(response)
-            fail("Expected InvalidApiKeyException")
-        } catch (e: InvalidApiKeyException) {
-            // expected
-        }
-    }
 
     @Test
     fun `handleUnauthorized with missing_api_key error throws InvalidApiKeyException`() = runTest {

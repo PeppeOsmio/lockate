@@ -117,6 +117,11 @@ android {
     }
 }
 
+// AppearanceTest reads the manifest, so the tests must run again when it changes
+tasks.withType<Test>().configureEach {
+    inputs.file("src/main/AndroidManifest.xml").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
