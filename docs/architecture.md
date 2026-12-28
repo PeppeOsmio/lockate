@@ -52,7 +52,7 @@ A phone can be in groups on several servers at once; each server knows only its 
 
 | Situation | Transport |
 |---|---|
-| Moving | GPS every 2 to 15 s by activity; a position every 25 m posted over REST on a reused connection. |
+| Moving | GPS every 2 to 10 s by activity; a position every 25 m posted over REST on a reused connection. |
 | Still | GPS off, nothing sent. |
 | Somebody opens the map | The server asks the silent members by push; each answers with one position. |
 | Place crossing | Inside the same request as the position that caused it. |

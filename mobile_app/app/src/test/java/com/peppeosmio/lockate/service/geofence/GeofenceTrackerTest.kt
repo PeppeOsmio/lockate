@@ -6,6 +6,7 @@ import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.domain.anonymous_group.PlaceTransition
 import com.peppeosmio.lockate.domain.anonymous_group.TransitionKind
+import com.peppeosmio.lockate.platform_service.fixIntervalMillis
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -52,7 +53,7 @@ class GeofenceTrackerTest {
         activity: UserActivity = UserActivity.OnFoot,
     ) = update(LocationFix(position, 10f, at), activity, at).also { now = at }
 
-    // a fix at [position] and another one there a minute later, which settles a crossing
+    // a fix at [position] and another one there [SETTLE_MILLIS] later, which settles a crossing
     private fun GeofenceTracker.settle(position: Coordinates): List<PlaceTransition> {
         update(position)
         return update(position, at = now + GeofenceTracker.SETTLE_MILLIS)
@@ -79,30 +80,41 @@ class GeofenceTrackerTest {
     }
 
     @Test
-    fun `a crossing is announced once a fix a minute later is on the same side`() {
+    fun `a crossing is announced once a fix 15 s later is on the same side`() {
         val tracker = tracker(home)
         tracker.update(north(10.0))
         val crossedAt = now + 1_000
 
         assertTrue(tracker.unsent(north(300.0), at = crossedAt).isEmpty())
-        assertTrue(
-            tracker
-                .unsent(north(310.0), at = crossedAt + GeofenceTracker.SETTLE_MILLIS - 1)
-                .isEmpty()
-        )
+        assertTrue(tracker.unsent(north(310.0), at = crossedAt + 14_999).isEmpty())
         assertEquals(
             listOf(exit("home")),
-            tracker.unsent(north(320.0), at = crossedAt + GeofenceTracker.SETTLE_MILLIS),
+            tracker.unsent(north(320.0), at = crossedAt + 15_000),
         )
     }
 
     @Test
-    fun `a jump out and back within a minute is never announced`() {
+    fun `on foot the third fix across announces the crossing, also when fixes come early`() {
+        val tracker = tracker(home)
+        tracker.update(north(10.0))
+        val crossedAt = now + 1_000
+        val interval = fixIntervalMillis(UserActivity.OnFoot) - 500
+
+        assertTrue(tracker.unsent(north(300.0), at = crossedAt).isEmpty())
+        assertTrue(tracker.unsent(north(310.0), at = crossedAt + interval).isEmpty())
+        assertEquals(
+            listOf(exit("home")),
+            tracker.unsent(north(320.0), at = crossedAt + 2 * interval),
+        )
+    }
+
+    @Test
+    fun `a jump out and back at the next fix is never announced`() {
         val tracker = tracker(home)
         tracker.update(north(10.0))
 
         assertTrue(tracker.update(north(300.0)).isEmpty())
-        assertTrue(tracker.update(north(10.0), at = now + 30_000).isEmpty())
+        assertTrue(tracker.update(north(10.0), at = now + 10_000).isEmpty())
         assertTrue(tracker.update(north(10.0), at = now + GeofenceTracker.SETTLE_MILLIS).isEmpty())
     }
 
@@ -112,7 +124,7 @@ class GeofenceTrackerTest {
         tracker.update(north(500.0))
 
         assertTrue(tracker.update(north(0.0)).isEmpty())
-        assertTrue(tracker.update(north(-500.0), at = now + 30_000).isEmpty())
+        assertTrue(tracker.update(north(-500.0), at = now + 10_000).isEmpty())
         assertTrue(
             tracker.update(north(-600.0), at = now + GeofenceTracker.SETTLE_MILLIS).isEmpty()
         )

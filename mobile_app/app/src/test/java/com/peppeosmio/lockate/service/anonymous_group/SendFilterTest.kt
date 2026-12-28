@@ -103,7 +103,7 @@ class SendFilterTest {
     }
 
     @Test
-    fun `walking around home for long announces the arrival a minute after entering`() {
+    fun `walking around home for long announces the arrival 20 s after entering`() {
         val home = Place(id = "home", name = "Home", center = origin, radiusMeters = 100.0)
         val tracker = GeofenceTracker().also { it.replacePlaces(listOf(home)) }
         val sent = mutableListOf<Pair<Long, List<PlaceTransition>>>()
@@ -117,16 +117,16 @@ class SendFilterTest {
         }
 
         fix(130.0, 0)
-        fix(60.0, 15_000)
-        for (seconds in 30L..600L step 15) {
-            fix(if (seconds % 2 == 0L) 50.0 else 70.0, seconds * 1_000)
+        fix(60.0, 10_000)
+        for (seconds in 20L..600L step 10) {
+            fix(if (seconds % 20 == 0L) 50.0 else 70.0, seconds * 1_000)
         }
 
         assertEquals(
             listOf(
                 0L to emptyList(),
-                15L to emptyList(),
-                75L to listOf(PlaceTransition("home", TransitionKind.Enter)),
+                10L to emptyList(),
+                30L to listOf(PlaceTransition("home", TransitionKind.Enter)),
             ),
             sent,
         )

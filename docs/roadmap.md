@@ -42,6 +42,8 @@ accept for now.
   Doze they then arrive late, place notifications too. At most one push every 4 minutes goes to a
   member, and only while somebody looks. To be measured on real phones.
 - The server can tell roughly how fast a moving member goes, from the time between its posts.
-- A place crossed without stopping can be missed: moving fixes are 2 to 15 s apart, and a
-  crossing is announced only after a minute on the new side, about a minute late.
-- A GPS jump outside a place, followed by stopping within the minute, is announced as a crossing.
+- A place crossed without stopping can be missed: moving fixes are 2 to 10 s apart, and a
+  crossing is announced only after 15 s on the new side, so 15 to 20 s late.
+- A car that takes longer than that to pass through a place, a large one or in a queue, is announced
+  as arriving and leaving.
+- A GPS jump outside a place, followed by stopping within 15 s, is announced as a crossing.

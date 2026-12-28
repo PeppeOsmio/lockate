@@ -12,7 +12,7 @@ which fixes are sent.
 
 ```mermaid
 stateDiagram-v2
-    Moving: Moving<br/>GPS every 2 to 15 s by activity, a post every 25 m
+    Moving: Moving<br/>GPS every 2 to 10 s by activity, a post every 25 m
     Still: Still<br/>one accurate fix of where we stopped, then the GPS is off
     Moving --> Still: Activity Recognition says still
     Still --> Moving: activity changes (sent at once)
@@ -28,11 +28,11 @@ different threads. The GPS runs at the pace of the activity (`fixIntervalMillis`
 |---|---|
 | In a vehicle, by bike | 2 s |
 | Unknown | 5 s, or 60 s after 5 minutes in one spot |
-| On foot | 15 s |
+| On foot | 10 s |
 
 Every fix goes to the group's geofence tracker, but only some are posted (`SendFilter`): the ones at
 least 25 m from the last one the server got, the ones that bring a place event or a new activity.
-So a car in town posts every 2 s or so, a walk about every half a minute (every second fix), and a
+So a car in town posts every 2 s or so, a walk about every 20 s (every second fix), and a
 red light nothing. Much less than 25 m would be within the error of the GPS, and post moves that
 nobody made. After a failed post the next ones wait 10 s, so a server that is down isn't asked at
 every fix.
@@ -55,7 +55,7 @@ is posted, and there is no connection state to clean up.
 **Still.** `PositionProvider` posts the last good fix at once, if it is recent and accurate and no
 newer one, however poor, says that we were already somewhere else (a garage reached from the street:
 further than twice the two accuracies together). On foot
-it may be 15 s old, so the GPS then takes one accurate fix of where we are, for at most 20 s, and
+it may be 10 s old, so the GPS then takes one accurate fix of where we are, for at most 20 s, and
 goes off. Nothing else is sent until we move or somebody asks. The fixes the map takes for our own
 dot are remembered, without sending them, and a poor one never replaces an accurate one: we haven't
 moved.
@@ -100,7 +100,7 @@ be announced as leaving.
 ## Why we filter by distance
 
 Fused can filter by itself (`setMinUpdateDistanceMeters`), but then it also hides the fixes in
-between from the geofence tracker, which needs a second one a minute after a crossing: arriving
+between from the geofence tracker, which needs another one 15 s after a crossing: arriving
 home and walking around the house was announced only at the next 25 m, or never. iOS would have the
 same choice, and the same filter on the app's side works there too.
 
