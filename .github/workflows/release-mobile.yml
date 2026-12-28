@@ -47,7 +47,7 @@ jobs:
         run: |
           IFS=. read -r major minor patch <<< "${VERSION%%-*}"
           ./gradlew assembleProdRelease -PversionName="$VERSION" -PversionCode=$((major * 1000000 + minor * 1000 + patch))
-      - name: Verify and rename APKs
+      - name: Verify and rename APKs, pack the R8 mapping
         working-directory: mobile_app/app/build/outputs/apk/prod/release
         run: |
           apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
@@ -67,13 +67,15 @@ jobs:
             echo "expected 4 APKs, found $count" >&2
             exit 1
           fi
+          # Turns the shortened names in a crash's stack trace back into ours
+          gzip -9c ../../../mapping/prodRelease/mapping.txt > "lockate-$VERSION-mapping.txt.gz"
       - name: Publish GitHub release
         working-directory: mobile_app/app/build/outputs/apk/prod/release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" lockate-*.apk --clobber
+            gh release upload "$GITHUB_REF_NAME" lockate-*.apk lockate-*-mapping.txt.gz --clobber
           else
             prerelease=()
             if [[ "$VERSION" == *-* ]]; then
@@ -84,5 +86,5 @@ jobs:
             if previous=$(git describe --tags --abbrev=0 --match 'mobile-v*' "$GITHUB_REF_NAME^" 2>/dev/null); then
               notes_start=(--notes-start-tag "$previous")
             fi
-            gh release create "$GITHUB_REF_NAME" --title "Mobile $VERSION" --generate-notes "${notes_start[@]}" "${prerelease[@]}" lockate-*.apk
+            gh release create "$GITHUB_REF_NAME" --title "Mobile $VERSION" --generate-notes "${notes_start[@]}" "${prerelease[@]}" lockate-*.apk lockate-*-mapping.txt.gz
           fi
