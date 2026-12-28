@@ -59,6 +59,7 @@ class PositionProviderTest {
         val activity = MutableStateFlow(UserActivity.Unknown)
         var gpsCollectors = 0
         val gpsActivities = mutableListOf<UserActivity>()
+        val log = mutableListOf<String>()
 
         fun provider(scope: TestScope) =
             PositionProvider(
@@ -69,6 +70,7 @@ class PositionProviderTest {
                 passiveFixes = { passive },
                 oneShotFixes = { oneShot },
                 activities = { activity },
+                log = { log += it },
                 now = { scope.testScheduler.currentTime },
             )
     }
@@ -275,6 +277,7 @@ class PositionProviderTest {
         fakes.gps.emit(fix(1.0, 80f, 0))
         runCurrent()
         assertTrue(positions.isEmpty())
+        assertEquals(listOf("gps fix dropped accuracy=80 speed=- speedAcc=-"), fakes.log)
 
         advanceTimeBy(STALE_FIX_MILLIS + 1)
         fakes.gps.emit(fix(2.0, 80f, currentTime))

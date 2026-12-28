@@ -1,6 +1,7 @@
 package com.peppeosmio.lockate.domain
 
 import java.util.Locale
+import kotlin.math.roundToInt
 
 data class LocationFix(
     val coordinates: Coordinates,
@@ -12,8 +13,8 @@ data class LocationFix(
     // how far off the speed may be; only logged, to see how noisy the speed is
     val speedAccuracyMetersPerSecond: Float? = null,
 ) {
-    fun speedForLog(): String {
+    fun forLog(): String {
         fun format(value: Float?) = value?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "-"
-        return "speed=${format(speedMetersPerSecond)} speedAcc=${format(speedAccuracyMetersPerSecond)}"
+        return "accuracy=${accuracyMeters.roundToInt()} speed=${format(speedMetersPerSecond)} speedAcc=${format(speedAccuracyMetersPerSecond)}"
     }
 }

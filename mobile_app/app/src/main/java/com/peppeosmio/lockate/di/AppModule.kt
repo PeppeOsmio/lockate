@@ -187,6 +187,7 @@ val appModule = module {
             passiveFixes = locationService::getPassiveLocationUpdates,
             oneShotFixes = locationService::getMapLocationUpdates,
             activities = activityService::getActivityUpdates,
+            log = get<SendLoopLog>()::log,
         )
     }
 

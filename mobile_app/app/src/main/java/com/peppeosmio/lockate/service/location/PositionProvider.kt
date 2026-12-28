@@ -70,6 +70,7 @@ class PositionProvider(
     private val passiveFixes: () -> Flow<LocationFix>,
     private val oneShotFixes: () -> Flow<LocationFix>,
     private val activities: () -> Flow<UserActivity>,
+    private val log: (String) -> Unit,
     // the clock of LocationFix.atMillis
     private val now: () -> Long = SystemClock::elapsedRealtime,
 ) {
@@ -186,7 +187,11 @@ class PositionProvider(
             send(Position(it, isFresh = false, activity))
         }
         gpsFixes(activity)
-            .filter { it.isAccurate || lacksAccurateFix(movingSince) }
+            .filter { fix ->
+                (fix.isAccurate || lacksAccurateFix(movingSince)).also { counts ->
+                    if (!counts) log("gps fix dropped ${fix.forLog()}")
+                }
+            }
             .collect { fix ->
                 lastGoodFix = fix
                 send(Position(fix, isFresh = true, activity))
