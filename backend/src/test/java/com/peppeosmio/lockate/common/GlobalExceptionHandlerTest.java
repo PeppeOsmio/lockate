@@ -108,13 +108,25 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  void handleException_anyOtherException_returns500WithItsMessage() {
+  void handleException_anyOtherException_isLoggedAndKeptFromTheClient() {
     var request = new ServletWebRequest(new MockHttpServletRequest());
+    var logger = (Logger) LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    var appender = new ListAppender<ILoggingEvent>();
+    appender.start();
+    logger.addAppender(appender);
 
-    var response = handler.handleException(new RuntimeException("boom"), request);
+    try {
+      var response = handler.handleException(new RuntimeException("boom"), request);
 
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-    assertThat(response.getBody().error()).isEqualTo("boom");
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+      assertThat(response.getBody().error()).isEqualTo("internal_error");
+    } finally {
+      logger.detachAppender(appender);
+    }
+
+    assertThat(appender.list)
+        .singleElement()
+        .satisfies(event -> assertThat(event.getThrowableProxy().getMessage()).isEqualTo("boom"));
   }
 
   @RestController
