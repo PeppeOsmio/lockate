@@ -18,13 +18,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal const val GOOD_ACCURACY_METERS = 30f
 internal const val STALE_FIX_MILLIS = 60_000L
 internal const val STILL_ACQUIRE_MILLIS = 20_000L
 internal const val ANSWER_MILLIS = 15_000L
-
-private val LocationFix.isAccurate
-    get() = accuracyMeters <= GOOD_ACCURACY_METERS
 
 // an accuracy is the radius the phone is in two times out of three, so twice that is almost always
 private fun LocationFix.mayBeAt(other: LocationFix) =
@@ -56,14 +52,14 @@ data class Position(
 }
 
 /**
- * Our positions, led by the activity; the send loops choose which ones to post and look for the
- * places we cross in all of them, so a fix counts for both or for neither. While the user moves,
- * every accurate fix of [gpsFixes] is given, and a poor one only when a minute ([STALE_FIX_MILLIS])
- * has passed without an accurate one: the minute starts when they begin to move or we begin to
- * look, so a poor first fix can't fake a departure. When they stop, the last good fix is given at
- * once if it's recent; on foot it may be some seconds old, so the GPS then takes one accurate fix
- * of where they are, for at most [STILL_ACQUIRE_MILLIS], and goes off: nothing else comes until
- * they move. A change of activity is given at once, with the last good fix.
+ * Our positions, led by the activity; the send loops choose which ones to post, and the geofence
+ * tracker looks for the places we cross in the accurate ones. While the user moves, every accurate
+ * fix of [gpsFixes] is given, and a poor one only when a minute ([STALE_FIX_MILLIS]) has passed
+ * without an accurate one: the minute starts when they begin to move or we begin to look, so a poor
+ * first fix doesn't move them on the map. When they stop, the last good fix is given at once if
+ * it's recent; on foot it may be some seconds old, so the GPS then takes one accurate fix of where
+ * they are, for at most [STILL_ACQUIRE_MILLIS], and goes off: nothing else comes until they move. A
+ * change of activity is given at once, with the last good fix.
  */
 class PositionProvider(
     private val gpsFixes: (UserActivity) -> Flow<LocationFix>,

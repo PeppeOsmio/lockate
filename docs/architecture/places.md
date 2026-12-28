@@ -29,12 +29,14 @@ Crossings are computed by the member who crosses, never by the server (it can't 
 or by the receivers (they'd need our positions continuously). `GeofenceTracker`, one per group,
 tracks only ourselves:
 
-- it feeds on our own fixes, the same that can be posted: up to 30 m of accuracy, or poorer after
-  a minute without an accurate one ([Sending positions](sending.md#modes)). The moving ones come 2 to
+- it feeds on our own accurate fixes, up to 30 m, and never on the poorer ones the map takes when
+  there is nothing better: an imprecise position would send the others annoying and false
+  notifications, that we left home while we sit in it. The price is that a crossing where no
+  accurate fix comes is announced late, or never. The moving fixes come 2 to
   10 s apart by activity, or 60 s when it is unknown and we have been in one spot for 5 minutes
   ([Sending positions](sending.md#modes)), whether they are posted or not, so a quick pass by a
   small place may get no fix inside it;
-- one fix doesn't make a crossing: a poor GPS indoors can put a fix far outside the building,
+- one fix doesn't make a crossing: indoors even a fix that says it is accurate can be far outside,
   and everyone would be told we left. A crossing waits until a fix at least 20 s later
   (`SETTLE_MILLIS`) is still on the new side, so a jump out and back, or a pass through a place
   in under 20 s, is never announced. The wait starts at the first fix
@@ -82,7 +84,7 @@ stateDiagram-v2
 - A failed post changes nothing, so the next position recomputes and resends the same transitions.
 - An entry and an exit both unconfirmed cancel out and are never sent.
 - The 5 minutes run from the crossing, also while it waits for a later fix: one with no
-  fix that counts after it for 5 minutes is taken as true and never announced.
+  accurate fix after it for 5 minutes is taken as true and never announced.
 - One unconfirmed for 5 minutes is dropped: receivers use the server's time, and a late "arrived
   home" would be wrong.
 - The confirmed state is only in memory: after the process restarts the tracker reseeds silently,

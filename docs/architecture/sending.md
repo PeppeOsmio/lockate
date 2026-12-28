@@ -31,15 +31,13 @@ different threads. The GPS runs at the pace of the activity (`fixIntervalMillis`
 | On foot | 10 s |
 
 **Accurate and poor fixes.** Android gives each fix an accuracy, the radius we are in about two
-times out of three. Up to 30 m (`GOOD_ACCURACY_METERS`) a fix is accurate and always counts. A
-poorer one counts only when we have been moving for a minute without an accurate one, since it is
-then better than nothing. The rule is one for places and positions, in `PositionProvider`: a fix
-goes both to the geofence tracker and to the posts, or is dropped. The tracker used to have a limit
-of its own (50 m), and a fix good for one and not for the other made them disagree on where we
-were. There is no upper limit: after a minute without anything better, in a basement for example, a
-fix from the cell towers hundreds of metres off counts too, and can announce a false crossing.
+times out of three. Up to 30 m a fix is accurate (`LocationFix.isAccurate`), for places and
+positions alike. On the move a poorer one is dropped, unless a minute has passed without an accurate
+one: on the map it is then better than nothing, however poor. [Places](places.md) never use it, so
+an imprecise position can't send annoying and false notifications.
 
-Every fix that counts goes to the group's geofence tracker, but only some are posted (`SendFilter`): the ones at
+Every fix that isn't dropped goes to the group's geofence tracker, which uses the accurate ones, but
+only some are posted (`SendFilter`): the ones at
 least 25 m from the last one the server got, the ones that bring a place event or a new activity.
 So a car in town posts every 2 s or so, a walk about every 20 s (every second fix), and a
 red light nothing. Much less than 25 m would be within the error of the GPS, and post moves that
@@ -69,9 +67,8 @@ dot are remembered, without sending them, and a poor one never replaces an accur
 moved.
 
 **Moving again.** The new activity is posted at once with the last good fix. The minute without
-an accurate fix starts here, however old the last one is, so a poor first fix can't fake a
-departure. It starts with the sharing too, so a poor first fix doesn't put us on the wrong side of a
-place.
+an accurate fix starts here, however old the last one is, so a poor first fix doesn't
+move us on the map. It starts with the sharing too.
 
 **Starting.** The activity starts unknown, which counts as moving, and the Activity Recognition
 transitions only report changes: a phone already still when the request is made (sharing turned

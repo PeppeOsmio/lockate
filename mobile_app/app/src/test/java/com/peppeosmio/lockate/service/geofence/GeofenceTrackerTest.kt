@@ -37,10 +37,11 @@ class GeofenceTrackerTest {
     // a fix, by default a second after the last one, whose transitions the server gets at once
     private fun GeofenceTracker.update(
         position: Coordinates,
+        accuracy: Float = 10f,
         at: Long = now + 1_000,
         activity: UserActivity = UserActivity.OnFoot,
     ) =
-        update(LocationFix(position, 10f, at), activity, at).also {
+        update(LocationFix(position, accuracy, at), activity, at).also {
             now = at
             confirm(it, at)
         }
@@ -111,6 +112,69 @@ class GeofenceTrackerTest {
         assertTrue(
             tracker.update(north(-600.0), at = now + GeofenceTracker.SETTLE_MILLIS).isEmpty()
         )
+    }
+
+    @Test
+    fun `a fix over 30 m of accuracy crosses nothing, however many follow`() {
+        val tracker = tracker(home)
+        tracker.update(north(10.0), accuracy = 30f)
+
+        repeat(10) {
+            assertTrue(
+                tracker
+                    .update(
+                        north(300.0),
+                        accuracy = 31f,
+                        at = now + GeofenceTracker.SETTLE_MILLIS,
+                    )
+                    .isEmpty()
+            )
+        }
+        assertEquals(listOf(exit("home")), tracker.settle(north(300.0)))
+    }
+
+    @Test
+    fun `a poor fix doesn't settle a crossing`() {
+        val tracker = tracker(home)
+        tracker.update(north(10.0))
+        tracker.unsent(north(300.0))
+
+        assertTrue(
+            tracker
+                .update(north(300.0), accuracy = 80f, at = now + GeofenceTracker.SETTLE_MILLIS)
+                .isEmpty()
+        )
+        assertEquals(listOf(exit("home")), tracker.update(north(300.0)))
+    }
+
+    @Test
+    fun `standing up and sitting down with only a poor fix announces nothing`() {
+        val tracker = tracker(home)
+        tracker.update(north(10.0))
+
+        assertTrue(tracker.update(north(150.0), accuracy = 80f).isEmpty())
+        assertTrue(
+            tracker.update(north(150.0), accuracy = 80f, activity = UserActivity.Still).isEmpty()
+        )
+    }
+
+    @Test
+    fun `a poor first fix while still doesn't say which places we are in`() {
+        val tracker = tracker(home)
+        tracker.update(north(150.0), accuracy = 80f, activity = UserActivity.Still)
+
+        assertTrue(tracker.settle(north(10.0)).isEmpty())
+        assertEquals(listOf(exit("home")), tracker.settle(north(300.0)))
+    }
+
+    @Test
+    fun `a poor fix still returns the unconfirmed transitions`() {
+        val tracker = tracker(home)
+        tracker.update(north(10.0))
+        tracker.unsent(north(300.0))
+        tracker.unsent(north(300.0), at = now + GeofenceTracker.SETTLE_MILLIS)
+
+        assertEquals(listOf(exit("home")), tracker.update(north(10.0), accuracy = 80f))
     }
 
     @Test
