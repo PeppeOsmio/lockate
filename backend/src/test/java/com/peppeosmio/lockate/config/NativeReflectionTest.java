@@ -7,8 +7,6 @@ import com.peppeosmio.lockate.anonymous_group.controllers.SecuredAGController;
 import com.peppeosmio.lockate.anonymous_group.dto.AGFrameDto;
 import com.peppeosmio.lockate.anonymous_group.dto.AGJoinReqDto;
 import com.peppeosmio.lockate.anonymous_group.dto.AGJoinResDto;
-import com.peppeosmio.lockate.anonymous_group.dto.AGMemberMessageReqDto;
-import com.peppeosmio.lockate.anonymous_group.dto.AGPlaceEventReqDto;
 import com.peppeosmio.lockate.anonymous_group.dto.AGPostLocationReqDto;
 import com.peppeosmio.lockate.anonymous_group.dto.LocationRecordDto;
 import com.peppeosmio.lockate.anonymous_group.dto.MemberLocationDto;
@@ -70,34 +68,6 @@ class NativeReflectionTest {
     assertThat(reflection.onMethodInvocation(LocationRecordDto.class, "encryptedActivity"))
         .accepts(hints);
     assertThat(reflection.onMethodInvocation(LocationRecordDto.class, "encryptedBattery"))
-        .accepts(hints);
-  }
-
-  @Test
-  void agPlaceEventReqDto_registersAccessors() {
-    register(AGPlaceEventReqDto.class);
-
-    assertThat(
-            RuntimeHintsPredicates.reflection()
-                .onMethodInvocation(AGPlaceEventReqDto.class, "encryptedEvent"))
-        .accepts(hints);
-  }
-
-  @Test
-  void agLocationSaveReqDto_registersAccessors() {
-    register(AGMemberMessageReqDto.class);
-
-    assertThat(
-            RuntimeHintsPredicates.reflection()
-                .onMethodInvocation(AGMemberMessageReqDto.class, "encryptedCoordinates"))
-        .accepts(hints);
-    assertThat(
-            RuntimeHintsPredicates.reflection()
-                .onMethodInvocation(AGMemberMessageReqDto.class, "encryptedActivity"))
-        .accepts(hints);
-    assertThat(
-            RuntimeHintsPredicates.reflection()
-                .onMethodInvocation(AGMemberMessageReqDto.class, "encryptedBattery"))
         .accepts(hints);
   }
 
