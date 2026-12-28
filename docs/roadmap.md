@@ -43,7 +43,8 @@ accept for now.
   member, and only while somebody looks. To be measured on real phones.
 - The server can tell roughly how fast a moving member goes, from the time between its posts.
 - A place crossed without stopping can be missed: moving fixes are 2 to 10 s apart, and a
-  crossing is announced only after 15 s on the new side, so 15 to 20 s late.
-- A car that takes longer than that to pass through a place, a large one or in a queue, is announced
-  as arriving and leaving.
+  crossing is announced only after a fix 15 s later on the new side: about 15 to 20 s late by car, 20 to
+  30 s on foot.
+- A car that takes over 15 s to pass through a place is announced as arriving and leaving: below
+  about 48 km/h for a radius of 100 m. A wait chosen for each place could fix it.
 - A GPS jump outside a place, followed by stopping within 15 s, is announced as a crossing.

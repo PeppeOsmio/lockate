@@ -36,10 +36,12 @@ tracks only ourselves:
 - one fix doesn't make a crossing: a poor GPS indoors can put a fix far outside the building,
   and everyone would be told we left. A crossing waits until a fix at least 15 s later
   (`SETTLE_MILLIS`) is still on the new side, so a jump out and back, or a pass through a place
-  in under 15 s, is never announced. On foot that is the third fix in a row, about 20 s after the
-  crossing: 15 s and not 20 leaves room for a fix that comes a little early, which would otherwise
-  cost another 10 s. It was a minute, which made every arrival late. Much less than 15 s would
-  announce a car driving past: at 50 km/h it crosses a place of 100 m of radius in about 12 s;
+  in under 15 s, is never announced. The wait starts at the first fix
+  across, not at the edge. On foot the third fix in a row settles it, so the others know 20 to 30 s
+  after the crossing: 15 s and not 20 leaves room for a fix that comes a little early, which would
+  otherwise cost another 10 s. It was a minute, which made every arrival late. The price is a car
+  driving past: with the margins it is inside a place of 100 m of radius for 200 m, so below about
+  48 km/h it is announced as arriving and leaving;
 - while Activity Recognition says we are still, fixes cross nothing: we can't have left, and a
   still phone indoors is where most jumps happen. Turning still settles at once the crossings
   waiting for a later fix, since we stopped on their side: arriving home and sitting down
