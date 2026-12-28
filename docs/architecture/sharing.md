@@ -55,6 +55,7 @@ only says who they are, and the age of their position says how much to trust it.
 | Where | What it says |
 |---|---|
 | Lists and the member's sheet | "Updated 3 h ago", "Updated just now" under a minute |
+| The map's list, for a member in a place | the place and the age: "Home · 3 h ago" |
 | On the map, up to 10 minutes | only the name |
 | On the map, past 10 minutes | the age under the name (`markerAge`) |
 | Everywhere, from 12 hours | the same, and the avatar is faded, without the badge of how they moved (`isPositionOld`) |

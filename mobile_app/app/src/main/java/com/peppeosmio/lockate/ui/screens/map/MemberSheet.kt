@@ -118,6 +118,7 @@ fun MemberHeader(
         NameLine(
             name = member.name,
             suffix = if (isMe) stringResource(R.string.map_you) else null,
+            modifier = Modifier.semantics(mergeDescendants = true) {},
             style = MaterialTheme.typography.titleLarge,
         )
         MemberStatusLine(
@@ -262,10 +263,17 @@ fun MemberSettingsHeader(
         onBack = onBack,
         backDescription = stringResource(R.string.common_back),
     ) {
-        NameLine(
-            name = member.name,
-            suffix = stringResource(R.string.map_settings),
+        // one text, so a long title loses "Settings" and not whose they are
+        Text(
+            buildAnnotatedString {
+                append(member.name)
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                    append(" · " + stringResource(R.string.map_settings))
+                }
+            },
             style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
