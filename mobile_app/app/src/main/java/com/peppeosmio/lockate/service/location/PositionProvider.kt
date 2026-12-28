@@ -20,7 +20,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal const val GOOD_ACCURACY_METERS = 30f
 internal const val STALE_FIX_MILLIS = 60_000L
-internal const val WARM_UP_MILLIS = 20_000L
 internal const val STILL_ACQUIRE_MILLIS = 20_000L
 internal const val ANSWER_MILLIS = 15_000L
 
@@ -57,13 +56,14 @@ data class Position(
 }
 
 /**
- * Our positions, led by the activity; the send loops choose which ones to post. While the user
- * moves, every fix of [gpsFixes] is given. When they stop, the last good fix is given at once if
- * it's recent; on foot it may be some seconds old, so the GPS then takes one accurate fix of where
- * they are, for at most [STILL_ACQUIRE_MILLIS], and goes off: nothing else comes until they move.
- * When the user moves again the GPS is back, and the last good fix is held until an accurate one
- * arrives (at most [WARM_UP_MILLIS]). A change of activity is given at once, with the last good fix
- * if the GPS hasn't answered yet.
+ * Our positions, led by the activity; the send loops choose which ones to post and look for the
+ * places we cross in all of them, so a fix counts for both or for neither. While the user moves,
+ * every accurate fix of [gpsFixes] is given, and a poor one only when a minute ([STALE_FIX_MILLIS])
+ * has passed without an accurate one: the minute starts when they begin to move or we begin to
+ * look, so a poor first fix can't fake a departure. When they stop, the last good fix is given at
+ * once if it's recent; on foot it may be some seconds old, so the GPS then takes one accurate fix
+ * of where they are, for at most [STILL_ACQUIRE_MILLIS], and goes off: nothing else comes until
+ * they move. A change of activity is given at once, with the last good fix.
  */
 class PositionProvider(
     private val gpsFixes: (UserActivity) -> Flow<LocationFix>,
@@ -85,24 +85,24 @@ class PositionProvider(
         lastGoodFix = pickGoodFix(lastGoodFix, fix)
     }
 
-    /** On the move an accurate fix is dropped for a poor one that says we are somewhere else */
-    private fun rememberMoving(fix: LocationFix) {
-        lastGoodFix = pickGoodFix(lastGoodFix?.takeIf(fix::mayBeAt), fix)
-    }
-
     // a fix from before the send loop stopped may be somewhere else
     private fun recentFix() = lastGoodFix?.takeIf { now() - it.atMillis <= STALE_FIX_MILLIS }
+
+    private fun lacksAccurateFix(movingSince: Long) =
+        now() - movingSince > STALE_FIX_MILLIS && recentFix()?.isAccurate != true
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun positions(): Flow<Position> = flow {
         var previous: UserActivity? = null
+        var movingSince = now()
         emitAll(
             activities().distinctUntilChanged().flatMapLatest { activity ->
                 val resumedFromStill = previous == UserActivity.Still
+                if (resumedFromStill) movingSince = now()
                 previous = activity
                 lastActivity = activity
                 if (activity == UserActivity.Still) stillPositions()
-                else movingPositions(activity, resumedFromStill)
+                else movingPositions(activity, resumedFromStill, movingSince)
             }
         )
     }
@@ -176,21 +176,22 @@ class PositionProvider(
         }
     }
 
-    private fun movingPositions(activity: UserActivity, resumedFromStill: Boolean): Flow<Position> =
-        channelFlow {
-            val warmUpEnd = now() + WARM_UP_MILLIS
-            // captured now: after a long stillness the first inaccurate fix replaces the stale one
-            var held = if (resumedFromStill) lastGoodFix else null
-            (held ?: recentFix())?.let { send(Position(it, isFresh = false, activity)) }
-            gpsFixes(activity).collect { fix ->
-                rememberMoving(fix)
-                if (fix.isAccurate || now() >= warmUpEnd) held = null
-                send(
-                    held?.let { Position(it, isFresh = false, activity) }
-                        ?: Position(fix, isFresh = true, activity)
-                )
-            }
+    private fun movingPositions(
+        activity: UserActivity,
+        resumedFromStill: Boolean,
+        movingSince: Long,
+    ): Flow<Position> = channelFlow {
+        // however old, a still phone hadn't moved from it
+        (if (resumedFromStill) lastGoodFix else recentFix())?.let {
+            send(Position(it, isFresh = false, activity))
         }
+        gpsFixes(activity)
+            .filter { it.isAccurate || lacksAccurateFix(movingSince) }
+            .collect { fix ->
+                lastGoodFix = fix
+                send(Position(fix, isFresh = true, activity))
+            }
+    }
         // Fused gives a new request the fix we may have just sent
         .distinctUntilChangedBy { it.fix }
 }

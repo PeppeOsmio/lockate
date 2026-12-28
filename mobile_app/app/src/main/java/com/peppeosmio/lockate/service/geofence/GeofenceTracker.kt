@@ -11,8 +11,9 @@ import kotlin.math.min
 /**
  * Tells when we enter or leave the places of a group, from our own fixes. Entering needs to get
  * [HYSTERESIS_MAX_METERS] (at most a fifth of the radius) inside the place and leaving that far
- * outside, so a GPS jittering on the edge doesn't produce a burst of events, and fixes less
- * accurate than [MAX_ACCURACY_METERS] are ignored.
+ * outside, so a GPS jittering on the edge doesn't produce a burst of events. Which fixes are
+ * accurate enough is up to
+ * [PositionProvider][com.peppeosmio.lockate.service.location.PositionProvider].
  *
  * A poor GPS indoors can put a fix far outside the building, so one fix isn't enough: a crossing is
  * announced once a fix at least [SETTLE_MILLIS] later is still on the new side, and a jump out and
@@ -98,11 +99,7 @@ class GeofenceTracker {
         isStopFix: Boolean = false,
     ): List<PlaceTransition> {
         val isStill = activity == UserActivity.Still
-        if (
-            fix.accuracyMeters <= MAX_ACCURACY_METERS && (!isStill || isStopFix || position == null)
-        ) {
-            see(fix, nowMillis)
-        }
+        if (!isStill || isStopFix || position == null) see(fix, nowMillis)
         if (isStill) unsettledSince.clear()
         return pending(nowMillis)
     }
@@ -187,10 +184,8 @@ class GeofenceTracker {
 
     companion object {
         private const val HYSTERESIS_MAX_METERS = 20.0
-        const val MAX_ACCURACY_METERS = 50f
         const val MAX_PENDING_MILLIS = 5 * 60_000L
-        // the third fix on foot, 10 s apart, with room for one that comes early; much less would
-        // announce a car driving past a place
-        const val SETTLE_MILLIS = 15_000L
+        // two or three fixes more on foot; much less would announce a car driving past a place
+        const val SETTLE_MILLIS = 20_000L
     }
 }
