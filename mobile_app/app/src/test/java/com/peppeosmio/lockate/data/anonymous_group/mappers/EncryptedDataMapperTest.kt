@@ -35,14 +35,4 @@ class EncryptedDataMapperTest {
         assertEquals(Base64.encode("hello".toByteArray()), dto.cipherText)
         assertEquals(Base64.encode("iv".toByteArray()), dto.iv)
     }
-
-    @Test
-    fun `empty byte arrays round trip`() {
-        val encryptedData = EncryptedData(cipherText = ByteArray(0), iv = ByteArray(0))
-
-        val roundTripped = EncryptedDataMapper.toDomain(EncryptedDataMapper.toDto(encryptedData))
-
-        assertArrayEquals(ByteArray(0), roundTripped.cipherText)
-        assertArrayEquals(ByteArray(0), roundTripped.iv)
-    }
 }

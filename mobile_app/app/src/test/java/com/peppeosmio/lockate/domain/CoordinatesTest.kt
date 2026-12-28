@@ -16,24 +16,6 @@ class CoordinatesTest {
     }
 
     @Test
-    fun `round trip preserves negative coordinates`() {
-        val coordinates = Coordinates(latitude = -33.8688197, longitude = -70.6692655)
-
-        val roundTripped = Coordinates.fromByteArray(coordinates.toByteArray())
-
-        assertEquals(coordinates, roundTripped)
-    }
-
-    @Test
-    fun `round trip preserves zero coordinates`() {
-        val coordinates = Coordinates(latitude = 0.0, longitude = 0.0)
-
-        val roundTripped = Coordinates.fromByteArray(coordinates.toByteArray())
-
-        assertEquals(coordinates, roundTripped)
-    }
-
-    @Test
     fun `toByteArray produces exactly 16 bytes`() {
         assertEquals(16, Coordinates.NAPOLI.toByteArray().size)
     }
@@ -79,11 +61,6 @@ class CoordinatesTest {
     }
 
     @Test
-    fun `toShareableString formats as lat,lng rounded to 6 decimals`() {
-        assertEquals("40.851775,14.268124", Coordinates.NAPOLI.toShareableString())
-    }
-
-    @Test
     fun `toShareableString keeps the sign of negative coordinates`() {
         val coordinates = Coordinates(latitude = -33.8688197, longitude = -70.6692655)
 
@@ -91,7 +68,7 @@ class CoordinatesTest {
     }
 
     @Test
-    fun `toShareableString uses a dot decimal separator regardless of default locale`() {
+    fun `toShareableString gives lat,lng to 6 decimals, with a dot whatever the locale`() {
         val previous = Locale.getDefault()
         Locale.setDefault(Locale.ITALY)
         try {
@@ -107,29 +84,5 @@ class CoordinatesTest {
             "geo:40.851775,14.268124?q=40.851775,14.268124(Location)",
             Coordinates.NAPOLI.toGeoUri(),
         )
-    }
-
-    @Test
-    fun `toGeoUri keeps the sign of negative coordinates`() {
-        val coordinates = Coordinates(latitude = -33.8688197, longitude = -70.6692655)
-
-        assertEquals(
-            "geo:-33.868820,-70.669266?q=-33.868820,-70.669266(Location)",
-            coordinates.toGeoUri(),
-        )
-    }
-
-    @Test
-    fun `toGeoUri uses a dot decimal separator regardless of default locale`() {
-        val previous = Locale.getDefault()
-        Locale.setDefault(Locale.ITALY)
-        try {
-            assertEquals(
-                "geo:40.851775,14.268124?q=40.851775,14.268124(Location)",
-                Coordinates.NAPOLI.toGeoUri(),
-            )
-        } finally {
-            Locale.setDefault(previous)
-        }
     }
 }

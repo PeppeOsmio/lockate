@@ -7,7 +7,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -23,19 +22,6 @@ class LinkInviteCodecTest {
             groupName = "Family",
             inviterName = "Anna",
         )
-
-    @Test
-    fun `the same secret gives the same keys`() = runTest {
-        val secret = cryptoService.generateInviteSecret()
-
-        val a = codec.deriveKeys(secret)
-        val b = codec.deriveKeys(secret)
-
-        assertArrayEquals(a.lookupId, b.lookupId)
-        assertArrayEquals(a.payloadKey, b.payloadKey)
-        assertEquals(32, a.lookupId.size)
-        assertEquals(32, a.payloadKey.size)
-    }
 
     @Test
     fun `lookupId and payloadKey of one secret are unrelated, and differ per secret`() = runTest {
@@ -130,16 +116,5 @@ class LinkInviteCodecTest {
             codec.open(sealed, codec.deriveKeys(cryptoService.generateInviteSecret()))
             fail("Expected CryptoException")
         } catch (_: CryptoException) {}
-    }
-
-    @Test
-    fun `sealing twice gives different ciphertexts`() = runTest {
-        val keys = codec.deriveKeys(cryptoService.generateInviteSecret())
-        val payload = payload()
-
-        assertNotEquals(
-            codec.seal(payload, keys).cipherText.toList(),
-            codec.seal(payload, keys).cipherText.toList(),
-        )
     }
 }

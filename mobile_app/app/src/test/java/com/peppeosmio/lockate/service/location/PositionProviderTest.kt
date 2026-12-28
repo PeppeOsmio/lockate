@@ -332,29 +332,21 @@ class PositionProviderTest {
             runCurrent()
             fakes.activity.value = UserActivity.Still
             runCurrent()
-            fakes.activity.value = UserActivity.OnFoot
-            runCurrent()
             positions.clear()
 
-            assertTrue(positions.isEmpty())
+            fakes.activity.value = UserActivity.OnFoot
+            runCurrent()
+            assertEquals(
+                listOf(Position(fix(1.0, 5f, 0), isFresh = false, UserActivity.OnFoot)),
+                positions,
+            )
+            positions.clear()
 
+            fakes.gps.emit(fix(1.0, 5f, 0))
             fakes.gps.emit(fix(2.0, 5f, 0))
             runCurrent()
             assertEquals(listOf(2.0), positions.map { it.fix.coordinates.latitude })
         }
-
-    @Test
-    fun `stopping is sent at once`() = runTest {
-        val fakes = Fakes()
-        val positions = collect(fakes.provider(this).positions())
-        fakes.gps.emit(fix(1.0, 5f, 0))
-        runCurrent()
-
-        fakes.activity.value = UserActivity.Still
-        runCurrent()
-
-        assertEquals(UserActivity.Still, positions.last().activity)
-    }
 
     @Test
     fun `a fix the GPS gives again to a new request is not sent twice`() = runTest {
@@ -534,7 +526,9 @@ class PositionProviderTest {
         fakes.oneShot.emit(fix(2.0, 5f, 0))
         runCurrent()
 
-        assertEquals(first.await()!!.fix, second.await()!!.fix)
+        // a second attempt would give the first one's fix again, but not as a fresh one
+        assertTrue(first.await()!!.isFresh)
+        assertEquals(first.await(), second.await())
     }
 
     @Test

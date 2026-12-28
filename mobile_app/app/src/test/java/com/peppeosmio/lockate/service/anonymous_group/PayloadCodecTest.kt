@@ -285,6 +285,16 @@ class PayloadCodecTest {
     }
 
     @Test
+    fun `a place whose radius is not a positive number is rejected`() = runTest {
+        for (radius in listOf(0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY)) {
+            val sent = place(radiusMeters = radius)
+            val encrypted = codec.encryptPlace(sent, key, "group")
+
+            assertCryptoException { codec.decryptPlace(encrypted, key, "group", sent.id) }
+        }
+    }
+
+    @Test
     fun `the centre and the radius of a place can't be swapped`() = runTest {
         val sent = place()
         val encrypted = codec.encryptPlace(sent, key, "group")
@@ -359,15 +369,13 @@ class PayloadCodecTest {
     }
 
     @Test
-    fun `an unpadded name is rejected`() = runTest {
-        val unpadded =
-            cryptoService.encrypt(
-                "Peppe".toByteArray(),
-                key,
-                "lockate-group-name-v1|group".toByteArray(),
-            )
+    fun `a name of another size or without its padding is rejected`() = runTest {
+        for (bytes in listOf("Peppe".toByteArray(), ByteArray(PayloadCodec.NAME_SIZE))) {
+            val unpadded =
+                cryptoService.encrypt(bytes, key, "lockate-group-name-v1|group".toByteArray())
 
-        assertCryptoException { codec.decryptGroupName(unpadded, key, "group") }
+            assertCryptoException { codec.decryptGroupName(unpadded, key, "group") }
+        }
     }
 
     @Test

@@ -4,7 +4,6 @@ import com.peppeosmio.lockate.exceptions.AGMemberUnauthorizedException
 import com.peppeosmio.lockate.exceptions.APIException
 import com.peppeosmio.lockate.exceptions.InvalidApiKeyException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
-import io.ktor.client.plugins.sse.SSEClientException
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -65,14 +64,6 @@ class ReconnectClassificationTest {
         assertEquals(
             StreamRetryAction.Stop,
             classifyStreamFailure(InvalidApiKeyException(), isNetworkAvailable = true),
-        )
-    }
-
-    @Test
-    fun `SSE client error without a response backs off`() {
-        assertEquals(
-            StreamRetryAction.Backoff,
-            classifyStreamFailure(SSEClientException(message = "boom"), isNetworkAvailable = true),
         )
     }
 

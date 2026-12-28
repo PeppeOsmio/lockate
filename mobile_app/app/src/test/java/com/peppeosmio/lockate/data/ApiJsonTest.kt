@@ -49,11 +49,13 @@ class ApiJsonTest {
 
     @Test
     fun `a location record without a battery is read with none`() {
-        val record =
-            apiJson.decodeFromString<EncryptedLocationRecordDto>(
-                """{"encryptedCoordinates":{"cipherText":"c","iv":"i"},"encryptedActivity":{"cipherText":"a","iv":"i"},"encryptedBattery":null,"timestamp":"2026-12-09T10:00:00"}"""
-            )
+        for (battery in listOf("", """"encryptedBattery":null,""")) {
+            val record =
+                apiJson.decodeFromString<EncryptedLocationRecordDto>(
+                    """{"encryptedCoordinates":{"cipherText":"c","iv":"i"},"encryptedActivity":{"cipherText":"a","iv":"i"},$battery"timestamp":"2026-12-09T10:00:00"}"""
+                )
 
-        assertEquals(null, record.encryptedBattery)
+            assertEquals(null, record.encryptedBattery)
+        }
     }
 }

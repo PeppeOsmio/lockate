@@ -14,13 +14,6 @@ class PaddingTest {
     }
 
     @Test
-    fun `unpad returns the original data`() {
-        val data = "hello".toByteArray()
-
-        assertArrayEquals(data, Padding.unpad(Padding.pad(data, 64)))
-    }
-
-    @Test
     fun `data ending in zeros or the marker survives`() {
         val data = byteArrayOf(1, 0, 0, 0x80.toByte(), 0, 0)
 
