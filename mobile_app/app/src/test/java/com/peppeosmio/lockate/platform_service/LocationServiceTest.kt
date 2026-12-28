@@ -144,7 +144,7 @@ class LocationServiceTest {
                         request.intervalMillis / 1_000
                     }
 
-            assertEquals(listOf(2L, 2L, 15L, 5L), seconds)
+            assertEquals(listOf(2L, 2L, 10L, 5L), seconds)
             assertEquals(0, registered.size)
         }
 
@@ -165,7 +165,7 @@ class LocationServiceTest {
 
             val third = collector(UserActivity.InVehicle)
 
-            assertEquals(listOf(15_000L, 2_000L), requests.map { it.intervalMillis })
+            assertEquals(listOf(10_000L, 2_000L), requests.map { it.intervalMillis })
             assertEquals(1, registered.size)
             first.cancelAndJoin()
             second.cancelAndJoin()
@@ -190,7 +190,7 @@ class LocationServiceTest {
 
         val onFoot = collector(UserActivity.OnFoot)
         deliver(location(null, atMillis = 60 * 60_000L))
-        assertEquals(15_000L, requests.last().intervalMillis)
+        assertEquals(10_000L, requests.last().intervalMillis)
         first.cancelAndJoin()
         second.cancelAndJoin()
         onFoot.cancelAndJoin()
@@ -248,7 +248,7 @@ class LocationServiceTest {
         withTimeoutOrNull(1_000) { while (registered.size < 2) delay(5) }
         mapCallback(before).deliver(null)
 
-        assertEquals(15_000L, requestOf[sendLoopCallback]!!.intervalMillis)
+        assertEquals(10_000L, requestOf[sendLoopCallback]!!.intervalMillis)
         map.cancel()
         withTimeoutOrNull(1_000) { while (registered.size > 1) delay(5) }
         assertEquals(setOf(sendLoopCallback), registered.toSet())

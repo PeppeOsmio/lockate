@@ -30,19 +30,22 @@ or by the receivers (they'd need our positions continuously). `GeofenceTracker`,
 tracks only ourselves:
 
 - it feeds on our own fixes and ignores inaccurate ones; the moving ones come 2 to
-  15 s apart by activity, or 60 s when it is unknown and we have been in one spot for 5 minutes
+  10 s apart by activity, or 60 s when it is unknown and we have been in one spot for 5 minutes
   ([Sending positions](sending.md#modes)), whether they are posted or not, so a quick pass by a
   small place may get no fix inside it;
 - one fix doesn't make a crossing: a poor GPS indoors can put a fix far outside the building,
-  and everyone would be told we left. A crossing waits until a fix at least a minute later
+  and everyone would be told we left. A crossing waits until a fix at least 15 s later
   (`SETTLE_MILLIS`) is still on the new side, so a jump out and back, or a pass through a place
-  in under a minute, is never announced;
+  in under 15 s, is never announced. On foot that is the third fix in a row, about 20 s after the
+  crossing: 15 s and not 20 leaves room for a fix that comes a little early, which would otherwise
+  cost another 10 s. It was a minute, which made every arrival late. Much less than 15 s would
+  announce a car driving past: at 50 km/h it crosses a place of 100 m of radius in about 12 s;
 - while Activity Recognition says we are still, fixes cross nothing: we can't have left, and a
   still phone indoors is where most jumps happen. Turning still settles at once the crossings
-  waiting for their second fix, since we stopped on their side: arriving home and sitting down
-  within the minute is announced with the post sent on stopping, since no other fix comes. The
+  waiting for a later fix, since we stopped on their side: arriving home and sitting down
+  within 15 s is announced with the post sent on stopping, since no other fix comes. The
   accurate fix taken as we stop can cross too, but not one taken because somebody asked. A jump outside followed by stopping
-  within the minute is announced, but Activity Recognition takes a while to say still, and
+  within 15 s is announced, but Activity Recognition takes a while to say still, and
   meanwhile the moving fixes usually bring the GPS back inside;
 - it starts silently from the first fix; a place added, moved or resized takes the state of the
   last position the server got from us (if under 5 minutes old), so a crossing made since is
@@ -66,7 +69,7 @@ A place event only ever comes from a position, so it travels in the same request
 ```mermaid
 stateDiagram-v2
     [*] --> Waiting: fix crosses a place
-    Waiting --> Pending: a fix a minute later on the same side, or turning still
+    Waiting --> Pending: a fix 15 s later on the same side, or turning still
     Waiting --> Dropped: a fix back on the old side
     Pending --> Confirmed: post succeeds
     Pending --> Pending: post fails → next fix resends it
@@ -76,7 +79,7 @@ stateDiagram-v2
 
 - A failed post changes nothing, so the next position recomputes and resends the same transitions.
 - An entry and an exit both unconfirmed cancel out and are never sent.
-- The 5 minutes run from the crossing, also while it waits for its second fix: one with no
+- The 5 minutes run from the crossing, also while it waits for a later fix: one with no
   accurate fix after it for 5 minutes is taken as true and never announced.
 - One unconfirmed for 5 minutes is dropped: receivers use the server's time, and a late "arrived
   home" would be wrong.

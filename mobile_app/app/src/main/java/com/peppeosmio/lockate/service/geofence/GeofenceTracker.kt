@@ -19,9 +19,9 @@ import kotlin.math.min
  * back or a quick pass by a place announces nothing. While Activity Recognition says we are still,
  * fixes cross nothing, since we can't have left: a still phone indoors is where most jumps happen.
  * The one exception is the accurate fix taken as we stop: the moving ones come seconds apart, so it
- * may be the first inside the place. Turning still settles the crossings waiting for their second
- * fix instead, because we stopped on their side: arriving home and sitting down within the minute
- * is announced, and no other fix would come.
+ * may be the first inside the place. Turning still settles the crossings waiting for a later fix
+ * instead, because we stopped on their side: arriving home and sitting down at once is announced,
+ * and no other fix would come.
  *
  * The first fix takes the state of our position without announcing anything, so nobody is told
  * about an arrival that happened hours ago. A place that is new, moved or resized takes the state
@@ -87,8 +87,8 @@ class GeofenceTracker {
     /**
      * The transitions the server hasn't confirmed yet, after taking [fix] into account. While
      * [activity] is still, [fix] only sets the state when there is none yet, and the crossings
-     * waiting for their second fix are settled at once. [isStopFix]: [fix] is the one of where we
-     * just stopped, which can cross.
+     * waiting for a later fix are settled at once. [isStopFix]: [fix] is the one of where we just
+     * stopped, which can cross.
      */
     @Synchronized
     fun update(
@@ -189,6 +189,8 @@ class GeofenceTracker {
         private const val HYSTERESIS_MAX_METERS = 20.0
         const val MAX_ACCURACY_METERS = 50f
         const val MAX_PENDING_MILLIS = 5 * 60_000L
-        const val SETTLE_MILLIS = 60_000L
+        // the third fix on foot, 10 s apart, with room for one that comes early; much less would
+        // announce a car driving past a place
+        const val SETTLE_MILLIS = 15_000L
     }
 }
