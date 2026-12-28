@@ -7,6 +7,7 @@ import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
+import com.peppeosmio.lockate.exceptions.NoPermissionException
 import com.peppeosmio.lockate.platform_service.DeviceOrientationService
 import com.peppeosmio.lockate.platform_service.LocationService
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
@@ -73,6 +74,7 @@ class AGDetailsViewModelTest {
             coEvery { getAGByInternalId(1) } returns
                 mockk<AnonymousGroup>(relaxed = true) { every { memberId } returns "me" }
             coEvery { getLocalAGMembers(any()) } returns listOf(marco)
+            coEvery { getMyLastCoordinates() } returns null
         }
 
     private fun viewModel() =
@@ -187,5 +189,79 @@ class AGDetailsViewModelTest {
             viewModel.resumeMyLocation()
             runCurrent()
             assertEquals(1, gpsCollectors)
+        }
+
+    @Test
+    fun `the map opens on our last known position and moves to the GPS one`() =
+        runTest(dispatcher) {
+            coEvery { anonymousGroupService.getMyLastCoordinates() } returns Coordinates(41.0, 12.0)
+            val viewModel = viewModel()
+            val targets = mutableListOf<CameraTarget>()
+            val camera = launch { viewModel.cameraPositionEvents.collect { targets.add(it) } }
+            viewModel.resumeMyLocation()
+            runCurrent()
+            assertEquals(listOf(CameraTarget(Coordinates(41.0, 12.0), isAnimated = false)), targets)
+
+            currentLocation.complete(Coordinates(45.0, 9.0))
+            runCurrent()
+            camera.cancel()
+            assertEquals(CameraTarget(Coordinates(45.0, 9.0)), targets.last())
+            assertEquals(2, targets.size)
+        }
+
+    @Test
+    fun `our last known position leaves the camera on a member already picked`() =
+        runTest(dispatcher) {
+            coEvery { anonymousGroupService.getMyLastCoordinates() } returns Coordinates(41.0, 12.0)
+            val viewModel = viewModel()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            viewModel.selectMember("marco")
+            val targets = mutableListOf<CameraTarget>()
+            val camera = launch { viewModel.cameraPositionEvents.collect { targets.add(it) } }
+            viewModel.resumeMyLocation()
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(CameraTarget(Coordinates(40.85, 14.27))), targets)
+        }
+
+    @Test
+    fun `the last known position moves the camera only when the map opens`() =
+        runTest(dispatcher) {
+            coEvery { anonymousGroupService.getMyLastCoordinates() } returns Coordinates(41.0, 12.0)
+            coEvery { locationService.getCurrentLocation() } throws NoPermissionException("")
+            val viewModel = viewModel()
+            val targets = mutableListOf<CameraTarget>()
+            val camera = launch { viewModel.cameraPositionEvents.collect { targets.add(it) } }
+            viewModel.resumeMyLocation()
+            runCurrent()
+            // back on the map, still without the permission
+            viewModel.pauseMyLocation()
+            viewModel.resumeMyLocation()
+            runCurrent()
+            camera.cancel()
+            assertEquals(1, targets.size)
+        }
+
+    @Test
+    fun `a map left while it reads our last known position opens on it when back`() =
+        runTest(dispatcher) {
+            val lastPosition = CompletableDeferred<Coordinates?>()
+            coEvery { anonymousGroupService.getMyLastCoordinates() } coAnswers
+                {
+                    lastPosition.await()
+                }
+            val viewModel = viewModel()
+            val targets = mutableListOf<CameraTarget>()
+            val camera = launch { viewModel.cameraPositionEvents.collect { targets.add(it) } }
+            viewModel.resumeMyLocation()
+            runCurrent()
+            viewModel.pauseMyLocation()
+            runCurrent()
+            lastPosition.complete(Coordinates(41.0, 12.0))
+            viewModel.resumeMyLocation()
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(CameraTarget(Coordinates(41.0, 12.0), isAnimated = false)), targets)
         }
 }

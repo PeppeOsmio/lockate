@@ -26,6 +26,7 @@ import com.peppeosmio.lockate.data.anonymous_group.remote.PlaceUpsertReqDto
 import com.peppeosmio.lockate.data.apiJson
 import com.peppeosmio.lockate.domain.Battery
 import com.peppeosmio.lockate.domain.Connection
+import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGChannelFrame
@@ -232,6 +233,14 @@ class AnonymousGroupService(
                 ?: throw LocalAGNotFoundException()
             anonymousGroupDao.listAGMembers(anonymousGroup.internalId).map {
                 AGMemberMapper.entityToDomain(it)
+            }
+        }
+
+    /** Where we last were as far as the groups know, whichever group and however long ago */
+    suspend fun getMyLastCoordinates(): Coordinates? =
+        withContext(Dispatchers.IO) {
+            anonymousGroupDao.getMyLastSeenMember()?.let {
+                AGMemberMapper.entityToDomain(it).lastLocationRecord?.coordinates
             }
         }
 

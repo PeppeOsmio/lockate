@@ -192,6 +192,11 @@ from the groups and the group on screen:
 | `MemberSettings` | "Marco · Settings": notifications about them, role with Make admin, member ID |
 | `Following` | The same header as `Member`, with Follow on; the sheet goes down to it |
 
+- **The map opens where we last were.** The newest position any of our groups has of this phone's
+  member, kept in Room, puts the camera there at once, and the first GPS fix then moves it: a fix
+  can take seconds, or never come without the permission or indoors. Only the camera uses it, as
+  our dot always is a GPS position. A member already picked, as by a tapped notification, keeps the
+  camera. With no such position the map starts on Naples.
 - **The sheet collapses to its handle**, except for a member: down, their header with Follow,
   History and Maps stays, so following shows the same sheet as the member. A new content
   (another member, back to the group) opens the sheet on it, and following a member brings it
@@ -298,6 +303,10 @@ going back from it returns to the place's page. When the place disappears, delet
 someone else, the page goes back to the list. Adding or editing a place searches from the bar on
 the map. The results stop above the keyboard and the sheet, and the sheet rises for the keyboard
 only when one of its own fields raised it, so the search doesn't lift it.
+
+A new place starts on the GPS position, waited for 3 s at most, or else where we last were, as the
+map does. "My location" in the editor only goes to a GPS position and says when there is none: a
+place put on an old position would be in the wrong spot.
 
 On the map a place is a pin with its name, never a drawn area: with dozens of places, or large
 ones, drawn areas would cover the map and the members, and a 30 m place seen from afar would

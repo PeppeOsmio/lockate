@@ -168,9 +168,13 @@ class PlaceEditorViewModel(
                 val members = anonymousGroupService.getLocalAGMembers(group)
                 val places = anonymousGroupService.listPlaces(anonymousGroupInternalId)
                 val place = places.firstOrNull { it.id == placeId }
-                // a new place starts where we are; one being edited starts on itself, so our
-                // position comes after, without holding the map back
+                // a new place starts where we are, or were last; one being edited starts on itself,
+                // so our position comes after, without holding the map back
                 val startLocation = if (place == null) myLocation() else null
+                val lastLocation =
+                    if (place == null && startLocation == null)
+                        anonymousGroupService.getMyLastCoordinates()
+                    else null
                 _state.update {
                     it.copy(
                         isLoading = false,
@@ -182,7 +186,11 @@ class PlaceEditorViewModel(
                         groupName = group.name,
                         center = place?.center ?: start,
                         initialCamera =
-                            place?.center ?: start ?: startLocation ?: Coordinates.NAPOLI,
+                            place?.center
+                                ?: start
+                                ?: startLocation
+                                ?: lastLocation
+                                ?: Coordinates.NAPOLI,
                         myLocation = startLocation,
                         otherPlaces = places.filter { c -> c.id != place?.id },
                         members = members,
@@ -213,11 +221,10 @@ class PlaceEditorViewModel(
     private suspend fun myLocation(): Coordinates? =
         try {
             withTimeoutOrNull(3.seconds) { locationService.getCurrentLocation() }
-                ?: locationService.getLastLocation()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            locationService.getLastLocation()
+            null
         }
 
     fun setName(name: String) {
@@ -316,7 +323,7 @@ class PlaceEditorViewModel(
         viewModelScope.launch {
             val coordinates =
                 try {
-                    locationService.getCurrentLocation() ?: locationService.getLastLocation()
+                    locationService.getCurrentLocation()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: LocationDisabledException) {

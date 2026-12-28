@@ -26,12 +26,9 @@ import com.peppeosmio.lockate.domain.LocationFix
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.exceptions.LocationDisabledException
 import com.peppeosmio.lockate.exceptions.NoPermissionException
-import com.peppeosmio.lockate.service.ConfigSettings
 import com.peppeosmio.lockate.service.PermissionsService
-import com.peppeosmio.lockate.service.dataStore
 import com.peppeosmio.lockate.utils.SendLoopLog
 import kotlin.coroutines.resumeWithException
-import kotlin.io.encoding.Base64
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
@@ -323,25 +320,6 @@ class LocationService(
             }
         } catch (e: SecurityException) {
             throw NoPermissionException("")
-        }
-    }
-
-    suspend fun getLastLocation(): Coordinates? {
-        Log.i("", "Getting last location")
-        try {
-            val coordinatesBytes =
-                (context.dataStore.data
-                    .map {
-                        it[ConfigSettings.LAST_MAP_LOCATION]
-                    }
-                    .first()
-                    ?.let {
-                        Base64.decode(it)
-                    }) ?: return null
-            return Coordinates.fromByteArray(coordinatesBytes)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            return null
         }
     }
 }

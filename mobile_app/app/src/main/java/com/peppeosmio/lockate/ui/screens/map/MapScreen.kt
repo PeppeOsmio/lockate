@@ -249,14 +249,20 @@ fun MapScreen(
             )
         LaunchedEffect(true) {
             detailsViewModel.cameraPositionEvents.collect { target ->
+                val position =
+                    CameraPosition(
+                        center = target.coordinates.toMapLibreComposePosition(),
+                        zoom = 15.0,
+                    )
+                if (!target.isAnimated) {
+                    mapState.setCameraPosition(position)
+                    return@collect
+                }
                 // a map gesture cancels the animation by throwing, which would otherwise end this
                 // collector
                 try {
                     mapState.animateCamera(
-                        CameraUpdate(
-                            center = target.coordinates.toMapLibreComposePosition(),
-                            zoom = 15.0,
-                        ),
+                        CameraUpdate(center = position.center, zoom = position.zoom),
                         CameraAnimation.Ease { duration = MARKER_MOVE_DURATION_MS.milliseconds },
                     )
                 } catch (_: CancellationException) {
