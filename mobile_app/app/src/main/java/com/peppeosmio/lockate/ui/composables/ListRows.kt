@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,7 +93,7 @@ fun NameLine(
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
 ) {
-    Row(modifier = modifier.semantics(mergeDescendants = true) {}) {
+    Row(modifier = modifier) {
         Text(
             name,
             style = style,
@@ -113,19 +112,30 @@ fun NameLine(
     }
 }
 
-/** The place a member is in and how old their position is; a long place is cut, never the age */
+/**
+ * The place a member is in and how old their position is. A long place is cut, never the age, which
+ * goes to the next line when it would leave no room for the place.
+ */
 @Composable
 private fun PlaceAndAge(place: String, age: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.Place, contentDescription = null, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(
-            place,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+    FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+        // with a weight, FlowRow breaks the line by the minimum width: the longest word of the
+        // place
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f, fill = false),
-        )
-        Text(" · $age", maxLines = 1)
+        ) {
+            Icon(Icons.Filled.Place, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(
+                place,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Text(" · ")
+        }
+        Text(age)
     }
 }
 
@@ -202,6 +212,14 @@ private fun ListRowsPreview() {
                 place = "Grandparents' house in Castellammare",
                 isFaded = true,
                 battery = Battery(level = 12, isCharging = false),
+            )
+            MemberRow(
+                name = "Luca",
+                memberId = "c",
+                age = "3 Nov 2025 at 13:25",
+                place = "Home",
+                isFaded = true,
+                battery = Battery(level = 40, isCharging = false),
             )
             PlaceRow(
                 name = "Home",
