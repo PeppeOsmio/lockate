@@ -66,6 +66,17 @@ Every tag is released from `main`. Each release is published to Docker Hub under
 The backend reports its version and the API majors it serves at `GET /api/version`. The relay is
 then deployed by hand (see [Push relay](architecture/push-relay.md#releasing-and-deploying)).
 
+## The app's release build is shrunk
+
+R8 removes the code and resources the release APK doesn't use and shortens class names, which takes
+it from 63 MB to 21 MB (arm64). Debug builds and unit tests don't run it, so:
+
+- code found by name at run time (reflection, or an enum argument of a navigation route) needs a rule
+  in `mobile_app/app/proguard-rules.pro`. Without it the app builds, passes the tests and crashes on
+  the phone: try a release build on one after adding a library or such code;
+- each GitHub release has `lockate-X.Y.Z-mapping.txt.gz`, which turns the short names in a crash's
+  stack trace back into ours. Only the mapping of that same version works.
+
 ## Android version codes
 
 Android updates an app only to a higher `versionCode`:
