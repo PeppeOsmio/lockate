@@ -95,6 +95,19 @@ interface AnonymousGroupDao {
     )
     suspend fun listAGMembers(anonymousGroupInternalId: Long): List<AGMemberEntity>
 
+    /** This phone's member with the newest position, among all the groups */
+    @Query(
+        """
+        SELECT ag_member.* FROM ag_member
+        JOIN anonymous_group ON anonymous_group.internalId = ag_member.anonymousGroupInternalId
+            AND anonymous_group.memberId = ag_member.id
+        WHERE ag_member.lastLatitude IS NOT NULL
+        ORDER BY ag_member.lastSeen DESC
+        LIMIT 1
+    """
+    )
+    suspend fun getMyLastSeenMember(): AGMemberEntity?
+
     @Query("DELETE FROM anonymous_group WHERE internalId = :anonymousGroupInternalId")
     suspend fun deleteAGByInternalId(anonymousGroupInternalId: Long)
 

@@ -41,8 +41,8 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-/** Where the map should go, at a fixed zoom */
-data class CameraTarget(val coordinates: Coordinates)
+/** Where the map should go, at a fixed zoom: moving there, or at once when not [isAnimated] */
+data class CameraTarget(val coordinates: Coordinates, val isAnimated: Boolean = true)
 
 class AGDetailsViewModel(
     private val anonymousGroupService: AnonymousGroupService,
@@ -74,14 +74,27 @@ class AGDetailsViewModel(
     }
 
     private var startMyLocationJob: Job? = null
+    private var isOpenedOnLastPosition = false
 
     // only from resumeMyLocation: the map may be created behind the lock screen and never started
     private fun startMyLocation() {
         startMyLocationJob = viewModelScope.launch {
+            if (!isOpenedOnLastPosition) {
+                openOnMyLastPosition()
+                isOpenedOnLastPosition = true
+            }
             // a member picked meanwhile, as by a tapped notification, keeps the camera
             runCatching {
                 getAndMoveToMyLocation(moveCamera = { state.value.selectedMemberId == null })
             }
+        }
+    }
+
+    // a fix can take seconds, or never come
+    private suspend fun openOnMyLastPosition() {
+        val coordinates = anonymousGroupService.getMyLastCoordinates() ?: return
+        if (state.value.selectedMemberId == null) {
+            _cameraPositionEvents.trySend(CameraTarget(coordinates, isAnimated = false))
         }
     }
 
@@ -110,7 +123,8 @@ class AGDetailsViewModel(
             return
         }
         isMyLocationPaused = false
-        listenForUserLocation()
+        // paused before the camera got to our last position
+        if (!isOpenedOnLastPosition) startMyLocation() else listenForUserLocation()
     }
 
     /** The group streams only while the map is on screen, so the radio can rest */
