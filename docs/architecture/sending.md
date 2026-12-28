@@ -30,7 +30,16 @@ different threads. The GPS runs at the pace of the activity (`fixIntervalMillis`
 | Unknown | 5 s, or 60 s after 5 minutes in one spot |
 | On foot | 10 s |
 
-Every fix goes to the group's geofence tracker, but only some are posted (`SendFilter`): the ones at
+**Accurate and poor fixes.** Android gives each fix an accuracy, the radius we are in about two
+times out of three. Up to 30 m (`GOOD_ACCURACY_METERS`) a fix is accurate and always counts. A
+poorer one counts only when we have been moving for a minute without an accurate one, since it is
+then better than nothing. The rule is one for places and positions, in `PositionProvider`: a fix
+goes both to the geofence tracker and to the posts, or is dropped. The tracker used to have a limit
+of its own (50 m), and a fix good for one and not for the other made them disagree on where we
+were. There is no upper limit: after a minute without anything better, in a basement for example, a
+fix from the cell towers hundreds of metres off counts too, and can announce a false crossing.
+
+Every fix that counts goes to the group's geofence tracker, but only some are posted (`SendFilter`): the ones at
 least 25 m from the last one the server got, the ones that bring a place event or a new activity.
 So a car in town posts every 2 s or so, a walk about every 20 s (every second fix), and a
 red light nothing. Much less than 25 m would be within the error of the GPS, and post moves that
@@ -52,16 +61,17 @@ posts (HTTP/2 over TLS when the server or its proxy offers it, HTTP/1.1 keep-ali
 reverse proxy must allow it), so a post costs about as much as a socket frame. In a tunnel nothing
 is posted, and there is no connection state to clean up.
 
-**Still.** `PositionProvider` posts the last good fix at once, if it is recent and accurate and no
-newer one, however poor, says that we were already somewhere else (a garage reached from the street:
-further than twice the two accuracies together). On foot
+**Still.** `PositionProvider` posts the last good fix at once, if it is accurate and less than a
+minute old. In a garage reached from the street that is the street, until an accurate one comes. On foot
 it may be 10 s old, so the GPS then takes one accurate fix of where we are, for at most 20 s, and
 goes off. Nothing else is sent until we move or somebody asks. The fixes the map takes for our own
 dot are remembered, without sending them, and a poor one never replaces an accurate one: we haven't
 moved.
 
-**Moving again.** The new activity is posted at once with the last good fix, which is held until an
-accurate one arrives (at most 20 s), so a poor first fix can't fake a departure.
+**Moving again.** The new activity is posted at once with the last good fix. The minute without
+an accurate fix starts here, however old the last one is, so a poor first fix can't fake a
+departure. It starts with the sharing too, so a poor first fix doesn't put us on the wrong side of a
+place.
 
 **Starting.** The activity starts unknown, which counts as moving, and the Activity Recognition
 transitions only report changes: a phone already still when the request is made (sharing turned
@@ -100,7 +110,7 @@ be announced as leaving.
 ## Why we filter by distance
 
 Fused can filter by itself (`setMinUpdateDistanceMeters`), but then it also hides the fixes in
-between from the geofence tracker, which needs another one 15 s after a crossing: arriving
+between from the geofence tracker, which needs another one 20 s after a crossing: arriving
 home and walking around the house was announced only at the next 25 m, or never. iOS would have the
 same choice, and the same filter on the app's side works there too.
 
