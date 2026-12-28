@@ -49,7 +49,7 @@ tracks only ourselves:
   waiting for a later fix, since we stopped on their side: arriving home and sitting down
   within 20 s is announced with the post sent on stopping, since no other fix comes. The
   accurate fix taken as we stop can cross too, but not one taken because somebody asked. A jump outside followed by stopping
-  within 20 s is announced, but Activity Recognition takes a while to say still, and
+  within 20 s, or later if only poor fixes came meanwhile, is announced, but Activity Recognition takes a while to say still, and
   meanwhile the moving fixes usually bring the GPS back inside;
 - it starts silently from the first fix; a place added, moved or resized takes the state of the
   last position the server got from us (if under 5 minutes old), so a crossing made since is
