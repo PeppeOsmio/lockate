@@ -222,9 +222,7 @@ fun MemberBody(
                                     append(" · ")
                                 }
                                 append(time)
-                            },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                            }
                     )
                 },
                 trailingContent = {

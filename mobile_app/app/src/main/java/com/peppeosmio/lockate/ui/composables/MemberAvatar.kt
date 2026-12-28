@@ -12,12 +12,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
@@ -55,13 +58,18 @@ fun MemberAvatar(
                     .background(container),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = memberInitials(name),
-                style =
-                    if (size < 36.dp) MaterialTheme.typography.labelMedium
-                    else MaterialTheme.typography.titleMedium,
-                color = content,
-            )
+            // the circle has a fixed size, so larger text would push the initials out of it
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, fontScale = 1f)
+            ) {
+                Text(
+                    text = memberInitials(name),
+                    style =
+                        if (size < 36.dp) MaterialTheme.typography.labelMedium
+                        else MaterialTheme.typography.titleMedium,
+                    color = content,
+                )
+            }
         }
         val badge = if (isFaded) null else activity.badgeIcon()
         if (badge != null) {
