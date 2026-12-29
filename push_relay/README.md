@@ -80,7 +80,8 @@ terragrunt apply
 
 The environment's `PUSH_RELAY_URL` is its domain, `https://push.lockate.org` or
 `https://push.staging.lockate.org`: `terragrunt output dns_records` prints the records to create at
-OVH for it, and `terragrunt output url` the run.app address. The image exists once a
+OVH for it, and `terragrunt output url` the run.app address. Google maps the domain only if
+`lockate.org` is verified in its Search Console for the account that applies. The image exists once a
 `relay-vX.Y.Z` release has run. The state is `terraform.tfstate` in the unit's folder (not
 committed, and it holds the dev key): keep it, or switch `remote_state` in `infra/live/root.hcl` to a GCS
 bucket.
