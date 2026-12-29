@@ -4,6 +4,7 @@ import com.peppeosmio.lockate.anonymous_group.controllers.SecuredAGMember;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGNotFoundException;
 import com.peppeosmio.lockate.common.dto.ErrorResponseDto;
 import com.peppeosmio.lockate.common.exceptions.UnauthorizedException;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -35,6 +36,12 @@ public class AGMemberAuthInterceptor implements HandlerInterceptor {
       throws IOException {
 
     if (!(handler instanceof HandlerMethod method)) {
+      return true;
+    }
+
+    // a stream that ends comes back here only to close its response: the member was authenticated
+    // when it opened, and may be gone by now with the group
+    if (request.getDispatcherType() == DispatcherType.ASYNC) {
       return true;
     }
 
