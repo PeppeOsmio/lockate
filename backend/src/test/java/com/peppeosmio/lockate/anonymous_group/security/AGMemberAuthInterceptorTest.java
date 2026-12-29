@@ -5,6 +5,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
+import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
 import com.peppeosmio.lockate.anonymous_group.controllers.SecuredAGMember;
 import com.peppeosmio.lockate.anonymous_group.exceptions.AGNotFoundException;
@@ -21,8 +25,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerMapping;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,6 +47,17 @@ class AGMemberAuthInterceptorTest {
     public void securedMethod() {}
 
     public void unsecuredMethod() {}
+  }
+
+  @RestController
+  private static class StreamController {
+    final SseEmitter emitter = new SseEmitter();
+
+    @SecuredAGMember
+    @GetMapping("/{anonymousGroupId}/stream")
+    SseEmitter stream(@PathVariable UUID anonymousGroupId) {
+      return emitter;
+    }
   }
 
   @BeforeEach
@@ -173,5 +192,28 @@ class AGMemberAuthInterceptorTest {
 
     assertThat(result).isTrue();
     assertThat(SecurityContextHolder.getContext().getAuthentication()).isSameAs(authentication);
+  }
+
+  @Test
+  void aStreamThatEndsBecauseItsGroupWasDeleted_isNotAuthenticatedAgain() throws Exception {
+    var groupId = UUID.randomUUID();
+    var header = "AGMember " + UUID.randomUUID() + " token";
+    when(agMemberAuthenticator.authenticate(groupId, header))
+        .thenReturn(new AGMemberAuthentication(UUID.randomUUID()))
+        .thenThrow(new AGNotFoundException(groupId));
+    var controller = new StreamController();
+    var mockMvc = standaloneSetup(controller).addInterceptors(interceptor).build();
+
+    var stream =
+        mockMvc
+            .perform(get("/{id}/stream", groupId).header("Authorization", header))
+            .andExpect(request().asyncStarted())
+            .andReturn();
+    controller.emitter.send("last event");
+    controller.emitter.complete();
+    var ended = mockMvc.perform(asyncDispatch(stream)).andReturn().getResponse();
+
+    assertThat(ended.getStatus()).isEqualTo(200);
+    assertThat(ended.getContentAsString()).isEqualTo("data:last event\n\n");
   }
 }
