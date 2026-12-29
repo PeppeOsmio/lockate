@@ -12,13 +12,25 @@ class PermissionsStateTest {
             PermissionsState(
                 granted =
                     mapOf(
-                        LockatePermission.PreciseLocation to true,
-                        LockatePermission.LocationAllTheTime to false,
-                        LockatePermission.Notifications to false,
+                        LockatePermission.Location to true,
+                        LockatePermission.Notifications to true,
                         LockatePermission.PhysicalActivity to false,
+                        LockatePermission.UnrestrictedBattery to false,
                     )
             )
-        assertEquals(LockatePermission.LocationAllTheTime, state.next)
+        assertEquals(LockatePermission.PhysicalActivity, state.next)
+    }
+
+    @Test
+    fun `battery is next once everything else is on`() {
+        val state =
+            PermissionsState(
+                granted =
+                    LockatePermission.entries.associateWith {
+                        it != LockatePermission.UnrestrictedBattery
+                    }
+            )
+        assertEquals(LockatePermission.UnrestrictedBattery, state.next)
     }
 
     @Test

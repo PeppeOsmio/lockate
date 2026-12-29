@@ -5,13 +5,9 @@ import org.junit.Test
 
 class LockatePermissionTest {
     @Test
-    fun `every permission but notifications is needed to share`() {
+    fun `sharing needs location and physical activity, not notifications nor battery`() {
         assertEquals(
-            listOf(
-                LockatePermission.PreciseLocation,
-                LockatePermission.LocationAllTheTime,
-                LockatePermission.PhysicalActivity,
-            ),
+            listOf(LockatePermission.Location, LockatePermission.PhysicalActivity),
             LockatePermission.entries.filter { it.neededToShare },
         )
     }

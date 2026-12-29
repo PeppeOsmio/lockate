@@ -387,19 +387,31 @@ The name always comes first. In `Add` it follows the address's host until it is 
 ## Permissions
 
 - **One screen, not a queue of dialogs**: a card for each permission Lockate asks for, in order
-  (`LockatePermission`): precise location, location all the time, notifications (only from
-  Android 13, which is when it needs asking) and physical activity. Each says what it is used
-  for; the next one still off is outlined and has the filled button.
-- **Sharing needs every permission but notifications**: precise location, location all the time
-  and physical activity. Physical activity is required because without it the GPS stays on while
+  (`LockatePermission`): location, notifications (only from Android 13, which is when it needs
+  asking), physical activity and unrestricted battery. Each says what it is used for; the next
+  one still off is outlined and has the filled button.
+- **Sharing needs location and physical activity.** Physical activity is required because without it the GPS stays on while
   still and members show no activity ([Sending](sending.md)); were it optional, the screen would
-  close on the first launch before the user ever saw it. Notifications are up to the user.
-- **Location all the time can't be asked with a dialog** since Android 11: its button opens the
-  system page where the user picks "Allow all the time" (on Android 10 Android shows its own
-  dialog with that choice instead). It appears only once precise location
-  is on, because Android grants it only after that. Android also stops showing a permission's
+  close on the first launch before the user ever saw it. Notifications and battery are up to the
+  user.
+- **Location is one card in two steps**, precise and then all the time, because to the user it is
+  one permission but Android grants the second only once the first is on. Allow asks for precise
+  location with a dialog. The card then says to pick "Allow all the time", which can't be asked
+  with a dialog since Android 11: Open settings opens the system page with that choice (on Android
+  10 Android shows its own dialog instead). It says On only after both. Android opens that page
+  twice, then ignores the request: from then on the button opens the app's page in the system
+  settings, and the card says how to get to the choice from there. It says so too after precise
+  location is refused, and with only an approximate location it also asks to turn on "Use precise
+  location", which nothing else on the card would tell. Android also stops showing a permission's
   dialog after two refusals, so a second tap on a refused permission opens the app's page in
   the system settings.
+- **Unrestricted battery** takes Lockate out of Android's battery optimization, with the system's
+  own dialog. With it on, some phones that stay still miss requests for their position; on a
+  Motorola, a Realme and a Samsung they answered once it was off. It isn't required, because
+  sharing works without it, only less reliably. Opened to turn sharing on, the screen closes as
+  soon as the required permissions are on, so there the battery card can go by unseen; the first
+  launch and Settings always show it. Google Play allows this dialog to few apps, which would
+  matter only if Lockate were released there.
 - **When it opens**: turning on Share my location in the group's settings while a required
   permission is missing, and once per
   launch when the group on the map shares but the permissions are missing (a group just created
