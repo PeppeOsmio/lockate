@@ -65,15 +65,19 @@
     <string name="settings_permissions_all_allowed">All allowed</string>
     <string name="settings_permissions_some_missing">Some are missing</string>
     <string name="settings_permissions_allow">Allow</string>
-    <string name="settings_permission_precise">Precise location</string>
-    <string name="settings_permission_precise_description">So the group sees where you are, not just the area</string>
-    <string name="settings_permission_always">Location all the time</string>
-    <string name="settings_permission_always_description">Keeps sharing with the screen off. In Android settings, pick %1$s.</string>
-    <string name="settings_permission_always_option">Allow all the time</string>
+    <string name="settings_permission_location">Location</string>
+    <string name="settings_permission_location_description">So your groups see where you are even when the app is closed</string>
+    <string name="settings_permission_location_pick">So your groups see where you are even when the app is closed. In Android settings, pick %1$s.</string>
+    <string name="settings_permission_location_find">So your groups see where you are even when the app is closed. In Android settings, open Permissions, then Location, and pick %1$s.</string>
+    <string name="settings_permission_location_find_precise">So your groups see where you are even when the app is closed. In Android settings, open Permissions, then Location, pick %1$s and turn on %2$s.</string>
+    <string name="settings_permission_location_precise_option">Use precise location</string>
+    <string name="settings_permission_location_option">Allow all the time</string>
     <string name="settings_permission_notifications">Notifications</string>
-    <string name="settings_permission_notifications_description">A quiet notice while you share, and arrivals at places you follow</string>
+    <string name="settings_permission_notifications_description">To get notified about people arriving at places</string>
     <string name="settings_permission_activity">Physical activity</string>
-    <string name="settings_permission_activity_description">Turns the GPS off while you\'re still, and shows if you walk, cycle or drive</string>
+    <string name="settings_permission_activity_description">Saves battery when you\'re still and shows your activity to the group</string>
+    <string name="settings_permission_battery">Unrestricted battery</string>
+    <string name="settings_permission_battery_description">Prevents the phone from pausing Lockate when the screen is off</string>
 
     <!-- Server -->
     <string name="settings_server_add_title">Add server</string>

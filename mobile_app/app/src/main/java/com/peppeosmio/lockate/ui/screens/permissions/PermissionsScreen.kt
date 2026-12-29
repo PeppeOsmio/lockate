@@ -1,8 +1,13 @@
 package com.peppeosmio.lockate.ui.screens.permissions
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -38,6 +43,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +64,7 @@ import com.peppeosmio.lockate.R
 import com.peppeosmio.lockate.ui.composables.PreviewSurface
 import com.peppeosmio.lockate.ui.composables.ThemePreviews
 import com.peppeosmio.lockate.utils.LockatePermission
+import com.peppeosmio.lockate.utils.preciseLocationPermissions
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -85,27 +94,71 @@ fun PermissionsScreen(
 @Composable
 fun rememberPermissionRequest(viewModel: PermissionsViewModel): (LockatePermission) -> Unit {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     // back from the system settings, or from the system dialog
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose {}
     }
+    // whether the user had refused location all the time once, when it was last asked
+    var refusedBefore by rememberSaveable { mutableStateOf(false) }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            results ->
+            val allTheTime = Manifest.permission.ACCESS_BACKGROUND_LOCATION
+            if (
+                results[allTheTime] == false &&
+                    activity?.shouldShowRequestPermissionRationale(allTheTime) == false
+            ) {
+                viewModel.onAsked(LockatePermission.Location)
+                // no refusal before nor now: Android ignored the request and showed nothing
+                if (!refusedBefore) openAppSettings(context)
+            }
             viewModel.refresh()
         }
     return { permission ->
-        if (permission in viewModel.state.value.asked) {
-            context.startActivity(
-                Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", context.packageName, null),
-                )
-            )
+        val state = viewModel.state.value
+        if (permission == LockatePermission.UnrestrictedBattery) {
+            requestUnrestrictedBattery(context)
+        } else if (permission in state.asked) {
+            openAppSettings(context)
+        } else if (permission == LockatePermission.Location && state.preciseLocation) {
+            // the system page is worth opening again until Android stops doing it: see the launcher
+            val allTheTime = Manifest.permission.ACCESS_BACKGROUND_LOCATION
+            refusedBefore = activity?.shouldShowRequestPermissionRationale(allTheTime) == true
+            launcher.launch(arrayOf(allTheTime))
         } else {
             viewModel.onAsked(permission)
-            launcher.launch(permission.manifestPermissions.toTypedArray())
+            val manifestPermissions =
+                if (permission == LockatePermission.Location) preciseLocationPermissions
+                else permission.manifestPermissions
+            launcher.launch(manifestPermissions.toTypedArray())
         }
+    }
+}
+
+private fun openAppSettings(context: Context) {
+    context.startActivity(
+        Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", context.packageName, null),
+        )
+    )
+}
+
+// Google Play allows this dialog to few apps, but Lockate isn't released there
+@SuppressLint("BatteryLife")
+private fun requestUnrestrictedBattery(context: Context) {
+    try {
+        context.startActivity(
+            Intent(
+                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                Uri.fromParts("package", context.packageName, null),
+            )
+        )
+    } catch (_: ActivityNotFoundException) {
+        // Android doesn't promise that every phone has this dialog
+        openAppSettings(context)
     }
 }
 
@@ -169,15 +222,16 @@ fun PermissionCards(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val precise = state.granted[LockatePermission.PreciseLocation] == true
         for (permission in LockatePermission.asked) {
             PermissionCard(
                 permission = permission,
                 granted = state.granted[permission] == true,
                 highlighted = state.next == permission,
-                // Android asks for location all the time only once precise location is on
-                canRequest = permission != LockatePermission.LocationAllTheTime || precise,
-                asked = permission in state.asked,
+                description = permission.description(state),
+                // the system shows location all the time only in its settings
+                opensSettings =
+                    permission in state.asked ||
+                        (permission == LockatePermission.Location && state.preciseLocation),
                 onRequest = { onRequest(permission) },
             )
         }
@@ -189,8 +243,8 @@ private fun PermissionCard(
     permission: LockatePermission,
     granted: Boolean,
     highlighted: Boolean,
-    canRequest: Boolean,
-    asked: Boolean,
+    description: AnnotatedString,
+    opensSettings: Boolean,
     onRequest: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -217,7 +271,7 @@ private fun PermissionCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(permission.title(), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        permission.description(),
+                        description,
                         style = MaterialTheme.typography.bodyMedium,
                         color = scheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp),
@@ -243,12 +297,10 @@ private fun PermissionCard(
                     }
                 }
             }
-            if (!granted && canRequest) {
-                // the system shows location all the time only in its settings
+            if (!granted) {
                 val label =
                     stringResource(
-                        if (asked || permission == LockatePermission.LocationAllTheTime)
-                            R.string.settings_permissions_open_settings
+                        if (opensSettings) R.string.settings_permissions_open_settings
                         else R.string.settings_permissions_allow
                     )
                 Row(
@@ -270,43 +322,65 @@ private fun PermissionCard(
 private fun LockatePermission.title(): String =
     stringResource(
         when (this) {
-            LockatePermission.PreciseLocation -> R.string.settings_permission_precise
-            LockatePermission.LocationAllTheTime -> R.string.settings_permission_always
+            LockatePermission.Location -> R.string.settings_permission_location
             LockatePermission.Notifications -> R.string.settings_permission_notifications
             LockatePermission.PhysicalActivity -> R.string.settings_permission_activity
+            LockatePermission.UnrestrictedBattery -> R.string.settings_permission_battery
         }
     )
 
 @Composable
-private fun LockatePermission.description(): AnnotatedString =
+private fun LockatePermission.description(state: PermissionsState): AnnotatedString =
     when (this) {
-        LockatePermission.PreciseLocation ->
-            AnnotatedString(stringResource(R.string.settings_permission_precise_description))
-        LockatePermission.LocationAllTheTime -> {
-            val option = stringResource(R.string.settings_permission_always_option)
-            val text = stringResource(R.string.settings_permission_always_description, option)
-            buildAnnotatedString {
-                append(text)
-                val start = text.indexOf(option)
-                if (start >= 0) {
-                    addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, start + option.length)
-                }
-            }
-        }
+        LockatePermission.Location -> locationDescription(state)
         LockatePermission.Notifications ->
             AnnotatedString(stringResource(R.string.settings_permission_notifications_description))
         LockatePermission.PhysicalActivity ->
             AnnotatedString(stringResource(R.string.settings_permission_activity_description))
+        LockatePermission.UnrestrictedBattery ->
+            AnnotatedString(stringResource(R.string.settings_permission_battery_description))
     }
+
+/** What location is for and, once a dialog can't grant it, what to pick in the system settings */
+@Composable
+private fun locationDescription(state: PermissionsState): AnnotatedString {
+    val asked = LockatePermission.Location in state.asked
+    val allTheTime = stringResource(R.string.settings_permission_location_option)
+    val precise = stringResource(R.string.settings_permission_location_precise_option)
+    val text =
+        when {
+            state.granted[LockatePermission.Location] == true ||
+                (!asked && !state.preciseLocation) ->
+                stringResource(R.string.settings_permission_location_description)
+            !asked -> stringResource(R.string.settings_permission_location_pick, allTheTime)
+            state.onlyApproximateLocation ->
+                stringResource(
+                    R.string.settings_permission_location_find_precise,
+                    allTheTime,
+                    precise,
+                )
+            else -> stringResource(R.string.settings_permission_location_find, allTheTime)
+        }
+    return buildAnnotatedString {
+        append(text)
+        for (option in listOf(allTheTime, precise)) {
+            val start = text.indexOf(option)
+            if (start >= 0) {
+                addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, start + option.length)
+            }
+        }
+    }
+}
 
 @Composable
 private fun LockatePermission.icon(): Painter =
     when (this) {
-        LockatePermission.PreciseLocation -> rememberVectorPainter(Icons.Outlined.LocationOn)
-        LockatePermission.LocationAllTheTime -> painterResource(R.drawable.outline_schedule_24)
+        LockatePermission.Location -> rememberVectorPainter(Icons.Outlined.LocationOn)
         LockatePermission.Notifications -> rememberVectorPainter(Icons.Outlined.Notifications)
         LockatePermission.PhysicalActivity ->
             painterResource(R.drawable.baseline_directions_walk_24)
+        LockatePermission.UnrestrictedBattery ->
+            painterResource(R.drawable.baseline_battery_full_24)
     }
 
 @ThemePreviews
@@ -318,11 +392,12 @@ private fun PermissionsPreview() {
                 PermissionsState(
                     granted =
                         mapOf(
-                            LockatePermission.PreciseLocation to true,
-                            LockatePermission.LocationAllTheTime to false,
-                            LockatePermission.Notifications to false,
-                            LockatePermission.PhysicalActivity to true,
-                        )
+                            LockatePermission.Location to false,
+                            LockatePermission.Notifications to true,
+                            LockatePermission.PhysicalActivity to false,
+                            LockatePermission.UnrestrictedBattery to false,
+                        ),
+                    preciseLocation = true,
                 ),
             onRequest = {},
             onBack = {},

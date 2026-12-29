@@ -16,10 +16,15 @@ import kotlinx.coroutines.launch
 /**
  * [asked]: the permissions the system dialog was already shown for. Android stops showing it after
  * the user refuses twice, so a second tap opens the app's page in the system settings instead.
+ * Location all the time joins them only once Android stops opening its page. [preciseLocation]: the
+ * first of the two steps of [LockatePermission.Location] is done. [onlyApproximateLocation]: the
+ * user picked Approximate in its dialog.
  */
 data class PermissionsState(
     val granted: Map<LockatePermission, Boolean> = emptyMap(),
     val asked: Set<LockatePermission> = emptySet(),
+    val preciseLocation: Boolean = false,
+    val onlyApproximateLocation: Boolean = false,
 ) {
     /** The one to do next, highlighted on screen */
     val next: LockatePermission? = LockatePermission.asked.firstOrNull { granted[it] == false }
@@ -48,7 +53,17 @@ class PermissionsViewModel(
 
     /** Reads the permissions again, after a system dialog or a trip to the system settings */
     fun refresh() {
-        _state.update { it.copy(granted = permissionsService.granted()) }
+        val preciseLocation = permissionsService.isPreciseLocationGranted()
+        _state.update {
+            val isAllTheTimeNext = preciseLocation && !it.preciseLocation
+            it.copy(
+                granted = permissionsService.granted(),
+                // location all the time has a system page of its own, not shown yet
+                asked = if (isAllTheTimeNext) it.asked - LockatePermission.Location else it.asked,
+                preciseLocation = preciseLocation,
+                onlyApproximateLocation = permissionsService.isOnlyApproximateLocationGranted(),
+            )
+        }
         val groupInternalId = groupInternalId ?: return
         if (isDone || !permissionsService.canShare()) return
         isDone = true

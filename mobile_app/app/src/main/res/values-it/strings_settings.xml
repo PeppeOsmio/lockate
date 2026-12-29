@@ -62,15 +62,19 @@
     <string name="settings_permissions_all_allowed">Tutti concessi</string>
     <string name="settings_permissions_some_missing">Ne manca qualcuno</string>
     <string name="settings_permissions_allow">Consenti</string>
-    <string name="settings_permission_precise">Posizione precisa</string>
-    <string name="settings_permission_precise_description">Così il gruppo vede dove sei, non solo la zona</string>
-    <string name="settings_permission_always">Posizione sempre attiva</string>
-    <string name="settings_permission_always_description">Continua a condividere a schermo spento. Nelle impostazioni di Android, scegli %1$s.</string>
-    <string name="settings_permission_always_option">Consenti sempre</string>
+    <string name="settings_permission_location">Posizione</string>
+    <string name="settings_permission_location_description">Così i tuoi gruppi vedono dove sei anche quando l\'app è chiusa</string>
+    <string name="settings_permission_location_pick">Così i tuoi gruppi vedono dove sei anche quando l\'app è chiusa. Nelle impostazioni di Android, scegli %1$s.</string>
+    <string name="settings_permission_location_find">Così i tuoi gruppi vedono dove sei anche quando l\'app è chiusa. Nelle impostazioni di Android apri Autorizzazioni, poi Posizione, e scegli %1$s.</string>
+    <string name="settings_permission_location_find_precise">Così i tuoi gruppi vedono dove sei anche quando l\'app è chiusa. Nelle impostazioni di Android apri Autorizzazioni, poi Posizione, scegli %1$s e attiva %2$s.</string>
+    <string name="settings_permission_location_precise_option">Usa posizione esatta</string>
+    <string name="settings_permission_location_option">Consenti sempre</string>
     <string name="settings_permission_notifications">Notifiche</string>
-    <string name="settings_permission_notifications_description">Un avviso discreto mentre condividi e gli arrivi nei luoghi che segui</string>
+    <string name="settings_permission_notifications_description">Per avvisarti quando qualcuno arriva nei luoghi</string>
     <string name="settings_permission_activity">Attività fisica</string>
-    <string name="settings_permission_activity_description">Spegne il GPS quando sei fermo e mostra se vai a piedi, in bici o in auto</string>
+    <string name="settings_permission_activity_description">Risparmia batteria quando sei fermo e mostra la tua attività al gruppo</string>
+    <string name="settings_permission_battery">Batteria senza restrizioni</string>
+    <string name="settings_permission_battery_description">Evita che il telefono metta in pausa Lockate a schermo spento</string>
 
     <string name="settings_server_add_title">Aggiungi server</string>
     <string name="settings_server_invite_notice">Questo invito è su un server che non hai ancora. Aggiungilo per unirti.</string>

@@ -374,8 +374,7 @@ private fun SettingsPreview() {
                         mapOf(SettingsUrl.DarkStyle to "https://tiles.mymaps.example/styles/dark"),
                     permissions =
                         mapOf(
-                            LockatePermission.PreciseLocation to true,
-                            LockatePermission.LocationAllTheTime to true,
+                            LockatePermission.Location to true,
                             LockatePermission.Notifications to true,
                         ),
                     language = LanguageChoice(null, "en", listOf("en", "it")),
