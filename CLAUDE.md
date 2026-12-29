@@ -20,11 +20,10 @@ The design lives in `docs/`, and it is the only place it is written down: `docs/
 | Asking the silent members for their position, how old a position is | `docs/architecture/sharing.md` |
 | The SSE stream, frames, PostgreSQL NOTIFY across instances | `docs/architecture/realtime.md` |
 | Push registration and sealed pushes | `docs/architecture/push.md` |
-| `push_relay/` | `docs/architecture/push-relay.md` |
+| `push_relay/`, or `infra/`, which deploys it | `docs/architecture/push-relay.md` |
 | The jobs endpoints, the jobs token, the cron container | `docs/architecture/jobs.md` |
 | The hourly health check | `docs/architecture/health-check.md` |
 | App flavors, Firebase projects, staging | `docs/architecture/environments.md` |
-| `infra/`, our staging and prod servers on Google Cloud and Supabase | `docs/hosting.md` |
 | The app's theme, colours, app icon and shared components | `docs/architecture/app-ui.md` |
 | Versions and releases | `docs/versioning.md` |
 

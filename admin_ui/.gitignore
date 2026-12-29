@@ -28,6 +28,3 @@ dist-ssr
 .yarn/*
 !.yarn/releases
 !.yarn/plugins
-
-# Firebase CLI cache
-.firebase

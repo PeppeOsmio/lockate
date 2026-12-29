@@ -1,6 +1,0 @@
-{
-  "targets": {
-    "lockate-staging": { "hosting": { "admin": ["lockate-staging-admin"] } },
-    "lockate": { "hosting": { "admin": ["lockate-admin"] } }
-  }
-}
