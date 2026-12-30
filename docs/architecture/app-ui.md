@@ -323,6 +323,8 @@ place put on an old position would be in the wrong spot.
 pin that stays put while the map moves: a finger tapping the map would cover the very spot it
 picks. The search, written coordinates, "My location" and a tap on a member move the map there,
 and the place with it. Saving takes the point the pin shows once the map is still.
+When the phone's position isn't found, a new place can't be saved until the map is moved or one of
+these is used: the point it opened on is nobody's choice.
 
 On the map a place is a pin with its name, never a drawn area: with dozens of places, or large
 ones, drawn areas would cover the map and the members, and a 30 m place seen from afar would
