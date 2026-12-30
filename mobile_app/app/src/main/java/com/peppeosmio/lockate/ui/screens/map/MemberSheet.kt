@@ -124,7 +124,6 @@ fun MemberHeader(
                 },
             modifier = Modifier.semantics(mergeDescendants = true) {},
             style = MaterialTheme.typography.titleLarge,
-            suffixStyle = MaterialTheme.typography.bodyMedium,
         )
         MemberStatusLine(
             age = memberAge(member, now)?.asString(),
