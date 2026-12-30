@@ -101,6 +101,8 @@
     <string name="map_gone_deleted_text">Un admin lo ha eliminato per tutti. Nessuno vede più nessuno al suo interno.</string>
     <!-- Member sheet -->
     <string name="map_action_follow">Segui</string>
+    <string name="map_action_stop_following">Smetti</string>
+    <string name="map_following">Stai seguendo</string>
     <string name="map_action_maps">Mappe</string>
     <string name="map_member_notifications">Notifiche su %1$s</string>
     <string name="map_member_notifications_hint">Arrivi e partenze</string>

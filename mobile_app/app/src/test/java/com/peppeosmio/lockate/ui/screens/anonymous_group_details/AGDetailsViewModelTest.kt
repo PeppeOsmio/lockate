@@ -5,6 +5,7 @@ import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.LocationFix
 import com.peppeosmio.lockate.domain.LocationRecord
 import com.peppeosmio.lockate.domain.UserActivity
+import com.peppeosmio.lockate.domain.anonymous_group.AGLocationUpdate
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.exceptions.NoPermissionException
@@ -16,6 +17,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.slot
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -263,5 +265,39 @@ class AGDetailsViewModelTest {
             runCurrent()
             camera.cancel()
             assertEquals(listOf(CameraTarget(Coordinates(41.0, 12.0), isAnimated = false)), targets)
+        }
+
+    @Test
+    fun `following moves the camera to each newer position, not to one already known`() =
+        runTest(dispatcher) {
+            val onLocations = slot<(List<AGLocationUpdate>) -> Unit>()
+            coEvery {
+                anonymousGroupService.holdGroupStream(any(), any(), capture(onLocations))
+            } coAnswers { awaitCancellation() }
+            val viewModel = viewModel()
+            viewModel.selectGroup(1, 1)
+            viewModel.startLocationStream()
+            runCurrent()
+            viewModel.selectMember("marco")
+            viewModel.setFollowSelectedMember(true)
+            val targets = mutableListOf<CameraTarget>()
+            val camera = launch { viewModel.cameraPositionEvents.collect { targets.add(it) } }
+            runCurrent()
+            targets.clear()
+
+            onLocations.captured(listOf(AGLocationUpdate(marco.lastLocationRecord!!, "marco")))
+            runCurrent()
+            assertEquals(emptyList<CameraTarget>(), targets)
+
+            val newer =
+                LocationRecord(
+                    Coordinates(40.86, 14.28),
+                    LocalDateTime(2026, 11, 28, 10, 1),
+                    UserActivity.Still,
+                )
+            onLocations.captured(listOf(AGLocationUpdate(newer, "marco")))
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(CameraTarget(Coordinates(40.86, 14.28))), targets)
         }
 }

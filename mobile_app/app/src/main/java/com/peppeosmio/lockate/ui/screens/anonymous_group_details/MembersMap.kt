@@ -22,13 +22,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,9 +63,7 @@ import com.peppeosmio.lockate.ui.theme.memberColor
 import com.peppeosmio.lockate.utils.UiText
 import kotlin.math.atan2
 import kotlin.math.sqrt
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
-import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
@@ -504,15 +500,8 @@ fun MembersMap(
     followedMemberId: String?,
     onTapMember: (memberId: String) -> Unit,
     onTapSpot: (memberIds: List<String>) -> Unit,
-    onMapGesture: () -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
-
-    LaunchedEffect(mapState) {
-        snapshotFlow { mapState.cameraMoveReason }
-            .filter { it == CameraMoveReason.Gesture }
-            .collect { onMapGesture() }
-    }
 
     val animatedMembersPoints = membersPoints?.map { point ->
         key(point.id) {

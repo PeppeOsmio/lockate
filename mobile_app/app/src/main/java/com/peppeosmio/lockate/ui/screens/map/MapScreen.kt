@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,6 +49,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.net.toUri
@@ -74,6 +77,7 @@ import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.LockateTheme
 import com.peppeosmio.lockate.ui.theme.rememberMemberColorSlots
 import com.peppeosmio.lockate.utils.LoadingState
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CancellationException
@@ -81,9 +85,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.maplibre.compose.camera.CameraAnimation
+import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.map.rememberMapState
@@ -249,20 +255,21 @@ fun MapScreen(
             )
         LaunchedEffect(true) {
             detailsViewModel.cameraPositionEvents.collect { target ->
-                val position =
-                    CameraPosition(
-                        center = target.coordinates.toMapLibreComposePosition(),
-                        zoom = 15.0,
-                    )
+                // moving the camera would take the map from the finger that holds it
+                snapshotFlow {
+                    mapState.isCameraMoving && mapState.cameraMoveReason == CameraMoveReason.Gesture
+                }
+                    .first { isHeld -> !isHeld }
+                val center = target.coordinates.toMapLibreComposePosition()
                 if (!target.isAnimated) {
-                    mapState.setCameraPosition(position)
+                    mapState.setCameraPosition(mapState.cameraPosition.copy(center = center))
                     return@collect
                 }
                 // a map gesture cancels the animation by throwing, which would otherwise end this
                 // collector
                 try {
                     mapState.animateCamera(
-                        CameraUpdate(center = position.center, zoom = position.zoom),
+                        CameraUpdate(center = center),
                         CameraAnimation.Ease { duration = MARKER_MOVE_DURATION_MS.milliseconds },
                     )
                 } catch (_: CancellationException) {
@@ -533,8 +540,36 @@ fun MapScreen(
                             selectMember(it)
                         },
                         onTapSpot = detailsViewModel::showSpot,
-                        onMapGesture = detailsViewModel::onMapGesture,
                     )
+
+                    // under the group picker and its scrim
+                    FloatingActionButton(
+                        modifier =
+                            Modifier.align(Alignment.BottomEnd)
+                                .offset {
+                                    val sheetTopPx =
+                                        runCatching { sheetState.requireOffset() }.getOrNull()
+                                            ?: (contentHeightPx - sheetPeekHeight.toPx())
+                                    IntOffset(0, sheetTopPx.roundToInt() - contentHeightPx)
+                                }
+                                .padding(16.dp),
+                        onClick = {
+                            if (state.canShare) {
+                                keepSheetDown =
+                                    content is SheetContent.Member ||
+                                        content is SheetContent.Following ||
+                                        content is SheetContent.MemberSettings
+                                // an open sheet could cover the position the map centres
+                                coroutineScope.launch { sheetState.partialExpand() }
+                                detailsViewModel.onTapMyLocation()
+                            } else navigateToPermissions(null)
+                        },
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.outline_location_searching_24),
+                            contentDescription = stringResource(R.string.map_center_on_me),
+                        )
+                    }
 
                     if (state.isGroupPickerOpen) {
                         Box(
@@ -644,35 +679,6 @@ fun MapScreen(
                                         modifier = Modifier.padding(horizontal = 12.dp),
                                     )
                             }
-                        }
-                    }
-
-                    // the button belongs to the map, so it shows only with the sheet down.
-                    // Following has nothing under the peek, so its sheet reads as expanded
-                    // even when it is down
-                    if (
-                        scaffoldState.bottomSheetState.targetValue != SheetValue.Expanded ||
-                            content is SheetContent.Following
-                    ) {
-                        FloatingActionButton(
-                            modifier =
-                                Modifier.align(Alignment.BottomEnd)
-                                    .padding(16.dp)
-                                    .padding(bottom = sheetPeekHeight),
-                            onClick = {
-                                if (state.canShare) {
-                                    keepSheetDown =
-                                        content is SheetContent.Member ||
-                                            content is SheetContent.Following ||
-                                            content is SheetContent.MemberSettings
-                                    detailsViewModel.onTapMyLocation()
-                                } else navigateToPermissions(null)
-                            },
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.outline_location_searching_24),
-                                contentDescription = stringResource(R.string.map_center_on_me),
-                            )
                         }
                     }
                 }

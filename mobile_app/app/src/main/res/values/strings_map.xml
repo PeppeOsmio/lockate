@@ -97,6 +97,8 @@
     <string name="map_gone_deleted_text">An admin deleted it for everyone. Nobody sees anyone in it anymore.</string>
     <!-- Member sheet -->
     <string name="map_action_follow">Follow</string>
+    <string name="map_action_stop_following">Stop</string>
+    <string name="map_following">Following</string>
     <string name="map_action_maps">Maps</string>
     <string name="map_member_notifications">Notifications about %1$s</string>
     <string name="map_member_notifications_hint">Arrivals and departures</string>
