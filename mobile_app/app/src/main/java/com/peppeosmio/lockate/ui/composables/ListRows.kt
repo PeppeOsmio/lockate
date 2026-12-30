@@ -92,7 +92,6 @@ fun NameLine(
     suffix: String?,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
-    suffixStyle: TextStyle = style,
 ) {
     Row(modifier = modifier) {
         Text(
@@ -105,7 +104,7 @@ fun NameLine(
         if (suffix != null) {
             Text(
                 " · $suffix",
-                style = suffixStyle,
+                style = style,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 modifier = Modifier.alignByBaseline(),
