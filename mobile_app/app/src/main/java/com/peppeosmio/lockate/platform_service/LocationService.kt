@@ -159,6 +159,15 @@ class LocationService(
         awaitClose { context.unregisterReceiver(receiver) }
     }
 
+    /** Whether the phone's location is on, now and at every change, whatever the permissions */
+    fun locationEnabled(): Flow<Boolean> {
+        val locationManager = context.getSystemService(LocationManager::class.java)
+        return locationEnabledChanges()
+            .onStart { emit(Unit) }
+            .map { locationManager.isLocationEnabled }
+            .distinctUntilChanged()
+    }
+
     suspend fun awaitLocationEnabled() =
         awaitSignal(locationEnabledChanges()) {
             runCatching { checkPermissionsAndLocationEnabled() }.isSuccess

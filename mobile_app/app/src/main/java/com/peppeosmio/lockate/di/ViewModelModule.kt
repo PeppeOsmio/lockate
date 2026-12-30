@@ -44,6 +44,7 @@ val viewModelModule = module {
             anonymousGroupService = get<AnonymousGroupService>(),
             permissionsService = get<PermissionsService>(),
             mapStyleService = get<MapStyleService>(),
+            locationService = get<LocationService>(),
         )
     }
 

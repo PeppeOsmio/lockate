@@ -135,6 +135,9 @@
     <string name="map_notice_permissions_title">You aren\'t sharing</string>
     <string name="map_notice_permissions_text">Permissions are missing to send your location</string>
     <string name="map_notice_permissions_allow">Allow</string>
+    <string name="map_notice_location_off_title">Location is off</string>
+    <string name="map_notice_location_off_text">Your position isn\'t being sent</string>
+    <string name="map_notice_location_off_turn_on">Turn on</string>
     <string name="map_form_hide_field">Hide %1$s</string>
     <string name="map_form_show_field">Show %1$s</string>
     <plurals name="map_group_label_others">

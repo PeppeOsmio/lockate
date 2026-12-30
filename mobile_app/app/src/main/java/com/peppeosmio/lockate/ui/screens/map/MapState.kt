@@ -22,6 +22,8 @@ data class MapState(
     val mapStyleUrls: MapStyleUrls = MapStyleUrls(),
     // the permissions sharing needs are on, so it can send and the map can show this phone
     val canShare: Boolean = true,
+    // the phone's own location switch, whatever the permissions
+    val isLocationOff: Boolean = false,
     // some group, on any server, has Share my location on
     val anyGroupShares: Boolean = false,
 ) {

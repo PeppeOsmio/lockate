@@ -139,6 +139,9 @@
     <string name="map_notice_permissions_title">Non stai condividendo</string>
     <string name="map_notice_permissions_text">Mancano dei permessi per inviare la tua posizione</string>
     <string name="map_notice_permissions_allow">Consenti</string>
+    <string name="map_notice_location_off_title">La posizione è disattivata</string>
+    <string name="map_notice_location_off_text">Non viene inviata a nessuno</string>
+    <string name="map_notice_location_off_turn_on">Attiva</string>
     <string name="map_form_hide_field">Nascondi %1$s</string>
     <string name="map_form_show_field">Mostra %1$s</string>
     <plurals name="map_group_label_others">
