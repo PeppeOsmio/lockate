@@ -22,13 +22,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,12 +35,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.peppeosmio.lockate.R
@@ -50,6 +45,7 @@ import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.domain.anonymous_group.AnonymousGroup
 import com.peppeosmio.lockate.ui.composables.MemberRow
+import com.peppeosmio.lockate.ui.composables.NameLine
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.AGDetailsState
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -79,8 +75,9 @@ class MapSheetActions(
 private val SHEET_BODY_BOTTOM_PADDING = 12.dp
 
 /**
- * What stays up when the sheet is collapsed: the member's header, which following shows too. The
- * other contents collapse to the handle.
+ * What stays up when the sheet is collapsed: how many members there are with Invite, how many
+ * people are at one spot, or the member's header, which following shows too. The other contents
+ * collapse to the handle.
  */
 @OptIn(ExperimentalTime::class)
 @Composable
@@ -90,17 +87,31 @@ fun MapSheetPeek(
     now: Instant,
     actions: MapSheetActions,
 ) {
-    val memberId =
-        when (content) {
-            is SheetContent.Member -> content.memberId
-            is SheetContent.Following -> content.memberId
-            else -> return
-        }
-    val member = details.members!![memberId]!!
+    when (content) {
+        SheetContent.Group -> MembersHeader(details.members!!.size, actions.onInvite)
+        is SheetContent.Spot ->
+            SpotHeader(count = content.memberIds.size, onBack = actions.onCloseSpot)
+        is SheetContent.Member ->
+            MemberPeek(content.memberId, isFollowing = false, details, now, actions)
+        is SheetContent.Following ->
+            MemberPeek(content.memberId, isFollowing = true, details, now, actions)
+        else -> Unit
+    }
+}
+
+@OptIn(ExperimentalTime::class)
+@Composable
+private fun MemberPeek(
+    memberId: String,
+    isFollowing: Boolean,
+    details: AGDetailsState,
+    now: Instant,
+    actions: MapSheetActions,
+) {
     MemberHeader(
-        member = member,
-        isMe = member.id == details.anonymousGroup!!.memberId,
-        isFollowing = content is SheetContent.Following,
+        member = details.members!![memberId]!!,
+        isMe = memberId == details.anonymousGroup!!.memberId,
+        isFollowing = isFollowing,
         now = now,
         actions = actions,
     )
@@ -124,8 +135,6 @@ fun MapSheetHeader(
         SheetContent.NoGroups -> NoGroupsHeader(actions)
         SheetContent.GroupGone -> GroupGoneHeader(selectedGroup!!, actions)
         SheetContent.Alone -> AloneState(actions)
-        is SheetContent.Spot ->
-            SpotHeader(count = content.memberIds.size, onBack = actions.onCloseSpot)
         is SheetContent.MemberSettings -> {
             val member = details.members!![content.memberId]!!
             MemberSettingsHeader(
@@ -136,6 +145,7 @@ fun MapSheetHeader(
             )
         }
         SheetContent.Group,
+        is SheetContent.Spot,
         is SheetContent.Member,
         is SheetContent.Following -> Unit
     }
@@ -165,7 +175,6 @@ fun MapSheetBody(
         SheetContent.Group -> MembersSection(group, details, now, actions, scroll)
         is SheetContent.Spot ->
             Column(scroll.padding(bottom = SHEET_BODY_BOTTOM_PADDING)) {
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                 MemberRows(content.memberIds.map { members[it]!! }, group, details, now, actions)
             }
         is SheetContent.Member -> {
@@ -196,37 +205,28 @@ fun MapSheetBody(
     }
 }
 
-/** [count] follows the title in a quieter colour, e.g. "Members · 3" */
+/** "Members · 3", the number in a quieter colour, and Invite */
 @Composable
-private fun SectionHeader(title: String, count: Int? = null, action: @Composable () -> Unit) {
+private fun MembersHeader(count: Int, onInvite: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            modifier = Modifier.weight(1f),
-            text =
-                buildAnnotatedString {
-                    append(title)
-                    if (count != null) {
-                        withStyle(
-                            SpanStyle(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Normal,
-                            )
-                        ) {
-                            append(" · $count")
-                        }
-                    }
-                },
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
+        NameLine(
+            name = stringResource(R.string.map_members),
+            suffix = count.toString(),
+            modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+            style = MaterialTheme.typography.titleLarge,
         )
-        action()
+        FilledTonalButton(onClick = onInvite, contentPadding = SHEET_ACTION_PADDING) {
+            SheetActionContent(
+                R.drawable.baseline_person_add_24,
+                stringResource(R.string.map_invite),
+            )
+        }
     }
 }
 
-/** The title with Invite stays while the rows [scroll] under it */
 @OptIn(ExperimentalTime::class)
 @Composable
 private fun MembersSection(
@@ -236,17 +236,6 @@ private fun MembersSection(
     actions: MapSheetActions,
     scroll: Modifier,
 ) {
-    SectionHeader(stringResource(R.string.map_members), count = details.members!!.size) {
-        TextButton(onClick = actions.onInvite) {
-            Icon(
-                painterResource(R.drawable.baseline_person_add_24),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.size(8.dp))
-            Text(stringResource(R.string.map_invite))
-        }
-    }
     val members =
         details.members!!
             .values

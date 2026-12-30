@@ -198,8 +198,9 @@ from the groups and the group on screen:
   can take seconds, or never come without the permission or indoors. Only the camera uses it, as
   our dot always is a GPS position. A member already picked, as by a tapped notification, keeps the
   camera. With no such position the map starts on Naples.
-- **The sheet collapses to its handle**, except for a member: down, their header with Follow,
-  History and Maps stays, so following shows the same sheet as the member. A new content
+- **The sheet collapses to its header**: "Members · 3" with Invite, "2 people here", or a member's
+  header with Follow, History and Maps, so following shows the same sheet as the member. The other
+  contents collapse to the handle. A new content
   (another member, back to the group) opens the sheet on it, and following a member brings it
   down; stopping leaves it down, since the user is looking at the map (`opensSheet`).
 - **The my-location button is always 16 dp above the sheet**, and moves with it. Tapping it brings the
@@ -208,8 +209,9 @@ from the groups and the group on screen:
   out. "Stop following" would put the three buttons on two rows at 360 dp, so the name says the
   rest, "Marco · Following", and TalkBack reads the button as "Stop following Marco". There is no
   pill on the map.
-- **Sheet headers** start their avatar or title at 56 dp, in line with the rows' text, and the
-  last row has 12 dp under it.
+- **Sheet headers** start their avatar or title at 56 dp, in line with the rows' text, and
+  "Members" at 16 dp, as it has no back button. The last row has 12 dp under it. No divider
+  separates a header from its rows: the space does.
 - **The top bar** has the group's name in the middle and nothing under it, except a red
   "Removed" when this phone is no longer in the group. How many members there are is in the
   sheet, next to "Members".

@@ -17,7 +17,6 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -179,10 +178,10 @@ private fun FollowButton(name: String, isFollowing: Boolean, actions: MapSheetAc
     }
 }
 
-private val SHEET_ACTION_PADDING = PaddingValues(horizontal = 12.dp)
+internal val SHEET_ACTION_PADDING = PaddingValues(horizontal = 12.dp)
 
 @Composable
-private fun SheetActionContent(icon: Int, label: String) {
+internal fun SheetActionContent(icon: Int, label: String) {
     Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
     Spacer(Modifier.size(8.dp))
     Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -207,7 +206,6 @@ fun MemberBody(
 ) {
     val transparent = ListItemDefaults.colors(containerColor = Color.Transparent)
     Column(modifier = modifier) {
-        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
         member.lastLocationRecord?.let { record ->
             val time = friendlyDateTime(record.timestamp, now).asString()
             ListItem(
@@ -293,7 +291,6 @@ fun MemberSettingsBody(
 ) {
     val transparent = ListItemDefaults.colors(containerColor = Color.Transparent)
     Column(modifier = modifier) {
-        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
         if (!isMe) {
             ListItem(
                 modifier =
