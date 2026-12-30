@@ -541,6 +541,8 @@ fun MapScreen(
                             selectMember(it)
                         },
                         onTapSpot = detailsViewModel::showSpot,
+                        // an open sheet could cover the members the map fits
+                        onFitGroup = { coroutineScope.launch { sheetState.partialExpand() } },
                     )
 
                     // under the group picker and its scrim

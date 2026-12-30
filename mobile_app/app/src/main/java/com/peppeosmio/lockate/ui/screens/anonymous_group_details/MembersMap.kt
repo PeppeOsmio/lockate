@@ -64,13 +64,14 @@ import com.peppeosmio.lockate.utils.UiText
 import kotlin.math.atan2
 import kotlin.math.sqrt
 import kotlinx.coroutines.launch
+import org.maplibre.compose.camera.CameraFit
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.material3.AttributionLinks
 import org.maplibre.compose.material3.DisappearingCompassButton
 import org.maplibre.compose.material3.ExpandingAttributionButton
-import org.maplibre.spatialk.geojson.Position
+import org.maplibre.compose.util.DpPadding
 
 data class MembersCluster(
     val center: DpOffset,
@@ -484,6 +485,11 @@ private const val BEAM_SPREAD_DEGREES = 70f
 
 // past this, zooming in on a group barely pulls it apart: tapping it lists who is there
 private const val MAX_GROUP_ZOOM = 18.0
+// around the members of a tapped group: their balloons above their positions, their labels and the
+// my-location button below
+private val GROUP_TOP_MARGIN = 64.dp
+private val GROUP_BOTTOM_MARGIN = 112.dp
+private val GROUP_SIDE_MARGIN = 56.dp
 
 @Composable
 fun MembersMap(
@@ -500,6 +506,7 @@ fun MembersMap(
     followedMemberId: String?,
     onTapMember: (memberId: String) -> Unit,
     onTapSpot: (memberIds: List<String>) -> Unit,
+    onFitGroup: () -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -612,22 +619,35 @@ fun MembersMap(
                     members = members,
                     followedId = followedMemberId,
                     onClick = {
-                        val zoom = mapState.cameraPosition.zoom
-                        if (isSameSpot(members.map { it.coordinates }) || zoom >= MAX_GROUP_ZOOM) {
+                        val camera = mapState.cameraPosition
+                        if (
+                            isSameSpot(members.map { it.coordinates }) ||
+                                camera.zoom >= MAX_GROUP_ZOOM
+                        ) {
                             onTapSpot(members.map { it.id })
                             return@GroupMarker
                         }
+                        onFitGroup()
                         coroutineScope.launch {
+                            val fitted =
+                                mapState.cameraForCoordinates(
+                                    members.map { it.coordinates.toMapLibreComposePosition() },
+                                    CameraFit(
+                                        bearing = camera.bearing,
+                                        pitch = camera.pitch,
+                                        fitPadding =
+                                            DpPadding(
+                                                left = GROUP_SIDE_MARGIN,
+                                                top = compassTopPadding + GROUP_TOP_MARGIN,
+                                                right = GROUP_SIDE_MARGIN,
+                                                bottom = bottomPadding + GROUP_BOTTOM_MARGIN,
+                                            ),
+                                    ),
+                                )
                             mapState.animateCamera(
                                 CameraUpdate(
-                                    center =
-                                        Position(
-                                            longitude =
-                                                members.map { it.coordinates.longitude }.average(),
-                                            latitude =
-                                                members.map { it.coordinates.latitude }.average(),
-                                        ),
-                                    zoom = zoom + 2,
+                                    center = fitted.center,
+                                    zoom = fitted.zoom.coerceAtMost(MAX_GROUP_ZOOM),
                                 )
                             )
                         }
