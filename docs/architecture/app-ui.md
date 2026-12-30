@@ -191,7 +191,7 @@ from the groups and the group on screen:
 | `Group` | "Members · 3" with Invite, which stay while the rows scroll, and one row per member |
 | `Member` | Avatar, name, status; Follow, History and Maps; Last location (the place in medium weight, then the time, wrapping when they are long) and Settings |
 | `MemberSettings` | "Marco · Settings": notifications about them, role with Make admin, member ID |
-| `Following` | The same header as `Member`, with Follow on; the sheet goes down to it |
+| `Following` | The same header as `Member`, with "Following" after the name and Stop for Follow; the sheet goes down to it |
 
 - **The map opens where we last were.** The newest position any of our groups has of this phone's
   member, kept in Room, puts the camera there at once, and the first GPS fix then moves it: a fix
@@ -201,10 +201,13 @@ from the groups and the group on screen:
 - **The sheet collapses to its handle**, except for a member: down, their header with Follow,
   History and Maps stays, so following shows the same sheet as the member. A new content
   (another member, back to the group) opens the sheet on it, and following a member brings it
-  down; stopping leaves it down, since the user is looking at the map (`opensSheet`). The my-location button shows only with the sheet down, 16 dp above it.
-- **Follow is a toggle**: tonal when off, filled when on, with the same label and icon, so the row
-  keeps its shape; TalkBack reads it as selected, "Stop following Marco". There is no pill on the
-  map.
+  down; stopping leaves it down, since the user is looking at the map (`opensSheet`).
+- **The my-location button is always 16 dp above the sheet**, and moves with it. Tapping it brings the
+  sheet down, as an open one can cover the position the map centres.
+- **Follow becomes Stop** while following: tonal when off, filled when on, with the arrow crossed
+  out. "Stop following" would put the three buttons on two rows at 360 dp, so the name says the
+  rest, "Marco · Following", and TalkBack reads the button as "Stop following Marco". There is no
+  pill on the map.
 - **Sheet headers** start their avatar or title at 56 dp, in line with the rows' text, and the
   last row has 12 dp under it.
 - **The top bar** has the group's name in the middle and nothing under it, except a red
@@ -222,7 +225,11 @@ from the groups and the group on screen:
   In a place's page the rows say "Updated 3 h ago", since everybody listed is in that place.
 
 - **Tapping a member doesn't follow them.** The camera moves to them once and the sheet shows
-  their details; following is the Follow button, and a drag of the map or Follow again stops it.
+  their details; following is the Follow button. Only Stop, or leaving the member, ends it: the map
+  can be moved and zoomed meanwhile, and goes back to the member at their next newer position.
+- **Showing someone never changes the zoom**: the map opens at zoom 15 and then keeps the one the
+  user chose, also when it goes to a member or to this phone's position. It doesn't move while a
+  finger holds it. Only tapping a balloon of several members zooms in.
 - **A member's status** is how old their position is and the battery that came with it
   (`MemberRow`, and `MemberStatusLine` in their details). How they move is the avatar's badge and nothing else: activity, age and
   battery on one line wrapped badly with large text. The place is with the age in their row, and in Last location in

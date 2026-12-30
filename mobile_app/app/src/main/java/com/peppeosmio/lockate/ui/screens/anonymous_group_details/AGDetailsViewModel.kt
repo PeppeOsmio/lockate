@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-/** Where the map should go, at a fixed zoom: moving there, or at once when not [isAnimated] */
+/** Where the map should go, at the zoom it has: moving there, or at once when not [isAnimated] */
 data class CameraTarget(val coordinates: Coordinates, val isAnimated: Boolean = true)
 
 class AGDetailsViewModel(
@@ -285,6 +285,7 @@ class AGDetailsViewModel(
 
     /** Keeps the newer record of each member, so a reconnect's snapshot can't rewind one. */
     private fun applyLocations(updates: List<AGLocationUpdate>) {
+        val previousPosition = followedPosition()
         _state.update {
             val members = it.members ?: return@update it
             it.copy(
@@ -299,13 +300,15 @@ class AGDetailsViewModel(
                         }
             )
         }
-        val followed = state.value.selectedMemberId.takeIf { state.value.isFollowingSelectedMember }
-        updates
-            .lastOrNull { it.agMemberId == followed }
-            ?.let {
-                _cameraPositionEvents.trySend(CameraTarget(it.locationRecord.coordinates))
-            }
+        // a reconnect sends the known position again, which must not undo a move of the map
+        val newPosition = followedPosition()?.takeIf { it != previousPosition } ?: return
+        _cameraPositionEvents.trySend(CameraTarget(newPosition.coordinates))
     }
+
+    private fun followedPosition(): LocationRecord? =
+        state.value.run {
+            members?.get(selectedMemberId)?.lastLocationRecord.takeIf { isFollowingSelectedMember }
+        }
 
     private fun applyFrame(frame: AGChannelFrame) {
         when (frame) {
@@ -698,10 +701,6 @@ class AGDetailsViewModel(
                 _cameraPositionEvents.trySend(CameraTarget(it.coordinates))
             }
         }
-    }
-
-    fun onMapGesture() {
-        _state.update { it.copy(isFollowingSelectedMember = false) }
     }
 
     fun togglePlace(placeId: String) {

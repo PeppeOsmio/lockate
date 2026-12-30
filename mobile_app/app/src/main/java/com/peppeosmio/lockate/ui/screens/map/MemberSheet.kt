@@ -34,7 +34,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -97,7 +96,7 @@ private fun MemberTitle(
 
 /**
  * The top of the member's sheet, which stays up when the sheet is collapsed: who, and the actions
- * that need the map. Following shows the same, with Follow on.
+ * that need the map. Following shows the same, saying so after the name and with Stop for Follow.
  */
 @OptIn(ExperimentalTime::class)
 @Composable
@@ -117,9 +116,15 @@ fun MemberHeader(
     ) {
         NameLine(
             name = member.name,
-            suffix = if (isMe) stringResource(R.string.map_you) else null,
+            suffix =
+                when {
+                    isMe -> stringResource(R.string.map_you)
+                    isFollowing -> stringResource(R.string.map_following)
+                    else -> null
+                },
             modifier = Modifier.semantics(mergeDescendants = true) {},
             style = MaterialTheme.typography.titleLarge,
+            suffixStyle = MaterialTheme.typography.bodyMedium,
         )
         MemberStatusLine(
             age = memberAge(member, now)?.asString(),
@@ -142,21 +147,20 @@ fun MemberHeader(
     }
 }
 
-/**
- * A toggle: tonal when off, filled when on, with the same label and icon, so the row keeps its
- * shape. A check would read as "done".
- */
+/** Follow, tonal, or Stop, filled: a short label, so the row keeps its shape */
 @Composable
 private fun FollowButton(name: String, isFollowing: Boolean, actions: MapSheetActions) {
     val stopFollowing = stringResource(R.string.map_stop_following, name)
     val modifier = Modifier.semantics {
-        selected = isFollowing
         if (isFollowing) contentDescription = stopFollowing
     }
     val content: @Composable RowScope.() -> Unit = {
         SheetActionContent(
-            R.drawable.outline_navigation_24,
-            stringResource(R.string.map_action_follow),
+            if (isFollowing) R.drawable.outline_navigation_off_24
+            else R.drawable.outline_navigation_24,
+            stringResource(
+                if (isFollowing) R.string.map_action_stop_following else R.string.map_action_follow
+            ),
         )
     }
     if (isFollowing) {

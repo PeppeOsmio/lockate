@@ -36,7 +36,7 @@ sealed interface SheetContent {
     /** Who is at the spot of a group balloon tapped on the map */
     data class Spot(val memberIds: List<String>) : SheetContent
 
-    /** The camera follows the member; the sheet goes down to the member's header, Follow on */
+    /** The camera follows the member; the sheet goes down to the member's header, with Stop */
     data class Following(val memberId: String) : SheetContent
 }
 

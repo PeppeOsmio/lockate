@@ -92,6 +92,7 @@ fun NameLine(
     suffix: String?,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
+    suffixStyle: TextStyle = style,
 ) {
     Row(modifier = modifier) {
         Text(
@@ -99,14 +100,15 @@ fun NameLine(
             style = style,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
         )
         if (suffix != null) {
             Text(
                 " · $suffix",
-                style = style,
+                style = suffixStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
+                modifier = Modifier.alignByBaseline(),
             )
         }
     }
