@@ -1,7 +1,6 @@
 package com.peppeosmio.lockate.ui.screens.places
 
 import com.peppeosmio.lockate.R
-import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.utils.UiText
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -81,12 +80,11 @@ class PlaceEditorRadiusTest {
         PlaceEditorState(
             isLoading = false,
             name = name,
-            center = Coordinates(40.0, 14.0),
             radiusText = radiusText,
         )
 
     @Test
-    fun `a named place with a point can be saved`() {
+    fun `a named place can be saved`() {
         assertTrue(readyState().canSave)
     }
 

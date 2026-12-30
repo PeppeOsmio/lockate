@@ -2,7 +2,6 @@ package com.peppeosmio.lockate.ui.screens.places
 
 import com.peppeosmio.lockate.domain.Coordinates
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -45,12 +44,5 @@ class PlaceEditorCoordinatesTest {
     @Test
     fun `the text written for a point is parsed back to it`() {
         assertEquals(rome, parseCoordinates(rome.toShareableString()))
-    }
-
-    @Test
-    fun `a place can't be saved before it has a point`() {
-        val ready = PlaceEditorState(isLoading = false, name = "Home", center = rome)
-        assertEquals(true, ready.canSave)
-        assertFalse(ready.copy(center = null).canSave)
     }
 }

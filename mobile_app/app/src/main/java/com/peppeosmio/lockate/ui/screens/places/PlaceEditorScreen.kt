@@ -67,13 +67,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ClipEntry
@@ -110,15 +109,16 @@ import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.LockateTheme
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
-import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
@@ -130,10 +130,13 @@ import org.maplibre.compose.util.toDpPadding
 // the place is zoomed into view when it takes less or more than this share of the map's width
 private const val MIN_VISIBLE_WIDTH_FRACTION = 0.15
 private const val MAX_VISIBLE_WIDTH_FRACTION = 0.85
-private const val MY_LOCATION_ZOOM = 15.0
-// the sheet is still once its top stays put this many frames in a row
-private const val SHEET_SETTLED_FRAMES = 3
-private const val MAX_SHEET_SETTLE_FRAMES = 60
+// the sheet is still once its top stays put this long
+private val SHEET_SETTLE_TIME = 60.milliseconds
+// with less than this between the search bar and the sheet, the map stays as it is
+private val MIN_MAP_HEIGHT = 120.dp
+
+/** Where to take the map, and whether to zoom when the place would be too small or cut off */
+private data class CameraGoal(val center: Coordinates? = null, val fitsPlace: Boolean = false)
 
 @Composable
 fun PlaceEditorScreen(
@@ -233,7 +236,6 @@ private fun EditorContent(
     val density = LocalDensity.current
     var mapHeightPx by remember { mutableIntStateOf(0) }
     var contentTopPx by remember { mutableFloatStateOf(0f) }
-    var searchBarBottomPx by remember { mutableIntStateOf(0) }
     var searchHeaderBottomPx by remember { mutableFloatStateOf(0f) }
     val ime = WindowInsets.ime
     val resultsCapPx =
@@ -263,89 +265,89 @@ private fun EditorContent(
     var keyboardForFields by remember { mutableStateOf(false) }
 
     // the search bar covers the top of the map and the sheet the bottom, so the place is centred
-    // in what is left between them
-    fun uncoveredMap(): PaddingValues {
-        val top = with(density) { searchBarBottomPx.toDp() }
-        val sheetTop =
+    // in what is left between them; null when it's too little, with the sheet up on the keyboard
+    fun uncoveredMap(): PaddingValues? {
+        val sheetTopPx =
             runCatching { scaffoldState.bottomSheetState.requireOffset() }.getOrNull()
-                ?: return PaddingValues(top = top)
-        return PaddingValues(
-            top = top,
-            bottom = with(density) { (mapHeightPx - sheetTop).coerceAtLeast(0f).toDp() },
-        )
+                ?: return null
+        val topPx = searchHeaderBottomPx - contentTopPx
+        return with(density) {
+            if (sheetTopPx - topPx < MIN_MAP_HEIGHT.toPx()) null
+            else
+                PaddingValues(
+                    top = topPx.toDp(),
+                    bottom = (mapHeightPx - sheetTopPx).coerceAtLeast(0f).toDp(),
+                )
+        }
     }
 
-    // recenter also moves the camera when the place is already in view
-    suspend fun showPlace(recenter: Boolean) {
-        val center = latestState.center ?: return
-        val radiusMeters = latestState.radiusMeters
-        val fraction =
-            placeWidthFraction(
-                latitude = center.latitude,
-                radiusMeters = radiusMeters,
-                zoom = mapState.cameraPosition.zoom,
-                viewportWidthDp = screenWidthDp,
+    // what the next camera move is for, kept until one gets there: a move replaced by another,
+    // because the sheet moved again, leaves it to that one. The map opens showing the whole place
+    val cameraGoal = remember { mutableStateOf(CameraGoal(fitsPlace = true)) }
+    var cameraJob by remember { mutableStateOf<Job?>(null) }
+
+    fun moveCamera(goal: CameraGoal = CameraGoal()) {
+        cameraGoal.value =
+            CameraGoal(
+                center = goal.center ?: cameraGoal.value.center,
+                fitsPlace = goal.fitsPlace || cameraGoal.value.fitsPlace,
             )
-        val fits = fraction in MIN_VISIBLE_WIDTH_FRACTION..MAX_VISIBLE_WIDTH_FRACTION
-        if (fits && !recenter) return
-        mapState.animateCamera(
-            CameraUpdate(
-                center = center.toMapLibreComposePosition(),
-                zoom =
-                    if (fits) mapState.cameraPosition.zoom
-                    else zoomToFitPlace(center.latitude, radiusMeters, screenWidthDp),
-                padding = uncoveredMap().toDpPadding(LayoutDirection.Ltr),
-            ),
-            CameraAnimation.Ease { duration = 400.milliseconds },
-        )
-    }
-
-    LaunchedEffect(Unit) {
-        viewModel.cameraEvents.collect { coordinates ->
-            // a map gesture cancels the animation by throwing, which would otherwise end this
-            // collector
+        cameraJob?.cancel()
+        cameraJob = coroutineScope.launch {
+            // the sheet is moving: this move is replaced by the next one until it stops
+            delay(SHEET_SETTLE_TIME)
+            val padding = uncoveredMap() ?: return@launch
+            val camera = mapState.cameraPosition
+            val center = cameraGoal.value.center ?: mapState.center()
+            val radiusMeters = latestState.radiusMeters
+            val fraction =
+                placeWidthFraction(
+                    latitude = center.latitude,
+                    radiusMeters = radiusMeters,
+                    zoom = camera.zoom,
+                    viewportWidthDp = screenWidthDp,
+                )
+            val zoom =
+                if (
+                    !cameraGoal.value.fitsPlace ||
+                        fraction in MIN_VISIBLE_WIDTH_FRACTION..MAX_VISIBLE_WIDTH_FRACTION
+                ) {
+                    camera.zoom
+                } else zoomToFitPlace(center.latitude, radiusMeters, screenWidthDp)
+            // a map gesture cancels the animation by throwing, and the finger decides from there
             try {
                 mapState.animateCamera(
                     CameraUpdate(
-                        center = coordinates.toMapLibreComposePosition(),
-                        zoom = MY_LOCATION_ZOOM,
-                        padding = uncoveredMap().toDpPadding(LayoutDirection.Ltr),
+                        center = center.toMapLibreComposePosition(),
+                        zoom = zoom,
+                        padding = padding.toDpPadding(LayoutDirection.Ltr),
                     ),
                     CameraAnimation.Ease { duration = 400.milliseconds },
                 )
             } catch (_: CancellationException) {
                 currentCoroutineContext().ensureActive()
             }
+            cameraGoal.value = CameraGoal()
         }
     }
 
-    // The fields appear once the place has a point and the sheet grows to fit them, so the place
-    // is centred once the sheet stops moving
-    fun showPlaceWhenSheetSettles(recenter: Boolean) {
+    LaunchedEffect(Unit) {
+        viewModel.cameraEvents.collect { moveCamera(CameraGoal(center = it, fitsPlace = true)) }
+    }
+    LaunchedEffect(Unit) {
+        snapshotFlow {
+            runCatching { scaffoldState.bottomSheetState.requireOffset() }.getOrNull()
+        }
+            .collect { moveCamera() }
+    }
+
+    // what is saved is what the pin shows once the map is still
+    fun save() {
         coroutineScope.launch {
-            var lastSheetTop: Float? = null
-            var settledFrames = 0
-            var frames = 0
-            while (settledFrames < SHEET_SETTLED_FRAMES && frames < MAX_SHEET_SETTLE_FRAMES) {
-                withFrameNanos {}
-                frames++
-                val sheetTop = runCatching {
-                    scaffoldState.bottomSheetState.requireOffset()
-                }
-                    .getOrNull()
-                settledFrames = if (sheetTop == lastSheetTop) settledFrames + 1 else 0
-                lastSheetTop = sheetTop
-            }
-            showPlace(recenter)
+            cameraJob?.join()
+            snapshotFlow { mapState.isCameraMoving }.first { isMoving -> !isMoving }
+            viewModel.save(cameraGoal.value.center ?: mapState.center())
         }
-    }
-
-    val hasCenter = state.center != null
-    LaunchedEffect(hasCenter) {
-        if (!hasCenter) return@LaunchedEffect
-        // the fields show up once the place has a point
-        if (!state.isEditing) scaffoldState.bottomSheetState.expand()
-        showPlaceWhenSheetSettles(recenter = false)
     }
 
     val coordinatesCopied = stringResource(R.string.places_coordinates_copied)
@@ -377,40 +379,10 @@ private fun EditorContent(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val center = state.center
-                    if (center == null) {
-                        Text(
-                            stringResource(R.string.places_tap_map_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
-                        Row(
-                            modifier =
-                                Modifier.clip(RoundedCornerShape(8.dp)).clickable(
-                                    onClickLabel = stringResource(R.string.places_copy_coordinates)
-                                ) {
-                                    copyCoordinates(center)
-                                },
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                center.toShareableString(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Icon(
-                                painter = painterResource(R.drawable.outline_content_copy_24),
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    CopyableCoordinates(mapState, onCopy = ::copyCoordinates)
                 }
                 TextButton(onClick = navigateBack) { Text(stringResource(R.string.common_cancel)) }
-                Button(onClick = viewModel::save, enabled = state.canSave) {
+                Button(onClick = ::save, enabled = state.canSave) {
                     Text(
                         stringResource(
                             if (state.isSaving) R.string.places_saving else R.string.common_save
@@ -421,7 +393,7 @@ private fun EditorContent(
             EditorFields(
                 state = state,
                 viewModel = viewModel,
-                onRadiusChangeFinished = { showPlaceWhenSheetSettles(recenter = false) },
+                onRadiusChangeFinished = { moveCamera(CameraGoal(fitsPlace = true)) },
                 padForKeyboard = keyboardForFields,
                 onFocused = { keyboardForFields = true },
             )
@@ -436,33 +408,23 @@ private fun EditorContent(
             EditorMap(
                 state = state,
                 mapState = mapState,
-                viewModel = viewModel,
+                onTapMember = {
+                    moveCamera(CameraGoal(center = it))
+                },
                 bottomPadding = sheetPeekHeight,
             )
             SearchBar(
                 modifier =
-                    Modifier.align(Alignment.TopCenter)
-                        .onGloballyPositioned {
-                            searchBarBottomPx = it.boundsInParent().bottom.toInt()
-                        }
-                        .onFocusChanged { if (it.hasFocus) keyboardForFields = false },
+                    Modifier.align(Alignment.TopCenter).onFocusChanged {
+                        if (it.hasFocus) keyboardForFields = false
+                    },
                 state = state,
                 onQueryChange = { query ->
-                    val near = mapState.cameraPosition.center
-                    viewModel.setSearchQuery(
-                        query,
-                        Coordinates(latitude = near.latitude, longitude = near.longitude),
-                    )
+                    viewModel.setSearchQuery(query, near = mapState.center())
                 },
                 onClear = viewModel::clearSearch,
-                onSelectResult = { result ->
-                    viewModel.selectResult(result)
-                    showPlaceWhenSheetSettles(recenter = true)
-                },
-                onSelectCoordinates = {
-                    viewModel.selectSearchCoordinates()
-                    showPlaceWhenSheetSettles(recenter = true)
-                },
+                onSelectResult = viewModel::selectResult,
+                onSelectCoordinates = viewModel::selectSearchCoordinates,
                 onHeaderBottomInRoot = { searchHeaderBottomPx = it },
                 resultsMaxHeight = { resultsMaxHeight.value },
                 navigateBack = navigateBack,
@@ -640,7 +602,6 @@ private fun EditorFields(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
     ) {
-        if (state.center == null) return@Column
         FormField(
             value = state.name,
             onValueChange = viewModel::setName,
@@ -711,28 +672,10 @@ private fun EditorFields(
 private fun EditorMap(
     state: PlaceEditorState,
     mapState: MapState,
-    viewModel: PlaceEditorViewModel,
+    onTapMember: (Coordinates) -> Unit,
     bottomPadding: Dp,
 ) {
-    val currentSetCenter by rememberUpdatedState(viewModel::setCenter)
-    val interactions = remember {
-        MapInteractions {
-            callbacks {
-                click {
-                    onEvent { event ->
-                        event.position?.let {
-                            currentSetCenter(
-                                Coordinates(latitude = it.latitude, longitude = it.longitude)
-                            )
-                        }
-                        ClickResult.Consume
-                    }
-                }
-            }
-        }
-    }
-
-    MaplibreMap(modifier = Modifier.fillMaxSize(), state = mapState, interactions = interactions) {
+    MaplibreMap(modifier = Modifier.fillMaxSize(), state = mapState) {
         // The data licences require showing the attribution declared by the style's sources
         ExpandingAttributionButton(
             modifier =
@@ -763,7 +706,7 @@ private fun EditorMap(
                     tip = it,
                     member = member,
                     // a tap puts the place where the member is
-                    onClick = { currentSetCenter(member.coordinates) },
+                    onClick = { onTapMember(member.coordinates) },
                 )
             }
         }
@@ -777,16 +720,52 @@ private fun EditorMap(
             }
         projection?.let { MyMarker(center = it, orientation = null, isOld = false) }
     }
-    state.center?.let { center ->
-        PlaceOverlay(
-            mapState,
-            Place(
-                id = "editing",
-                name = state.name,
-                center = center,
-                radiusMeters = state.radiusMeters,
-            ),
-            PlaceStyle.Editing,
+    EditedPlace(state, mapState)
+}
+
+/** Apart, so that a moving map recomposes only this place over it */
+@Composable
+private fun EditedPlace(state: PlaceEditorState, mapState: MapState) {
+    PlaceOverlay(
+        mapState,
+        Place(
+            id = "editing",
+            name = state.name,
+            center = mapState.center(),
+            radiusMeters = state.radiusMeters,
+        ),
+        PlaceStyle.Editing,
+    )
+}
+
+/** Where the place is: the map moves under its pin. */
+private fun MapState.center(): Coordinates =
+    cameraPosition.center.let { Coordinates(latitude = it.latitude, longitude = it.longitude) }
+
+/** Apart, so that a moving map recomposes only this line of the sheet */
+@Composable
+private fun CopyableCoordinates(mapState: MapState, onCopy: (Coordinates) -> Unit) {
+    val center = mapState.center()
+    Row(
+        modifier =
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable(
+                onClickLabel = stringResource(R.string.places_copy_coordinates)
+            ) {
+                onCopy(center)
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            center.toShareableString(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Icon(
+            painter = painterResource(R.drawable.outline_content_copy_24),
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
