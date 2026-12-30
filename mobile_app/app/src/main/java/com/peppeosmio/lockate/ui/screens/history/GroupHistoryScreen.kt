@@ -215,7 +215,7 @@ private fun GroupRoutes(mapState: MapState, members: List<MemberDay>, selectedTi
     Canvas(Modifier.fillMaxSize()) {
         val strokes =
             members.zip(projected).flatMap { (member, points) ->
-                val color = colors.member(member.id, slots).color
+                val color = colors.member(member.id, slots, member.isMe).color
                 val offsets = points.map { (time, dp) -> time to Offset(dp.x.toPx(), dp.y.toPx()) }
                 val gapEnds =
                     member.timeline.points.filter { it.isAfterGap }.map { it.time }.toSet()
@@ -248,6 +248,7 @@ private fun MemberAtTime(mapState: MapState, member: MemberDay, time: Instant) {
                     name = member.name,
                     coordinates = position,
                     isFaded = !isKnown,
+                    isMe = member.isMe,
                     isSelected = false,
                     activity =
                         (member.timeline.knownEntryAt(time) as? Move)?.activity
@@ -422,10 +423,15 @@ private fun Tracks(state: GroupHistoryState, timeZone: TimeZone, onSelectTime: (
 @OptIn(ExperimentalTime::class)
 @Composable
 private fun MemberTrack(member: MemberDay, time: Instant, start: Instant, span: Duration) {
-    val color = memberColor(member.id).color
+    val color = memberColor(member.id, member.isMe).color
     Column(Modifier.padding(vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            MemberAvatar(name = member.name, memberId = member.id, size = 24.dp)
+            MemberAvatar(
+                name = member.name,
+                memberId = member.id,
+                isMe = member.isMe,
+                size = 24.dp,
+            )
             Spacer(Modifier.width(8.dp))
             Text(
                 if (member.isMe) stringResource(R.string.history_member_you, member.name)

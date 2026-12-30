@@ -43,12 +43,7 @@ fun MemberAvatar(
     isFaded: Boolean = false,
     size: Dp = 40.dp,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val (container, content) =
-        when {
-            isMe -> scheme.primary to scheme.onPrimary
-            else -> memberColor(memberId).let { it.color to it.onColor }
-        }
+    val (container, content) = memberColor(memberId, isMe)
     Box(modifier = modifier.size(size)) {
         Box(
             modifier =
@@ -79,7 +74,7 @@ fun MemberAvatar(
                         .offset(x = size * 0.2f, y = size * 0.15f)
                         .size(size * 0.5f)
                         .shadow(1.dp, CircleShape)
-                        .background(scheme.surface, CircleShape),
+                        .background(MaterialTheme.colorScheme.surface, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

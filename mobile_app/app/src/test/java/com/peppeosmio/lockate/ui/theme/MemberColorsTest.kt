@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.ui.theme
 
+import androidx.compose.ui.graphics.Color
 import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -45,6 +46,24 @@ class MemberColorsTest {
     @Test
     fun `the five colours are five different hues`() {
         assertEquals(5, MEMBER_HUE_TURNS.map { it % 360f }.toSet().size)
+    }
+
+    @Test
+    fun `this phone's member has their own colour, whatever their slot`() {
+        val me = ColorPair(Color.Red, Color.White)
+        val others = listOf(Color.Blue, Color.Green).map { ColorPair(it, Color.White) }
+        val colors =
+            LockateColors(
+                still = Color.Gray,
+                onFoot = Color.Gray,
+                onBicycle = Color.Gray,
+                inVehicle = Color.Gray,
+                me = me,
+                members = others,
+            )
+        val slots = mapOf("a" to 0, "b" to 1)
+        assertEquals(me, colors.member("a", slots, isMe = true))
+        assertEquals(others[1], colors.member("b", slots))
     }
 
     private fun hueGap(a: Float, b: Float): Float {

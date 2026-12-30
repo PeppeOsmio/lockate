@@ -79,7 +79,8 @@ Every colour with a meaning comes from the scheme, so it follows the accent:
   someone leaving moves the ones who joined after them). It was the hash of the member id before,
   which gave two members the same colour one time in five. The screens of a group provide the slots
   (`LocalMemberColorSlots`); an id without one (a group's avatar) falls back to its hash. This
-  phone's member is the primary itself.
+  phone's member is the primary itself on every screen, their pin, route and bar in the
+  history included.
 - **Activities** follow the accent too: still is the scheme's `outline`, the neutral case; on
   foot, by bike and in a vehicle are the primary's hue turned by 180°, 90° and 240°, more vivid
   than the members so a route stands out on the map. With the orange primary they are blue,

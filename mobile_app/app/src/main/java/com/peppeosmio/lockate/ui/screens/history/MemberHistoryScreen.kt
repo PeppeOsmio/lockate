@@ -197,6 +197,7 @@ private fun HistoryMap(
                             name = state.memberName,
                             coordinates = position,
                             isFaded = entry == null,
+                            isMe = state.isMe,
                             isSelected = true,
                             activity = (entry as? Move)?.activity ?: UserActivity.Still,
                         ),
