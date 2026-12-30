@@ -44,10 +44,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -515,6 +517,8 @@ fun MapScreen(
             ) { sheetPeekHeight ->
                 var contentTopInRootPx by remember { mutableFloatStateOf(0f) }
                 var contentHeightPx by remember { mutableIntStateOf(0) }
+                var topBarsBottomPx by remember { mutableIntStateOf(0) }
+                val density = LocalDensity.current
                 Box(
                     modifier =
                         Modifier.fillMaxSize().onGloballyPositioned {
@@ -533,6 +537,7 @@ fun MapScreen(
                         myDeviceOrientation = details.myDeviceOrientation,
                         compassTopPadding = statusBarTop + 72.dp,
                         bottomPadding = sheetPeekHeight,
+                        topBarsBottom = { with(density) { topBarsBottomPx.toDp() } },
                         followedMemberId =
                             details.selectedMemberId.takeIf { details.isFollowingSelectedMember },
                         onTapMember = {
@@ -586,7 +591,10 @@ fun MapScreen(
                     }
 
                     Column(
-                        modifier = Modifier.align(Alignment.TopCenter),
+                        modifier =
+                            Modifier.align(Alignment.TopCenter).onSizeChanged {
+                                topBarsBottomPx = it.height
+                            },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         FloatingGroupBar(

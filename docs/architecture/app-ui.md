@@ -265,7 +265,8 @@ from the groups and the group on screen:
 - **Members too close to tell apart share a balloon**: a 70 dp pill with the first avatar and
   either the second or "+N", like the dots of a place, labelled "Marco and Luca" or "Marco and 2
   others". There's no activity badge and no age, since they differ from one to the other. Tapping it lowers the sheet
-  and moves the camera to fit all of its members when they are apart; when they're at the same spot (within 25 m) or the map is zoomed in
+  and moves the camera to fit all of its members when they are apart, clear of the top bar, a notice
+  and the my-location button; on a map too short for that, as with the phone on its side, it zooms in by two levels. When they're at the same spot (within 25 m) or the map is zoomed in
   all the way, the sheet lists who is there instead, and back from one of them returns to that
   list. The selected member always has their own balloon. A followed member stays in the
   group, as the first avatar with their halo: the camera and the sheet already say who it is, and the group's tip is where everyone is.

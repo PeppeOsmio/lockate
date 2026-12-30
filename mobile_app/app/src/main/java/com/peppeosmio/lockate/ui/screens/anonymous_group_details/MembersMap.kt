@@ -72,6 +72,7 @@ import org.maplibre.compose.material3.AttributionLinks
 import org.maplibre.compose.material3.DisappearingCompassButton
 import org.maplibre.compose.material3.ExpandingAttributionButton
 import org.maplibre.compose.util.DpPadding
+import org.maplibre.spatialk.geojson.Position
 
 data class MembersCluster(
     val center: DpOffset,
@@ -483,8 +484,6 @@ fun MyMarker(center: DpOffset, orientation: Float?, isOld: Boolean) {
 
 private const val BEAM_SPREAD_DEGREES = 70f
 
-// past this, zooming in on a group barely pulls it apart: tapping it lists who is there
-private const val MAX_GROUP_ZOOM = 18.0
 // around the members of a tapped group: their balloons above their positions, their labels and the
 // my-location button below
 private val GROUP_TOP_MARGIN = 64.dp
@@ -503,6 +502,8 @@ fun MembersMap(
     myDeviceOrientation: Float?,
     compassTopPadding: Dp,
     bottomPadding: Dp,
+    // the bottom of the top bar and of the notice under it, read when a group is tapped
+    topBarsBottom: () -> Dp,
     followedMemberId: String?,
     onTapMember: (memberId: String) -> Unit,
     onTapSpot: (memberIds: List<String>) -> Unit,
@@ -638,17 +639,34 @@ fun MembersMap(
                                         fitPadding =
                                             DpPadding(
                                                 left = GROUP_SIDE_MARGIN,
-                                                top = compassTopPadding + GROUP_TOP_MARGIN,
+                                                top = topBarsBottom() + GROUP_TOP_MARGIN,
                                                 right = GROUP_SIDE_MARGIN,
                                                 bottom = bottomPadding + GROUP_BOTTOM_MARGIN,
                                             ),
                                     ),
                                 )
                             mapState.animateCamera(
-                                CameraUpdate(
-                                    center = fitted.center,
-                                    zoom = fitted.zoom.coerceAtMost(MAX_GROUP_ZOOM),
-                                )
+                                if (isGroupFitUseful(camera.zoom, fitted.zoom)) {
+                                    CameraUpdate(
+                                        center = fitted.center,
+                                        zoom = fitted.zoom.coerceAtMost(MAX_GROUP_ZOOM),
+                                    )
+                                } else {
+                                    CameraUpdate(
+                                        center =
+                                            Position(
+                                                longitude =
+                                                    members
+                                                        .map { it.coordinates.longitude }
+                                                        .average(),
+                                                latitude =
+                                                    members
+                                                        .map { it.coordinates.latitude }
+                                                        .average(),
+                                            ),
+                                        zoom = groupZoomStep(camera.zoom),
+                                    )
+                                }
                             )
                         }
                     },

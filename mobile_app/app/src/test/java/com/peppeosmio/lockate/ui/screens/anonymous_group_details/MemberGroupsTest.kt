@@ -63,4 +63,18 @@ class MemberGroupsTest {
         assertFalse(isLabelCovered(DpOffset(100.dp, 140.dp), selected))
         assertFalse(isLabelCovered(DpOffset(100.dp, 100.dp), selected = null))
     }
+
+    @Test
+    fun `a group is fitted when that brings its members clearly closer`() {
+        assertTrue(isGroupFitUseful(zoom = 13.0, fittedZoom = 16.0))
+        assertTrue(isGroupFitUseful(zoom = 17.0, fittedZoom = 19.0))
+    }
+
+    @Test
+    fun `with no room to fit a group, a tap still zooms in`() {
+        assertFalse(isGroupFitUseful(zoom = 13.0, fittedZoom = 13.0))
+        assertFalse(isGroupFitUseful(zoom = 13.0, fittedZoom = 11.0))
+        assertEquals(15.0, groupZoomStep(13.0), 0.0)
+        assertEquals(18.0, groupZoomStep(17.0), 0.0)
+    }
 }
