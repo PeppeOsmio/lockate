@@ -229,7 +229,7 @@ from the groups and the group on screen:
   can be moved and zoomed meanwhile, and goes back to the member at their next newer position.
 - **Showing someone never changes the zoom**: the map opens at zoom 15 and then keeps the one the
   user chose, also when it goes to a member or to this phone's position. It doesn't move while a
-  finger holds it. Only tapping a balloon of several members zooms in.
+  finger holds it. Only tapping a balloon of several members changes it, to fit them all.
 - **A member's status** is how old their position is and the battery that came with it
   (`MemberRow`, and `MemberStatusLine` in their details). How they move is the avatar's badge and nothing else: activity, age and
   battery on one line wrapped badly with large text. The place is with the age in their row, and in Last location in
@@ -264,8 +264,8 @@ from the groups and the group on screen:
   dot, 18 dp in a 40 dp halo, so it never reads as someone else.
 - **Members too close to tell apart share a balloon**: a 70 dp pill with the first avatar and
   either the second or "+N", like the dots of a place, labelled "Marco and Luca" or "Marco and 2
-  others". There's no activity badge and no age, since they differ from one to the other. Tapping it zooms in when
-  the members are apart; when they're at the same spot (within 25 m) or the map is zoomed in
+  others". There's no activity badge and no age, since they differ from one to the other. Tapping it lowers the sheet
+  and moves the camera to fit all of its members when they are apart; when they're at the same spot (within 25 m) or the map is zoomed in
   all the way, the sheet lists who is there instead, and back from one of them returns to that
   list. The selected member always has their own balloon. A followed member stays in the
   group, as the first avatar with their halo: the camera and the sheet already say who it is, and the group's tip is where everyone is.
