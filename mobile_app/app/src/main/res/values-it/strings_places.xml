@@ -39,7 +39,6 @@
     <string name="places_navigate_back">Torna indietro</string>
     <string name="places_edit_title">Modifica luogo</string>
     <string name="places_new_title">Nuovo luogo</string>
-    <string name="places_tap_map_hint">Tocca la mappa, o cerca un luogo o delle coordinate</string>
     <string name="places_copy_coordinates">Copia le coordinate</string>
     <string name="places_coordinates_copied">Coordinate copiate negli appunti</string>
     <string name="places_saving">Salvataggio…</string>

@@ -38,7 +38,6 @@
     <string name="places_navigate_back">Navigate back</string>
     <string name="places_edit_title">Edit place</string>
     <string name="places_new_title">New place</string>
-    <string name="places_tap_map_hint">Tap the map, or search a place or coordinates</string>
     <string name="places_copy_coordinates">Copy the coordinates</string>
     <string name="places_coordinates_copied">Coordinates copied to clipboard</string>
     <string name="places_saving">Saving…</string>

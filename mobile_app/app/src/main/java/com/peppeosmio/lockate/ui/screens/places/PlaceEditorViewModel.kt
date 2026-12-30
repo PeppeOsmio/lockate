@@ -47,8 +47,7 @@ data class PlaceEditorState(
     val radiusText: String = PlaceEditorViewModel.DEFAULT_RADIUS_METERS.roundToInt().toString(),
     // everyone in this group sees the place's name
     val groupName: String = "",
-    // null until the point is put on the map
-    val center: Coordinates? = null,
+    // the place is always the centre of the map, so this is where it starts
     val initialCamera: Coordinates = Coordinates.NAPOLI,
     val otherPlaces: List<Place> = emptyList(),
     val mapStyleUrls: MapStyleUrls = MapStyleUrls(),
@@ -68,11 +67,7 @@ data class PlaceEditorState(
 ) {
     val canSave
         get() =
-            !isLoading &&
-                name.isNotBlank() &&
-                center != null &&
-                !isSaving &&
-                parseRadiusMeters(radiusText) != null
+            !isLoading && name.isNotBlank() && !isSaving && parseRadiusMeters(radiusText) != null
 }
 
 /** The "lat, lng" written in the search, or null when it isn't a pair of numbers on the globe. */
@@ -135,7 +130,8 @@ class PlaceEditorViewModel(
     val snackbarEvents = _snackbarEvents.receiveAsFlow()
     private val _navigateBackEvents = Channel<Unit>(Channel.BUFFERED)
     val navigateBackEvents = _navigateBackEvents.receiveAsFlow()
-    // conflated so that a tap made before the map starts collecting isn't lost
+    // where to move the map, and the place with it; conflated so that a tap made before the map
+    // starts collecting isn't lost
     private val _cameraEvents = Channel<Coordinates>(Channel.CONFLATED)
     val cameraEvents = _cameraEvents.receiveAsFlow()
     private var searchJob: Job? = null
@@ -152,9 +148,7 @@ class PlaceEditorViewModel(
         }
     }
 
-    /**
-     * Loads the place to edit, or starts a new one, on [start] when given, else with no point yet
-     */
+    /** Loads the place to edit, or starts a new one, on [start] when given, else where we are */
     fun load(anonymousGroupInternalId: Long, placeId: String?, start: Coordinates? = null) {
         if (loaded) return
         loaded = true
@@ -184,7 +178,6 @@ class PlaceEditorViewModel(
                         radiusText =
                             (place?.radiusMeters ?: DEFAULT_RADIUS_METERS).roundToInt().toString(),
                         groupName = group.name,
-                        center = place?.center ?: start,
                         initialCamera =
                             place?.center
                                 ?: start
@@ -251,11 +244,6 @@ class PlaceEditorViewModel(
         }
     }
 
-    fun setCenter(center: Coordinates) {
-        if (state.value.isSaving) return
-        _state.update { it.copy(center = center) }
-    }
-
     /**
      * Searches once the text stops changing, biased to [near] so the closest matches come first.
      * Coordinates are recognised here and offered as the only result.
@@ -300,23 +288,21 @@ class PlaceEditorViewModel(
         }
     }
 
-    /** Puts the place on [result], naming it after it unless it already has a name. */
+    /** Moves the place to [result], naming it after it unless it already has a name. */
     fun selectResult(result: SearchResult) {
         if (state.value.isSaving) return
         clearSearch()
         _state.update {
-            it.copy(
-                center = result.coordinates,
-                name = it.name.ifBlank { result.name.take(PayloadCodec.MAX_NAME_CHARS) },
-            )
+            it.copy(name = it.name.ifBlank { result.name.take(PayloadCodec.MAX_NAME_CHARS) })
         }
+        _cameraEvents.trySend(result.coordinates)
     }
 
     fun selectSearchCoordinates() {
         val coordinates = state.value.searchCoordinates ?: return
         if (state.value.isSaving) return
         clearSearch()
-        _state.update { it.copy(center = coordinates) }
+        _cameraEvents.trySend(coordinates)
     }
 
     fun goToMyLocation() {
@@ -359,10 +345,10 @@ class PlaceEditorViewModel(
         }
     }
 
-    fun save() {
+    /** Saves the place on [center], the centre of the map */
+    fun save(center: Coordinates) {
         val anonymousGroup = group ?: return
         val current = state.value
-        val center = current.center ?: return
         if (!current.canSave) return
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true) }

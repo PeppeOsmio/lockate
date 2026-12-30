@@ -318,6 +318,11 @@ A new place starts on the GPS position, waited for 3 s at most, or else where we
 map does. "My location" in the editor only goes to a GPS position and says when there is none: a
 place put on an old position would be in the wrong spot.
 
+**The place is always the centre of the map** left between the search bar and the sheet, under a
+pin that stays put while the map moves: a finger tapping the map would cover the very spot it
+picks. The search, written coordinates, "My location" and a tap on a member move the map there,
+and the place with it. Saving takes the point the pin shows once the map is still.
+
 On the map a place is a pin with its name, never a drawn area: with dozens of places, or large
 ones, drawn areas would cover the map and the members, and a 30 m place seen from afar would
 vanish. Only the place tapped (on its pin) or being edited shows its
