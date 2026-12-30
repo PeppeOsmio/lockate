@@ -8,6 +8,7 @@ import com.peppeosmio.lockate.exceptions.ConnectionSettingsNotFoundException
 import com.peppeosmio.lockate.exceptions.LocalAGNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
 import com.peppeosmio.lockate.exceptions.UnauthorizedException
+import com.peppeosmio.lockate.platform_service.LocationService
 import com.peppeosmio.lockate.service.ConnectionEvent
 import com.peppeosmio.lockate.service.ConnectionService
 import com.peppeosmio.lockate.service.MapStyleService
@@ -32,6 +33,7 @@ class MapViewModel(
     private val anonymousGroupService: AnonymousGroupService,
     private val permissionsService: PermissionsService,
     private val mapStyleService: MapStyleService,
+    private val locationService: LocationService,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(MapState())
@@ -49,6 +51,11 @@ class MapViewModel(
         loadConnectionsJob = viewModelScope.launch { loadConnections() }
         viewModelScope.launch { collectConnectionEvents() }
         viewModelScope.launch { collectAGEvents() }
+        viewModelScope.launch {
+            locationService.locationEnabled().collect { isEnabled ->
+                _state.update { it.copy(isLocationOff = !isEnabled) }
+            }
+        }
         viewModelScope.launch {
             mapStyleService.mapStyleUrls.collect { urls ->
                 _state.update { it.copy(mapStyleUrls = urls) }

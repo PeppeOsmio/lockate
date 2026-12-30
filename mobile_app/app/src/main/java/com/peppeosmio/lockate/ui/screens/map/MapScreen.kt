@@ -3,6 +3,7 @@ package com.peppeosmio.lockate.ui.screens.map
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -649,6 +650,7 @@ fun MapScreen(
                         val notice =
                             mapNotice(
                                 canShare = state.canShare,
+                                isLocationOff = state.isLocationOff,
                                 anyGroupShares = state.anyGroupShares,
                                 isOffline = isOffline,
                             )
@@ -663,6 +665,24 @@ fun MapScreen(
                                         actionLabel =
                                             stringResource(R.string.map_notice_permissions_allow),
                                         onAction = { navigateToPermissions(null) },
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                    )
+                                MapNotice.LocationOff ->
+                                    MapNoticeCard(
+                                        icon = R.drawable.outline_location_disabled_24,
+                                        title =
+                                            stringResource(R.string.map_notice_location_off_title),
+                                        text =
+                                            stringResource(R.string.map_notice_location_off_text),
+                                        actionLabel =
+                                            stringResource(
+                                                R.string.map_notice_location_off_turn_on
+                                            ),
+                                        onAction = {
+                                            context.startActivity(
+                                                Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                                            )
+                                        },
                                         modifier = Modifier.padding(horizontal = 12.dp),
                                     )
                                 MapNotice.ServerUnreachable ->
