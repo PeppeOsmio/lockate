@@ -18,6 +18,7 @@ data class MapPoint(
     val age: UiText? = null,
     /** We no longer know where they are, or didn't at the time shown */
     val isFaded: Boolean = false,
+    val isMe: Boolean = false,
 )
 
 /** The other members with a known position, for any map of the group */

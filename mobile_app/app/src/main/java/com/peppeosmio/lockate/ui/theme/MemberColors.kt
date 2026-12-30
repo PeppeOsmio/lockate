@@ -30,5 +30,5 @@ fun rememberMemberColorSlots(members: Collection<AGMember>): Map<String, Int> {
 }
 
 @Composable
-fun memberColor(memberId: String) =
-    LockateTheme.colors.member(memberId, LocalMemberColorSlots.current)
+fun memberColor(memberId: String, isMe: Boolean = false) =
+    LockateTheme.colors.member(memberId, LocalMemberColorSlots.current, isMe)

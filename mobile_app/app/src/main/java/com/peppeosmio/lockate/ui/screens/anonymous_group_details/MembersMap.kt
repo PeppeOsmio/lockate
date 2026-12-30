@@ -227,7 +227,7 @@ fun MemberMarker(
 ) {
     val diameter = AVATAR_SIZE + BALLOON_PADDING * 2
     val height = diameter + BALLOON_TAIL
-    val memberColor = memberColor(member.id).color
+    val memberColor = memberColor(member.id, member.isMe).color
     Box(
         modifier =
             Modifier.offset(x = tip.x - diameter / 2, y = tip.y - height)
@@ -245,6 +245,7 @@ fun MemberMarker(
             MemberAvatar(
                 name = member.name,
                 memberId = member.id,
+                isMe = member.isMe,
                 isFaded = member.isFaded,
                 size = AVATAR_SIZE,
             )

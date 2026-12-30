@@ -103,6 +103,7 @@ data class LockateColors(
     val onFoot: Color,
     val onBicycle: Color,
     val inVehicle: Color,
+    val me: ColorPair,
     val members: List<ColorPair>,
 ) {
     fun activity(activity: UserActivity): Color =
@@ -117,11 +118,14 @@ data class LockateColors(
     /**
      * The colour of the member in [slot] of their group, see [memberColorSlots]: members never
      * share one until the group has more members than colours. An id that has no slot (a group, not
-     * a member) gets one from its hash.
+     * a member) gets one from its hash. This phone's member is always [me].
      */
-    fun member(memberId: String, slots: Map<String, Int>): ColorPair =
-        members[
-            slots[memberId]?.rem(members.size) ?: Math.floorMod(memberId.hashCode(), members.size)]
+    fun member(memberId: String, slots: Map<String, Int>, isMe: Boolean = false): ColorPair =
+        if (isMe) me
+        else
+            members[
+                slots[memberId]?.rem(members.size)
+                    ?: Math.floorMod(memberId.hashCode(), members.size)]
 }
 
 /** [primary]'s hue turned by [degrees], at a fixed saturation and lightness */
@@ -158,6 +162,7 @@ internal fun lockateColors(scheme: ColorScheme, dark: Boolean): LockateColors {
         onFoot = route(180f),
         onBicycle = route(90f),
         inVehicle = route(240f),
+        me = ColorPair(primary, scheme.onPrimary),
         members =
             MEMBER_HUE_TURNS.map { degrees ->
                 ColorPair(
