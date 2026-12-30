@@ -8,6 +8,7 @@
 
     <!-- Map and list controls -->
     <string name="history_back_to_map">Torna alla mappa</string>
+    <string name="history_whose">Cronologia di chi</string>
     <string name="history_whole_group">Tutto il gruppo</string>
     <string name="history_pause">Pausa</string>
     <string name="history_play_day">Riproduci la giornata</string>

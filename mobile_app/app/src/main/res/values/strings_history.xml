@@ -8,6 +8,7 @@
 
     <!-- Map and list controls -->
     <string name="history_back_to_map">Back to the map</string>
+    <string name="history_whose">Whose history</string>
     <string name="history_whole_group">Whole group</string>
     <string name="history_pause">Pause</string>
     <string name="history_play_day">Play the day</string>

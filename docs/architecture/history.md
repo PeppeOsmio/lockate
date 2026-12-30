@@ -93,7 +93,14 @@ In the list a stay or move lasts from its start to its end as they are shown, to
 
 ## The screens
 
-From the member sheet, History opens the day on the map: the moves in their activity's colour
+The history is one screen, for one member or for [the whole group](#the-whole-group). The people
+button in its top bar opens a menu that chooses whose: the whole group, then this phone's member,
+then the others by name. The menu scrolls when the group is large. Everyone's day is loaded at once,
+so choosing needs no new request, and it keeps the day and the selected time, to see what somebody
+else was doing right then. The price: opening one member's history asks for everyone's, and a
+failure on anyone's shows the error row.
+
+From the member sheet, History opens that member's day on the map: the moves in their activity's colour
 ([App UI](app-ui.md)), the stops as rings, the places as pins and the member at the selected time,
 between two saved positions on the straight line joining them. Before the day's first position
 and after its last, the member is shown at that position. While there is no data (see the bar
@@ -118,13 +125,15 @@ The bar under the map is the day coloured by activity, and hatched where there i
 same rule as [the whole group's](#the-whole-group): before the first known position, and until the
 next one from 12 hours after a still position, or 30 minutes after one on the move. There the line under the time says "No data"
 (`DayTimeline.knownEntryAt`). Tapping or dragging it picks a time, and
-play runs the day's positions in 20 seconds. "See as list" shows the same day as stays and moves;
+play runs from the member's first position to their last one, at the speed chosen as in the whole
+group's. "See as list" shows the same day as stays and moves;
 a stop outside every place offers "Add place here", which opens the place editor centred on the
 stop; back on the history, the new place names the stay.
 
 ## The whole group
 
-From the group's ⋮ menu, or from a member's history, History shows everyone's day at once. The
+From the group's ⋮ menu, or from the menu of a member's history, History shows everyone's day at
+once; tapping a member's pin shows only theirs. The
 app asks for each member's day in parallel, with the same endpoint, so no new request reaches the
 server. A member who left since the phone last heard of them has none (404
 `ag_member_not_found`); any other failure, or the group itself gone, fails the whole day, with the
@@ -148,7 +157,8 @@ from 12 hours after a still position (`STILL_TIMEOUT`), or 30 minutes after one 
 route either, and meanwhile the member is shown faded where they were last seen.
 
 Play runs everyone together, from the first position anyone has to the last one, at 60, 300 or 900
-times real time (300 to start with), changed with the speed button.
+times real time (300 to start with), changed with the speed button. Choosing somebody else while it plays goes on
+from the same time until their last position, or stops there when it has already passed.
 
 ## Limits
 

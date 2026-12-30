@@ -1595,7 +1595,7 @@ class AnonymousGroupService(
      * held in memory: history is never written to the database.
      */
     @OptIn(ExperimentalTime::class)
-    suspend fun listMemberHistory(
+    private suspend fun listMemberHistory(
         anonymousGroupInternalId: Long,
         memberId: String,
         from: Instant,

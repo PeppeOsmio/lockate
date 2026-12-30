@@ -1,7 +1,6 @@
 package com.peppeosmio.lockate.ui.screens.history
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -9,43 +8,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -57,9 +36,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -78,12 +54,9 @@ import com.peppeosmio.lockate.domain.history.TrackKind
 import com.peppeosmio.lockate.domain.history.TrackSegment
 import com.peppeosmio.lockate.domain.history.kindAt
 import com.peppeosmio.lockate.domain.history.knownEntryAt
-import com.peppeosmio.lockate.ui.composables.DayChips
-import com.peppeosmio.lockate.ui.composables.FloatingTopBar
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
-import com.peppeosmio.lockate.ui.screens.anonymous_group_details.PlacePin
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.ProjectedAt
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.LockateTheme
@@ -92,9 +65,7 @@ import kotlin.time.Duration
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
-import org.koin.compose.viewmodel.koinViewModel
 import org.maplibre.compose.map.MapState
-import org.maplibre.compose.map.MaplibreMap
 
 // the member list of the sheet scrolls past this height
 private val MAX_TRACKS_HEIGHT = 220.dp
@@ -102,99 +73,13 @@ private val MAX_TRACKS_HEIGHT = 220.dp
 private val TRACK_INSET = 32.dp
 private val TRACK_HEIGHT = 12.dp
 
-/** Everyone's day on one map and one time line: routes in each member's colour, played together */
-@OptIn(ExperimentalTime::class)
-@Composable
-fun GroupHistoryScreen(
-    anonymousGroupInternalId: Long,
-    navigateBack: () -> Unit,
-    viewModel: GroupHistoryViewModel = koinViewModel(),
-) {
-    val state by viewModel.state.collectAsState()
-    CompositionLocalProvider(LocalMemberColorSlots provides state.colorSlots) {
-        val timeZone = remember { TimeZone.currentSystemDefault() }
-        val density = LocalDensity.current
-        var sheetHeight by remember { mutableStateOf(0.dp) }
-
-        LaunchedEffect(anonymousGroupInternalId) { viewModel.load(anonymousGroupInternalId) }
-
-        val mapState =
-            rememberHistoryMapState(
-                mapStyleUrls = state.mapStyleUrls,
-                center =
-                    state.members
-                        .firstNotNullOfOrNull { it.timeline.points.lastOrNull() }
-                        ?.coordinates,
-            )
-        val route =
-            remember(state.members) {
-                state.members.flatMap { member -> member.timeline.points.map { it.coordinates } }
-            }
-        FitRouteEffect(mapState, route, sheetHeight)
-
-        Box(Modifier.fillMaxSize()) {
-            MaplibreMap(modifier = Modifier.fillMaxSize(), state = mapState) {
-                HistoryAttribution(sheetHeight)
-            }
-            state.places.forEach { place ->
-                PlacePin(mapState, place, isSelected = false, onClick = {})
-            }
-            GroupRoutes(mapState, state.members, state.selectedTime)
-            state.members.forEach { member ->
-                key(member.id) { MemberAtTime(mapState, member, state.selectedTime) }
-            }
-            Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-                FloatingTopBar(
-                    title = stringResource(R.string.history_group_title, state.groupName),
-                    navigation = {
-                        IconButton(onClick = navigateBack) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.common_back),
-                            )
-                        }
-                    },
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                )
-                state.today?.let { today ->
-                    DayChips(
-                        today = today,
-                        selected = state.day ?: today,
-                        onSelect = viewModel::selectDay,
-                        modifier = Modifier.padding(top = 12.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp),
-                    )
-                }
-            }
-            Surface(
-                modifier =
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged {
-                        sheetHeight = with(density) { it.height.toDp() }
-                    },
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shadowElevation = 3.dp,
-            ) {
-                GroupTimeSheet(
-                    state = state,
-                    timeZone = timeZone,
-                    onSelectTime = viewModel::selectTime,
-                    onTogglePlay = viewModel::togglePlay,
-                    onCycleSpeed = viewModel::cycleSpeed,
-                    onRetry = viewModel::retry,
-                )
-            }
-        }
-    }
-}
-
 /**
  * Each member's route in their colour, faded after [selectedTime]. A gap in the positions longer
  * than [NO_DATA_TIMEOUT] on the move has no data, and isn't drawn as if they had travelled it.
  */
 @OptIn(ExperimentalTime::class)
 @Composable
-private fun GroupRoutes(mapState: MapState, members: List<MemberDay>, selectedTime: Instant) {
+internal fun GroupRoutes(mapState: MapState, members: List<MemberDay>, selectedTime: Instant) {
     val halo = MaterialTheme.colorScheme.surface
     val colors = LockateTheme.colors
     val slots = LocalMemberColorSlots.current
@@ -234,7 +119,12 @@ private fun GroupRoutes(mapState: MapState, members: List<MemberDay>, selectedTi
  */
 @OptIn(ExperimentalTime::class)
 @Composable
-private fun MemberAtTime(mapState: MapState, member: MemberDay, time: Instant) {
+internal fun MemberAtTime(
+    mapState: MapState,
+    member: MemberDay,
+    time: Instant,
+    onClick: () -> Unit,
+) {
     val points = member.timeline.points
     if (points.isEmpty() || time < points.first().time) return
     val isKnown = member.track.kindAt(time) != TrackKind.NoData
@@ -254,7 +144,7 @@ private fun MemberAtTime(mapState: MapState, member: MemberDay, time: Instant) {
                         (member.timeline.knownEntryAt(time) as? Move)?.activity
                             ?: UserActivity.Still,
                 ),
-            onClick = {},
+            onClick = onClick,
             // the avatars and the colours of the time sheet say who is who, and labels would cover
             // each other and the places' names
             showName = false,
@@ -262,90 +152,10 @@ private fun MemberAtTime(mapState: MapState, member: MemberDay, time: Instant) {
     }
 }
 
-@OptIn(ExperimentalTime::class)
-@Composable
-private fun GroupTimeSheet(
-    state: GroupHistoryState,
-    timeZone: TimeZone,
-    onSelectTime: (Instant) -> Unit,
-    onTogglePlay: () -> Unit,
-    onCycleSpeed: () -> Unit,
-    onRetry: () -> Unit,
-) {
-    Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp)) {
-        Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier.size(width = 32.dp, height = 4.dp)
-                    .background(
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                        CircleShape,
-                    )
-            )
-        }
-        if (state.isLoading) {
-            Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-            return@Column
-        }
-        state.loadError?.let { error ->
-            LoadFailedRow(error, onRetry)
-            return@Column
-        }
-        if (state.activeSpan == null) {
-            Text(
-                if (state.isToday) stringResource(R.string.history_empty_today)
-                else stringResource(R.string.history_empty_day),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 32.dp),
-            )
-            KeptFor()
-            return@Column
-        }
-        Row(
-            modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                clockTime(state.selectedTime, timeZone),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f),
-            )
-            val speedDescription = stringResource(R.string.history_playback_speed, state.speed)
-            OutlinedButton(
-                onClick = onCycleSpeed,
-                modifier =
-                    Modifier.height(32.dp).semantics { contentDescription = speedDescription },
-                contentPadding = PaddingValues(horizontal = 12.dp),
-            ) {
-                Text("×${state.speed}", style = MaterialTheme.typography.labelLarge)
-            }
-            FilledIconButton(onClick = onTogglePlay, modifier = Modifier.size(48.dp)) {
-                if (state.isPlaying) {
-                    Icon(
-                        painterResource(R.drawable.baseline_pause_24),
-                        contentDescription = stringResource(R.string.history_pause),
-                    )
-                } else {
-                    Icon(
-                        Icons.Filled.PlayArrow,
-                        contentDescription = stringResource(R.string.history_play_day),
-                    )
-                }
-            }
-        }
-        Tracks(state, timeZone, onSelectTime)
-        Legend()
-        KeptFor(Modifier.padding(top = 12.dp))
-    }
-}
-
 /** One bar per member on the same time line, with the selected time across all of them */
 @OptIn(ExperimentalTime::class)
 @Composable
-private fun Tracks(state: GroupHistoryState, timeZone: TimeZone, onSelectTime: (Instant) -> Unit) {
+internal fun Tracks(state: HistoryState, timeZone: TimeZone, onSelectTime: (Instant) -> Unit) {
     val start = state.dayStart
     val span = state.dayEnd - start
     if (!span.isPositive()) return
@@ -500,7 +310,7 @@ private fun TrackBar(
 }
 
 @Composable
-private fun Legend() {
+internal fun GroupLegend() {
     val stripe = MaterialTheme.colorScheme.outlineVariant
     val noData = MaterialTheme.colorScheme.surfaceContainerHighest
     val grey = MaterialTheme.colorScheme.outline
