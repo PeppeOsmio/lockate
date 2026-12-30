@@ -117,6 +117,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.maplibre.compose.camera.CameraAnimation
+import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.map.MapState
@@ -287,6 +288,7 @@ private fun EditorContent(
     var cameraJob by remember { mutableStateOf<Job?>(null) }
 
     fun moveCamera(goal: CameraGoal = CameraGoal()) {
+        if (goal.center != null) viewModel.choosePoint()
         cameraGoal.value =
             CameraGoal(
                 center = goal.center ?: cameraGoal.value.center,
@@ -341,6 +343,18 @@ private fun EditorContent(
             .collect { moveCamera() }
     }
 
+    // a finger moving the map chooses the place, whatever point was still to be shown
+    LaunchedEffect(Unit) {
+        snapshotFlow {
+            mapState.isCameraMoving && mapState.cameraMoveReason == CameraMoveReason.Gesture
+        }
+            .collect { isMovedByHand ->
+                if (!isMovedByHand) return@collect
+                cameraGoal.value = cameraGoal.value.copy(center = null)
+                viewModel.choosePoint()
+            }
+    }
+
     // what is saved is what the pin shows once the map is still
     fun save() {
         coroutineScope.launch {
@@ -379,7 +393,13 @@ private fun EditorContent(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    CopyableCoordinates(mapState, onCopy = ::copyCoordinates)
+                    if (state.needsPoint) {
+                        Text(
+                            stringResource(R.string.places_move_map_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else CopyableCoordinates(mapState, onCopy = ::copyCoordinates)
                 }
                 TextButton(onClick = navigateBack) { Text(stringResource(R.string.common_cancel)) }
                 Button(onClick = ::save, enabled = state.canSave) {

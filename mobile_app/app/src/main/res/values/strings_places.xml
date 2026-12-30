@@ -41,6 +41,7 @@
     <string name="places_copy_coordinates">Copy the coordinates</string>
     <string name="places_coordinates_copied">Coordinates copied to clipboard</string>
     <string name="places_saving">Saving…</string>
+    <string name="places_move_map_hint">Move the map to the place, or search it</string>
     <string name="places_my_location">My location</string>
     <string name="places_search_placeholder">Search a place or coordinates</string>
     <string name="places_clear_the_search">Clear the search</string>

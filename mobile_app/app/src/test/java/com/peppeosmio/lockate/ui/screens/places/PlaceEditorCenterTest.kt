@@ -41,9 +41,13 @@ class PlaceEditorCenterTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun editor(placeId: String?): PlaceEditorViewModel {
+    private fun editor(
+        placeId: String?,
+        gps: Coordinates? = home.center,
+        start: Coordinates? = null,
+    ): PlaceEditorViewModel {
         val locationService =
-            mockk<LocationService> { coEvery { getCurrentLocation() } returns null }
+            mockk<LocationService> { coEvery { getCurrentLocation() } returns gps }
         val viewModel =
             PlaceEditorViewModel(
                 anonymousGroupService,
@@ -51,7 +55,7 @@ class PlaceEditorCenterTest {
                 mockk(relaxed = true),
                 mockk(),
             )
-        viewModel.load(1, placeId)
+        viewModel.load(1, placeId, start)
         dispatcher.scheduler.advanceUntilIdle()
         return viewModel
     }
@@ -93,5 +97,33 @@ class PlaceEditorCenterTest {
             viewModel.setSearchQuery("45, 9", near = home.center)
             viewModel.selectSearchCoordinates()
             assertEquals(somewhere, viewModel.cameraEvents.first())
+        }
+
+    @Test
+    fun `a place that couldn't be read can't be saved over`() =
+        runTest(dispatcher) {
+            coEvery { anonymousGroupService.listPlaces(any()) } throws IllegalStateException()
+            val viewModel = editor(placeId = "home")
+            viewModel.setName("Home")
+            assertFalse(viewModel.state.value.canSave)
+        }
+
+    @Test
+    fun `without our position a new place can't be saved where the map happens to open`() =
+        runTest(dispatcher) {
+            val viewModel = editor(placeId = null, gps = null)
+            viewModel.setName("School")
+            assertFalse(viewModel.state.value.canSave)
+            viewModel.choosePoint()
+            assertTrue(viewModel.state.value.canSave)
+        }
+
+    @Test
+    fun `without our position a place with a point can still be saved`() =
+        runTest(dispatcher) {
+            assertTrue(editor(placeId = "home", gps = null).state.value.canSave)
+            val fromHistory = editor(placeId = null, gps = null, start = somewhere)
+            fromHistory.setName("School")
+            assertTrue(fromHistory.state.value.canSave)
         }
 }

@@ -40,6 +40,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 data class PlaceEditorState(
     val isLoading: Boolean = true,
+    // what was to be edited couldn't be read, so saving would write over it
+    val hasFailed: Boolean = false,
     val isEditing: Boolean = false,
     val name: String = "",
     val radiusMeters: Double = PlaceEditorViewModel.DEFAULT_RADIUS_METERS,
@@ -49,6 +51,8 @@ data class PlaceEditorState(
     val groupName: String = "",
     // the place is always the centre of the map, so this is where it starts
     val initialCamera: Coordinates = Coordinates.NAPOLI,
+    // the map opened on an old position, or on none of ours, and nobody chose the place yet
+    val needsPoint: Boolean = false,
     val otherPlaces: List<Place> = emptyList(),
     val mapStyleUrls: MapStyleUrls = MapStyleUrls(),
     val isSaving: Boolean = false,
@@ -67,7 +71,12 @@ data class PlaceEditorState(
 ) {
     val canSave
         get() =
-            !isLoading && name.isNotBlank() && !isSaving && parseRadiusMeters(radiusText) != null
+            !isLoading &&
+                !hasFailed &&
+                !needsPoint &&
+                name.isNotBlank() &&
+                !isSaving &&
+                parseRadiusMeters(radiusText) != null
 }
 
 /** The "lat, lng" written in the search, or null when it isn't a pair of numbers on the globe. */
@@ -184,6 +193,7 @@ class PlaceEditorViewModel(
                                 ?: startLocation
                                 ?: lastLocation
                                 ?: Coordinates.NAPOLI,
+                        needsPoint = place == null && start == null && startLocation == null,
                         myLocation = startLocation,
                         otherPlaces = places.filter { c -> c.id != place?.id },
                         members = members,
@@ -199,7 +209,7 @@ class PlaceEditorViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false) }
+                _state.update { it.copy(isLoading = false, hasFailed = true) }
                 _snackbarEvents.trySend(
                     SnackbarErrorMessage(
                         UiText.Res(R.string.places_editor_load_error),
@@ -219,6 +229,11 @@ class PlaceEditorViewModel(
         } catch (_: Exception) {
             null
         }
+
+    /** The map was moved, by a finger or towards a point: where it is now is meant */
+    fun choosePoint() {
+        _state.update { it.copy(needsPoint = false) }
+    }
 
     fun setName(name: String) {
         _state.update { it.copy(name = name.take(PayloadCodec.MAX_NAME_CHARS)) }
