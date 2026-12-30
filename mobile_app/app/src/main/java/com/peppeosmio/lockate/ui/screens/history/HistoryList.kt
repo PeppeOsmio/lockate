@@ -66,7 +66,8 @@ private val STAY_GAP = 12.dp
 @Composable
 internal fun HistoryList(
     title: String,
-    state: MemberHistoryState,
+    state: HistoryState,
+    member: MemberDay,
     timeZone: TimeZone,
     onBack: () -> Unit,
     onSelectDay: (LocalDate) -> Unit,
@@ -74,7 +75,7 @@ internal fun HistoryList(
     onShowOnMap: (Instant) -> Unit,
     onRetry: () -> Unit,
 ) {
-    val timeline = state.timeline
+    val timeline = member.timeline
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(
@@ -153,7 +154,7 @@ internal fun HistoryList(
                                 isFirst = index == 0,
                                 isLast = index == timeline.entries.lastIndex,
                                 isNow = isGoingOn,
-                                nowRing = memberColor(state.memberId, state.isMe).color,
+                                nowRing = memberColor(member.id, member.isMe).color,
                                 onAddPlace = { onAddPlace(entry.center) },
                                 onShowOnMap = { onShowOnMap(entry.start) },
                             )

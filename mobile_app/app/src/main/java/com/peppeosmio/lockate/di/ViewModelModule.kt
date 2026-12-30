@@ -14,8 +14,7 @@ import com.peppeosmio.lockate.ui.screens.appearance.AppearanceViewModel
 import com.peppeosmio.lockate.ui.screens.connection_settings.ConnectionSettingsViewModel
 import com.peppeosmio.lockate.ui.screens.create_anonymous_group.CreateAnonymousGroupViewModel
 import com.peppeosmio.lockate.ui.screens.group_settings.GroupSettingsViewModel
-import com.peppeosmio.lockate.ui.screens.history.GroupHistoryViewModel
-import com.peppeosmio.lockate.ui.screens.history.MemberHistoryViewModel
+import com.peppeosmio.lockate.ui.screens.history.HistoryViewModel
 import com.peppeosmio.lockate.ui.screens.invite.InviteViewModel
 import com.peppeosmio.lockate.ui.screens.join_anonymous_group.JoinAnonymousGroupViewModel
 import com.peppeosmio.lockate.ui.screens.loading.LoadingViewModel
@@ -89,15 +88,8 @@ val viewModelModule = module {
         )
     }
 
-    viewModel<GroupHistoryViewModel> {
-        GroupHistoryViewModel(
-            anonymousGroupService = get<AnonymousGroupService>(),
-            mapStyleService = get<MapStyleService>(),
-        )
-    }
-
-    viewModel<MemberHistoryViewModel> {
-        MemberHistoryViewModel(
+    viewModel<HistoryViewModel> {
+        HistoryViewModel(
             anonymousGroupService = get<AnonymousGroupService>(),
             mapStyleService = get<MapStyleService>(),
         )
