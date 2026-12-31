@@ -172,18 +172,23 @@ fun MapScreen(
                     detailsViewModel.closeSpot()
                 }
                 coroutineScope.launch { drawerState.close() }
-            } else {
-                detailsViewModel.stopWaitingForMember()
             }
             onGroupShown(groupToShow, !shown)
         }
 
         // coming back to the map reloads the group, which clears the members first: the current
         // state, not this composition's, says when they are back
-        LaunchedEffect(memberToShow, groupToShow, details.members) {
+        LaunchedEffect(memberToShow, groupToShow, details.members, state.groups) {
             val current = detailsViewModel.state.value
             val members = current.members
-            if (memberToShow == null || members == null) return@LaunchedEffect
+            if (memberToShow == null) return@LaunchedEffect
+            if (members == null) {
+                // the groups couldn't be read
+                if (groupToShow == null && viewModel.state.value.groups?.isEmpty() == true) {
+                    detailsViewModel.stopWaitingForMember()
+                }
+                return@LaunchedEffect
+            }
             if (memberToShow !in members) {
                 // gone from the group; the members may still be those of the previous one
                 if (
@@ -334,6 +339,8 @@ fun MapScreen(
         // before the map starts, below, which would open it on us
         DisposableEffect(memberToShow) {
             if (memberToShow != null) detailsViewModel.waitForMember()
+            // shown, or dropped: its group can't be shown, or a group's notification was tapped
+            else detailsViewModel.stopWaitingForMember()
             onDispose {}
         }
 

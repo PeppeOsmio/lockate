@@ -385,6 +385,42 @@ class AGDetailsViewModelTest {
         }
 
     @Test
+    fun `our location found after a member without a position was closed moves the camera to us`() =
+        runTest(dispatcher) {
+            coEvery { anonymousGroupService.getLocalAGMembers(any()) } returns
+                listOf(marco.copy(lastLocationRecord = null))
+            val viewModel = viewModel()
+            val targets = mutableListOf<CameraTarget>()
+            val camera = launch { viewModel.cameraPositionEvents.collect { targets.add(it) } }
+            viewModel.resumeMyLocation()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            viewModel.selectMember("marco")
+            viewModel.clearSelectedMember()
+            currentLocation.complete(Coordinates(45.0, 9.0))
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(CameraTarget(Coordinates(45.0, 9.0))), targets)
+        }
+
+    @Test
+    fun `a map opened for a member whose group can't be loaded opens on our last known position`() =
+        runTest(dispatcher) {
+            coEvery { anonymousGroupService.getMyLastCoordinates() } returns Coordinates(41.0, 12.0)
+            coEvery { anonymousGroupService.getLocalAGMembers(any()) } throws
+                IllegalStateException()
+            val viewModel = viewModel()
+            val targets = mutableListOf<CameraTarget>()
+            val camera = launch { viewModel.cameraPositionEvents.collect { targets.add(it) } }
+            viewModel.waitForMember()
+            viewModel.resumeMyLocation()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(CameraTarget(Coordinates(41.0, 12.0), isAnimated = false)), targets)
+        }
+
+    @Test
     fun `a map stopped while it follows our location releases the GPS until it is back`() =
         runTest(dispatcher) {
             val viewModel = viewModel()
