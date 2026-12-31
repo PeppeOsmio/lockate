@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -154,8 +155,10 @@ private fun FollowButton(name: String, isFollowing: Boolean, actions: MapSheetAc
     }
     val content: @Composable RowScope.() -> Unit = {
         SheetActionContent(
-            if (isFollowing) R.drawable.outline_navigation_off_24
-            else R.drawable.outline_navigation_24,
+            painterResource(
+                if (isFollowing) R.drawable.outline_navigation_off_24
+                else R.drawable.outline_navigation_24
+            ),
             stringResource(
                 if (isFollowing) R.string.map_action_stop_following else R.string.map_action_follow
             ),
@@ -181,8 +184,8 @@ private fun FollowButton(name: String, isFollowing: Boolean, actions: MapSheetAc
 internal val SHEET_ACTION_PADDING = PaddingValues(horizontal = 12.dp)
 
 @Composable
-internal fun SheetActionContent(icon: Int, label: String) {
-    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+internal fun SheetActionContent(icon: Painter, label: String) {
+    Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
     Spacer(Modifier.size(8.dp))
     Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
@@ -190,7 +193,7 @@ internal fun SheetActionContent(icon: Int, label: String) {
 @Composable
 private fun SheetAction(icon: Int, label: String, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, contentPadding = SHEET_ACTION_PADDING) {
-        SheetActionContent(icon, label)
+        SheetActionContent(painterResource(icon), label)
     }
 }
 

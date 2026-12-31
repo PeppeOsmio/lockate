@@ -423,6 +423,7 @@ fun MapScreen(
                 onJoinGroup = navigateToJoinAG,
                 onRemoveGroup = viewModel::removeLocalGroup,
                 onInvite = { selectedGroup?.let { navigateToInvite(it.internalId) } },
+                onPlaces = { selectedGroup?.let { navigateToPlaces(it.internalId) } },
                 onSelectMember = ::selectMember,
                 onBackToGroup = detailsViewModel::clearSelectedMember,
                 onCloseSpot = detailsViewModel::closeSpot,

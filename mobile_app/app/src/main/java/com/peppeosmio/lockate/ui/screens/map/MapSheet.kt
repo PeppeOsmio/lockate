@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -56,6 +58,7 @@ class MapSheetActions(
     val onJoinGroup: () -> Unit,
     val onRemoveGroup: () -> Unit,
     val onInvite: () -> Unit,
+    val onPlaces: () -> Unit,
     val onSelectMember: (memberId: String) -> Unit,
     val onBackToGroup: () -> Unit,
     val onCloseSpot: () -> Unit,
@@ -75,7 +78,7 @@ class MapSheetActions(
 private val SHEET_BODY_BOTTOM_PADDING = 12.dp
 
 /**
- * What stays up when the sheet is collapsed: how many members there are with Invite, how many
+ * What stays up when the sheet is collapsed: how many members there are with Places, how many
  * people are at one spot, or the member's header, which following shows too. The other contents
  * collapse to the handle.
  */
@@ -88,7 +91,7 @@ fun MapSheetPeek(
     actions: MapSheetActions,
 ) {
     when (content) {
-        SheetContent.Group -> MembersHeader(details.members!!.size, actions.onInvite)
+        SheetContent.Group -> MembersHeader(details.members!!.size, actions.onPlaces)
         is SheetContent.Spot ->
             SpotHeader(count = content.memberIds.size, onBack = actions.onCloseSpot)
         is SheetContent.Member ->
@@ -205,9 +208,9 @@ fun MapSheetBody(
     }
 }
 
-/** "Members · 3", the number in a quieter colour, and Invite */
+/** "Members · 3", the number in a quieter colour, and Places */
 @Composable
-private fun MembersHeader(count: Int, onInvite: () -> Unit) {
+private fun MembersHeader(count: Int, onPlaces: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -218,10 +221,10 @@ private fun MembersHeader(count: Int, onInvite: () -> Unit) {
             modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
             style = MaterialTheme.typography.titleLarge,
         )
-        FilledTonalButton(onClick = onInvite, contentPadding = SHEET_ACTION_PADDING) {
+        FilledTonalButton(onClick = onPlaces, contentPadding = SHEET_ACTION_PADDING) {
             SheetActionContent(
-                R.drawable.baseline_person_add_24,
-                stringResource(R.string.map_invite),
+                rememberVectorPainter(Icons.Filled.Place),
+                stringResource(R.string.map_places),
             )
         }
     }

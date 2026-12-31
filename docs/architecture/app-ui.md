@@ -188,7 +188,7 @@ from the groups and the group on screen:
 | `NoGroups` | "Start a group": create, or join with a link |
 | `GroupGone` | The group was deleted or this phone's member removed; remove it from this phone |
 | `Alone` | "You're the only one here" with an invite button |
-| `Group` | "Members · 3" with Invite, which stay while the rows scroll, and one row per member |
+| `Group` | "Members · 3" with Places, which stay while the rows scroll, and one row per member |
 | `Member` | Avatar, name, status; Follow, History and Maps; Last location (the place in medium weight, then the time, wrapping when they are long) and Settings |
 | `MemberSettings` | "Marco · Settings": notifications about them, role with Make admin, member ID |
 | `Following` | The same header as `Member`, with "Following" after the name and Stop for Follow; the sheet goes down to it |
@@ -198,7 +198,7 @@ from the groups and the group on screen:
   can take seconds, or never come without the permission or indoors. Only the camera uses it, as
   our dot always is a GPS position. A member already picked, as by a tapped notification, keeps the
   camera. With no such position the map starts on Naples.
-- **The sheet collapses to its header**: "Members · 3" with Invite, "2 people here", or a member's
+- **The sheet collapses to its header**: "Members · 3" with Places, "2 people here", or a member's
   header with Follow, History and Maps, so following shows the same sheet as the member. The other
   contents collapse to the handle. A new content
   (another member, back to the group) opens the sheet on it, and following a member brings it
@@ -215,8 +215,10 @@ from the groups and the group on screen:
 - **The top bar** has the group's name in the middle and nothing under it, except a red
   "Removed" when this phone is no longer in the group. How many members there are is in the
   sheet, next to "Members".
-- **Places are not in the sheet**: each member's row says the place they are in, and the places
-  have their own page in the ⋮ menu.
+- **Places are not listed in the sheet**: each member's row says the place they are in, and the
+  places have their own page, opened by Places next to "Members" and by the ⋮ menu. The button is
+  not Invite because places are opened often, while inviting happens a few times in a group's life:
+  Invite people is in the ⋮ menu, and a group with nobody else shows it as its main button.
 - **A member's row** has no chevron and no Admin label: tapping the row opens their details,
   where the Admin role is. The place they are in (`memberPlace`) is under the name, with a marker
   icon, and the battery at the right: texts of any length on the left with the whole line to
