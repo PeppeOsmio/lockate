@@ -204,7 +204,9 @@ class AGDetailsViewModel(
                 remoteOperations()
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+                stopWaitingForMember()
+            }
         }
     }
 
@@ -696,12 +698,11 @@ class AGDetailsViewModel(
             )
         }
         val position = member.lastLocationRecord
-        if (position == null && isWaitingForMember) {
+        if (position == null) {
             stopWaitingForMember()
             return
         }
         isCameraForMe = false
-        if (position == null) return
         _cameraPositionEvents.trySend(
             CameraTarget(position.coordinates, isAnimated = !isWaitingForMember)
         )
