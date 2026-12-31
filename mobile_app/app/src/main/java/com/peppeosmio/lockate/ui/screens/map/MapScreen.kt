@@ -29,6 +29,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -171,15 +172,27 @@ fun MapScreen(
                     detailsViewModel.closeSpot()
                 }
                 coroutineScope.launch { drawerState.close() }
+            } else {
+                detailsViewModel.stopWaitingForMember()
             }
             onGroupShown(groupToShow, !shown)
         }
 
         // coming back to the map reloads the group, which clears the members first: the current
         // state, not this composition's, says when they are back
-        LaunchedEffect(memberToShow, details.members) {
-            val members = detailsViewModel.state.value.members
-            if (memberToShow == null || members?.containsKey(memberToShow) != true) {
+        LaunchedEffect(memberToShow, groupToShow, details.members) {
+            val current = detailsViewModel.state.value
+            val members = current.members
+            if (memberToShow == null || members == null) return@LaunchedEffect
+            if (memberToShow !in members) {
+                // gone from the group; the members may still be those of the previous one
+                if (
+                    groupToShow == null &&
+                        current.anonymousGroup?.internalId ==
+                            viewModel.state.value.selectedGroupInternalId
+                ) {
+                    detailsViewModel.stopWaitingForMember()
+                }
                 return@LaunchedEffect
             }
             detailsViewModel.selectMember(memberToShow)
@@ -316,6 +329,12 @@ fun MapScreen(
                     isMyLocationOld = true
                 }
             }
+        }
+
+        // before the map starts, below, which would open it on us
+        DisposableEffect(memberToShow) {
+            if (memberToShow != null) detailsViewModel.waitForMember()
+            onDispose {}
         }
 
         LifecycleStartEffect(detailsViewModel) {

@@ -259,6 +259,132 @@ class AGDetailsViewModelTest {
         }
 
     @Test
+    fun `a map opened for a member opens straight on them`() =
+        runTest(dispatcher) {
+            coEvery { anonymousGroupService.getMyLastCoordinates() } returns Coordinates(41.0, 12.0)
+            val viewModel = viewModel()
+            val targets = mutableListOf<CameraTarget>()
+            val camera = launch { viewModel.cameraPositionEvents.collect { targets.add(it) } }
+            viewModel.waitForMember()
+            viewModel.resumeMyLocation()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            currentLocation.complete(Coordinates(45.0, 9.0))
+            runCurrent()
+            assertEquals(emptyList<CameraTarget>(), targets)
+            viewModel.selectMember("marco")
+            runCurrent()
+            camera.cancel()
+            assertEquals(
+                listOf(CameraTarget(Coordinates(40.85, 14.27), isAnimated = false)),
+                targets,
+            )
+        }
+
+    @Test
+    fun `a map opened for a member that is gone opens on our last known position`() =
+        runTest(dispatcher) {
+            coEvery { anonymousGroupService.getMyLastCoordinates() } returns Coordinates(41.0, 12.0)
+            val viewModel = viewModel()
+            val targets = mutableListOf<CameraTarget>()
+            val camera = launch { viewModel.cameraPositionEvents.collect { targets.add(it) } }
+            viewModel.waitForMember()
+            viewModel.resumeMyLocation()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            viewModel.stopWaitingForMember()
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(CameraTarget(Coordinates(41.0, 12.0), isAnimated = false)), targets)
+        }
+
+    @Test
+    fun `a map opened for a member that is gone opens on our GPS position when it has one`() =
+        runTest(dispatcher) {
+            coEvery { anonymousGroupService.getMyLastCoordinates() } returns Coordinates(41.0, 12.0)
+            val viewModel = viewModel()
+            val targets = mutableListOf<CameraTarget>()
+            val camera = launch { viewModel.cameraPositionEvents.collect { targets.add(it) } }
+            viewModel.waitForMember()
+            viewModel.resumeMyLocation()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            currentLocation.complete(Coordinates(45.0, 9.0))
+            runCurrent()
+            viewModel.stopWaitingForMember()
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(CameraTarget(Coordinates(45.0, 9.0), isAnimated = false)), targets)
+        }
+
+    @Test
+    fun `a map opened for a member without a position opens on ours`() =
+        runTest(dispatcher) {
+            coEvery { anonymousGroupService.getMyLastCoordinates() } returns Coordinates(41.0, 12.0)
+            coEvery { anonymousGroupService.getLocalAGMembers(any()) } returns
+                listOf(marco.copy(lastLocationRecord = null))
+            val viewModel = viewModel()
+            val targets = mutableListOf<CameraTarget>()
+            val camera = launch { viewModel.cameraPositionEvents.collect { targets.add(it) } }
+            viewModel.waitForMember()
+            viewModel.resumeMyLocation()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            viewModel.selectMember("marco")
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(CameraTarget(Coordinates(41.0, 12.0), isAnimated = false)), targets)
+        }
+
+    @Test
+    fun `a map already open moves to the member of a notification`() =
+        runTest(dispatcher) {
+            coEvery { anonymousGroupService.getMyLastCoordinates() } returns Coordinates(41.0, 12.0)
+            val viewModel = viewModel()
+            val targets = mutableListOf<CameraTarget>()
+            val camera = launch { viewModel.cameraPositionEvents.collect { targets.add(it) } }
+            viewModel.resumeMyLocation()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            viewModel.waitForMember()
+            viewModel.stopWaitingForMember()
+            viewModel.selectMember("marco")
+            runCurrent()
+            camera.cancel()
+            assertEquals(
+                listOf(
+                    CameraTarget(Coordinates(41.0, 12.0), isAnimated = false),
+                    CameraTarget(Coordinates(40.85, 14.27)),
+                ),
+                targets,
+            )
+        }
+
+    @Test
+    fun `our last known position read after the GPS one doesn't move the map back`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            val targets = mutableListOf<CameraTarget>()
+            val camera = launch { viewModel.cameraPositionEvents.collect { targets.add(it) } }
+            viewModel.waitForMember()
+            viewModel.resumeMyLocation()
+            runCurrent()
+            val lastPosition = CompletableDeferred<Coordinates?>()
+            coEvery { anonymousGroupService.getMyLastCoordinates() } coAnswers
+                {
+                    lastPosition.await()
+                }
+            viewModel.stopWaitingForMember()
+            runCurrent()
+            currentLocation.complete(Coordinates(45.0, 9.0))
+            runCurrent()
+            lastPosition.complete(Coordinates(41.0, 12.0))
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(CameraTarget(Coordinates(45.0, 9.0))), targets)
+        }
+
+    @Test
     fun `a map stopped while it follows our location releases the GPS until it is back`() =
         runTest(dispatcher) {
             val viewModel = viewModel()
