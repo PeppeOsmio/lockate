@@ -198,7 +198,8 @@ from the groups and the group on screen:
   can take seconds, or never come without the permission or indoors. Only the camera uses it, as
   our dot always is a GPS position. Once a member is shown, as by a tapped notification, the map no
   longer moves to us by itself, even if they are closed before the first fix: only the locate button
-  or a tap on ourselves does. With no such position the map starts on Naples.
+  or a tap on ourselves does. Opened by a member's notification, the map skips our position and
+  starts on theirs, or on ours when they can't be shown. With no such position the map starts on Naples.
 - **The sheet collapses to its header**: "Members · 3" with Places, "2 people here", or a member's
   header with Follow, History and Maps, so following shows the same sheet as the member. The other
   contents collapse to the handle. A new content

@@ -80,6 +80,29 @@ class AGDetailsViewModel(
     // keeps the camera even once closed, until our position is asked for
     private var isCameraForMe = true
 
+    private var isWaitingForMember = false
+
+    /** The map is opening for a member, as from a tapped notification: it goes straight to them. */
+    fun waitForMember() {
+        // already on a position, so it moves from there
+        if (isOpenedOnLastPosition) return
+        isWaitingForMember = true
+        isCameraForMe = false
+    }
+
+    /** The member can't be shown, so the map opens on us after all */
+    fun stopWaitingForMember() {
+        if (!isWaitingForMember) return
+        isWaitingForMember = false
+        isCameraForMe = true
+        val myPosition = state.value.myLocationRecordFromGPS
+        if (myPosition != null) {
+            _cameraPositionEvents.trySend(CameraTarget(myPosition.coordinates, isAnimated = false))
+        } else {
+            viewModelScope.launch { openOnMyLastPosition() }
+        }
+    }
+
     // only from resumeMyLocation: the map may be created behind the lock screen and never started
     private fun startMyLocation() {
         startMyLocationJob = viewModelScope.launch {
@@ -94,7 +117,7 @@ class AGDetailsViewModel(
     // a fix can take seconds, or never come
     private suspend fun openOnMyLastPosition() {
         val coordinates = anonymousGroupService.getMyLastCoordinates() ?: return
-        if (isCameraForMe) {
+        if (isCameraForMe && state.value.myLocationRecordFromGPS == null) {
             _cameraPositionEvents.trySend(CameraTarget(coordinates, isAnimated = false))
         }
     }
@@ -488,6 +511,7 @@ class AGDetailsViewModel(
     }
 
     private fun moveToMyLocation() {
+        isWaitingForMember = false
         isCameraForMe = true
         viewModelScope.launch {
             try {
@@ -664,7 +688,6 @@ class AGDetailsViewModel(
             moveToMyLocation()
             return
         }
-        isCameraForMe = false
         _state.update {
             it.copy(
                 selectedMemberId = agMemberId,
@@ -672,9 +695,17 @@ class AGDetailsViewModel(
                 isMemberSettingsOpen = false,
             )
         }
-        member.lastLocationRecord?.let {
-            _cameraPositionEvents.trySend(CameraTarget(it.coordinates))
+        val position = member.lastLocationRecord
+        if (position == null && isWaitingForMember) {
+            stopWaitingForMember()
+            return
         }
+        isCameraForMe = false
+        if (position == null) return
+        _cameraPositionEvents.trySend(
+            CameraTarget(position.coordinates, isAnimated = !isWaitingForMember)
+        )
+        isWaitingForMember = false
     }
 
     /** Turns the place notifications about a member off or on, on this phone only */
