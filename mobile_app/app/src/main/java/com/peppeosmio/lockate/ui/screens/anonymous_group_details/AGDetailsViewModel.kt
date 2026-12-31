@@ -76,6 +76,10 @@ class AGDetailsViewModel(
     private var startMyLocationJob: Job? = null
     private var isOpenedOnLastPosition = false
 
+    // our position can come seconds late: a member shown meanwhile, as by a tapped notification,
+    // keeps the camera even once closed, until our position is asked for
+    private var isCameraForMe = true
+
     // only from resumeMyLocation: the map may be created behind the lock screen and never started
     private fun startMyLocation() {
         startMyLocationJob = viewModelScope.launch {
@@ -83,17 +87,14 @@ class AGDetailsViewModel(
                 openOnMyLastPosition()
                 isOpenedOnLastPosition = true
             }
-            // a member picked meanwhile, as by a tapped notification, keeps the camera
-            runCatching {
-                getAndMoveToMyLocation(moveCamera = { state.value.selectedMemberId == null })
-            }
+            runCatching { getAndMoveToMyLocation() }
         }
     }
 
     // a fix can take seconds, or never come
     private suspend fun openOnMyLastPosition() {
         val coordinates = anonymousGroupService.getMyLastCoordinates() ?: return
-        if (state.value.selectedMemberId == null) {
+        if (isCameraForMe) {
             _cameraPositionEvents.trySend(CameraTarget(coordinates, isAnimated = false))
         }
     }
@@ -422,11 +423,7 @@ class AGDetailsViewModel(
                 Log.d("", "Streaming my position")
                 locationService.getMapLocationUpdates().collect { fix ->
                     val coordinates = fix.coordinates
-                    // a member picked meanwhile keeps the camera here too
-                    if (
-                        state.value.myLocationRecordFromGPS == null &&
-                            state.value.selectedMemberId == null
-                    ) {
+                    if (state.value.myLocationRecordFromGPS == null && isCameraForMe) {
                         _cameraPositionEvents.trySend(CameraTarget(coordinates))
                     }
                     _state.update {
@@ -452,7 +449,7 @@ class AGDetailsViewModel(
      */
     @OptIn(ExperimentalTime::class)
     @Throws
-    private suspend fun getAndMoveToMyLocation(moveCamera: () -> Boolean = { true }) {
+    private suspend fun getAndMoveToMyLocation() {
         Log.d("", "Getting my location")
         try {
             val coordinates = locationService.getCurrentLocation()
@@ -468,14 +465,14 @@ class AGDetailsViewModel(
                             )
                     )
                 }
-                if (moveCamera()) _cameraPositionEvents.trySend(CameraTarget(coordinates))
-            } else if (moveCamera() && state.value.myLocationRecordFromGPS != null) {
+                if (isCameraForMe) _cameraPositionEvents.trySend(CameraTarget(coordinates))
+            } else if (isCameraForMe && state.value.myLocationRecordFromGPS != null) {
                 _cameraPositionEvents.trySend(
                     CameraTarget(state.value.myLocationRecordFromGPS!!.coordinates)
                 )
             }
         } catch (e: Exception) {
-            if (moveCamera() && state.value.myLocationRecordFromGPS != null) {
+            if (isCameraForMe && state.value.myLocationRecordFromGPS != null) {
                 _cameraPositionEvents.trySend(
                     CameraTarget(state.value.myLocationRecordFromGPS!!.coordinates)
                 )
@@ -491,6 +488,7 @@ class AGDetailsViewModel(
     }
 
     private fun moveToMyLocation() {
+        isCameraForMe = true
         viewModelScope.launch {
             try {
                 getAndMoveToMyLocation()
@@ -666,6 +664,7 @@ class AGDetailsViewModel(
             moveToMyLocation()
             return
         }
+        isCameraForMe = false
         _state.update {
             it.copy(
                 selectedMemberId = agMemberId,
