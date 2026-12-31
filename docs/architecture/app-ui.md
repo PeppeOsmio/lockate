@@ -196,8 +196,9 @@ from the groups and the group on screen:
 - **The map opens where we last were.** The newest position any of our groups has of this phone's
   member, kept in Room, puts the camera there at once, and the first GPS fix then moves it: a fix
   can take seconds, or never come without the permission or indoors. Only the camera uses it, as
-  our dot always is a GPS position. A member already picked, as by a tapped notification, keeps the
-  camera. With no such position the map starts on Naples.
+  our dot always is a GPS position. Once a member is shown, as by a tapped notification, the map no
+  longer moves to us by itself, even if they are closed before the first fix: only the locate button
+  or a tap on ourselves does. With no such position the map starts on Naples.
 - **The sheet collapses to its header**: "Members · 3" with Places, "2 people here", or a member's
   header with Follow, History and Maps, so following shows the same sheet as the member. The other
   contents collapse to the handle. A new content

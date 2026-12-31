@@ -176,6 +176,89 @@ class AGDetailsViewModelTest {
         }
 
     @Test
+    fun `our location found after a member was closed leaves the camera where they were`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            val targets = mutableListOf<Coordinates>()
+            val camera = launch {
+                viewModel.cameraPositionEvents.collect { targets.add(it.coordinates) }
+            }
+            viewModel.resumeMyLocation()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            viewModel.selectMember("marco")
+            runCurrent()
+            viewModel.clearSelectedMember()
+            currentLocation.complete(Coordinates(45.0, 9.0))
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(Coordinates(40.85, 14.27)), targets)
+        }
+
+    @Test
+    fun `our location found after the group was reloaded leaves the camera on the member`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            val targets = mutableListOf<Coordinates>()
+            val camera = launch {
+                viewModel.cameraPositionEvents.collect { targets.add(it.coordinates) }
+            }
+            viewModel.resumeMyLocation()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            viewModel.selectMember("marco")
+            runCurrent()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            currentLocation.complete(Coordinates(45.0, 9.0))
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(Coordinates(40.85, 14.27)), targets)
+        }
+
+    @Test
+    fun `a member picked while the map looks for us keeps the camera`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            val targets = mutableListOf<Coordinates>()
+            val camera = launch {
+                viewModel.cameraPositionEvents.collect { targets.add(it.coordinates) }
+            }
+            viewModel.resumeMyLocation()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            viewModel.onTapMyLocation()
+            runCurrent()
+            viewModel.selectMember("marco")
+            runCurrent()
+            currentLocation.complete(Coordinates(45.0, 9.0))
+            runCurrent()
+            camera.cancel()
+            assertEquals(listOf(Coordinates(40.85, 14.27)), targets)
+        }
+
+    @Test
+    fun `asking for our location after a member moves the camera to us`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            val targets = mutableListOf<Coordinates>()
+            val camera = launch {
+                viewModel.cameraPositionEvents.collect { targets.add(it.coordinates) }
+            }
+            viewModel.resumeMyLocation()
+            viewModel.selectGroup(1, 1)
+            runCurrent()
+            viewModel.selectMember("marco")
+            runCurrent()
+            viewModel.onTapMyLocation()
+            runCurrent()
+            currentLocation.complete(Coordinates(45.0, 9.0))
+            runCurrent()
+            camera.cancel()
+            assertEquals(Coordinates(45.0, 9.0), targets.last())
+        }
+
+    @Test
     fun `a map stopped while it follows our location releases the GPS until it is back`() =
         runTest(dispatcher) {
             val viewModel = viewModel()
