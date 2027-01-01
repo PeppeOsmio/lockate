@@ -148,7 +148,7 @@ private fun openAppSettings(context: Context) {
 
 // Google Play allows this dialog to few apps, but Lockate isn't released there
 @SuppressLint("BatteryLife")
-private fun requestUnrestrictedBattery(context: Context) {
+fun requestUnrestrictedBattery(context: Context) {
     try {
         context.startActivity(
             Intent(

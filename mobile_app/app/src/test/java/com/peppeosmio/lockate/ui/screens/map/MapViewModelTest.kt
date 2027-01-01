@@ -1,10 +1,13 @@
 package com.peppeosmio.lockate.ui.screens.map
 
 import com.peppeosmio.lockate.R
+import com.peppeosmio.lockate.platform_service.BatteryService
 import com.peppeosmio.lockate.platform_service.LocationService
 import com.peppeosmio.lockate.service.ConnectionService
 import com.peppeosmio.lockate.service.MapStyleService
+import com.peppeosmio.lockate.service.PermissionsService
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
+import com.peppeosmio.lockate.utils.LockatePermission
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
 import com.peppeosmio.lockate.utils.UiText
 import io.mockk.coEvery
@@ -34,6 +37,8 @@ class MapViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
     private val locationEnabled = MutableStateFlow(true)
+    private val powerSaveOn = MutableStateFlow(false)
+    private var isBatteryUnrestricted = true
 
     private fun viewModel() =
         MapViewModel(
@@ -46,9 +51,15 @@ class MapViewModelTest {
                 every { events } returns MutableSharedFlow()
                 coEvery { listLocalAnonymousGroups(any()) } returns emptyList()
             },
-            mockk(relaxed = true),
+            mockk<PermissionsService>(relaxed = true) {
+                every { isGranted(LockatePermission.UnrestrictedBattery) } answers
+                    {
+                        isBatteryUnrestricted
+                    }
+            },
             mockk<MapStyleService> { every { mapStyleUrls } returns emptyFlow() },
             mockk<LocationService> { every { locationEnabled() } returns locationEnabled },
+            mockk<BatteryService> { every { powerSaveOn() } returns powerSaveOn },
         )
 
     private val error = SnackbarErrorMessage(UiText.Res(R.string.error_connection))
@@ -108,5 +119,34 @@ class MapViewModelTest {
             locationEnabled.value = true
             runCurrent()
             assertFalse(viewModel.state.value.isLocationOff)
+        }
+
+    @Test
+    fun `follows the phone's battery saver being turned on and off`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            runCurrent()
+            assertFalse(viewModel.state.value.isPowerSaveOn)
+
+            powerSaveOn.value = true
+            runCurrent()
+            assertTrue(viewModel.state.value.isPowerSaveOn)
+
+            powerSaveOn.value = false
+            runCurrent()
+            assertFalse(viewModel.state.value.isPowerSaveOn)
+        }
+
+    @Test
+    fun `reads again whether the battery use is restricted`() =
+        runTest(dispatcher) {
+            isBatteryUnrestricted = false
+            val viewModel = viewModel()
+            viewModel.refreshPermissions()
+            assertTrue(viewModel.state.value.isBatteryRestricted)
+
+            isBatteryUnrestricted = true
+            viewModel.refreshPermissions()
+            assertFalse(viewModel.state.value.isBatteryRestricted)
         }
 }

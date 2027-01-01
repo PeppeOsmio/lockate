@@ -2,6 +2,7 @@ package com.peppeosmio.lockate.ui.screens.map
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -77,6 +78,7 @@ import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MARKER_MOVE_DUR
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MapPoint
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MembersMap
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.memberPoints
+import com.peppeosmio.lockate.ui.screens.permissions.requestUnrestrictedBattery
 import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.LockateTheme
 import com.peppeosmio.lockate.ui.theme.rememberMemberColorSlots
@@ -688,6 +690,8 @@ fun MapScreen(
                             mapNotice(
                                 canShare = state.canShare,
                                 isLocationOff = state.isLocationOff,
+                                isPowerSaveOn = state.isPowerSaveOn,
+                                isBatteryRestricted = state.isBatteryRestricted,
                                 anyGroupShares = state.anyGroupShares,
                                 isOffline = isOffline,
                             )
@@ -735,11 +739,49 @@ fun MapScreen(
                                         },
                                         modifier = Modifier.padding(horizontal = 12.dp),
                                     )
+                                MapNotice.PowerSaveOn ->
+                                    MapNoticeCard(
+                                        icon = R.drawable.outline_battery_saver_24,
+                                        title =
+                                            stringResource(R.string.map_notice_power_save_title),
+                                        text = stringResource(R.string.map_notice_power_save_text),
+                                        actionLabel =
+                                            stringResource(R.string.map_notice_power_save_open),
+                                        onAction = { openBatterySaverSettings(context) },
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                    )
+                                MapNotice.BatteryRestricted ->
+                                    MapNoticeCard(
+                                        icon = R.drawable.outline_battery_alert_24,
+                                        title =
+                                            stringResource(
+                                                R.string.map_notice_battery_restricted_title
+                                            ),
+                                        text =
+                                            stringResource(
+                                                R.string.map_notice_battery_restricted_text
+                                            ),
+                                        actionLabel =
+                                            stringResource(
+                                                R.string.map_notice_battery_restricted_remove
+                                            ),
+                                        onAction = { requestUnrestrictedBattery(context) },
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                    )
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+private fun openBatterySaverSettings(context: Context) {
+    try {
+        context.startActivity(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
+    } catch (_: ActivityNotFoundException) {
+        // Android doesn't promise that every phone has this page
+        context.startActivity(Intent(Settings.ACTION_SETTINGS))
     }
 }

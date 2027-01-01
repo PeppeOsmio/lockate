@@ -1,16 +1,12 @@
 package com.peppeosmio.lockate.platform_service
 
 import android.Manifest
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import android.os.Looper
 import android.util.Log
-import androidx.core.content.ContextCompat
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -143,27 +139,13 @@ class LocationService(
         checkLocationEnabled()
     }
 
-    private fun locationEnabledChanges(): Flow<Unit> = callbackFlow {
-        val receiver =
-            object : BroadcastReceiver() {
-                override fun onReceive(context: Context?, intent: Intent?) {
-                    trySend(Unit)
-                }
-            }
-        ContextCompat.registerReceiver(
-            context,
-            receiver,
-            IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
-        awaitClose { context.unregisterReceiver(receiver) }
-    }
+    private fun locationEnabledChanges(): Flow<Unit> =
+        context.systemBroadcasts(LocationManager.PROVIDERS_CHANGED_ACTION)
 
     /** Whether the phone's location is on, now and at every change, whatever the permissions */
     fun locationEnabled(): Flow<Boolean> {
         val locationManager = context.getSystemService(LocationManager::class.java)
         return locationEnabledChanges()
-            .onStart { emit(Unit) }
             .map { locationManager.isLocationEnabled }
             .distinctUntilChanged()
     }

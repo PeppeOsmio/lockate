@@ -24,6 +24,10 @@ data class MapState(
     val canShare: Boolean = true,
     // the phone's own location switch, whatever the permissions
     val isLocationOff: Boolean = false,
+    // the phone's Battery Saver
+    val isPowerSaveOn: Boolean = false,
+    // Android's battery optimization still applies to Lockate
+    val isBatteryRestricted: Boolean = false,
     // some group, on any server, has Share my location on
     val anyGroupShares: Boolean = false,
 ) {

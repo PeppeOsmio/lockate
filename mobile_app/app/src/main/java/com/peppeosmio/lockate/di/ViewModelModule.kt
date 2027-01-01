@@ -1,5 +1,6 @@
 package com.peppeosmio.lockate.di
 
+import com.peppeosmio.lockate.platform_service.BatteryService
 import com.peppeosmio.lockate.platform_service.ConnectivityService
 import com.peppeosmio.lockate.platform_service.DeviceOrientationService
 import com.peppeosmio.lockate.platform_service.LocationService
@@ -45,6 +46,7 @@ val viewModelModule = module {
             permissionsService = get<PermissionsService>(),
             mapStyleService = get<MapStyleService>(),
             locationService = get<LocationService>(),
+            batteryService = get<BatteryService>(),
         )
     }
 
