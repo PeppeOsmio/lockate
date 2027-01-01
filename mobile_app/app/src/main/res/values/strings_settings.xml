@@ -21,8 +21,8 @@
     <string name="settings_url_search_explanation">A Photon geocoder, used to search places when you add or edit a place. Leave it empty for the default.</string>
     <string name="settings_url_style_error">This isn\'t a valid map style. Check the URL and your connection.</string>
     <string name="settings_url_search_error">This isn\'t a Photon geocoder. Check the URL and your connection.</string>
-    <string name="settings_url_light_style_default">OpenFreeMap Liberty · default</string>
-    <string name="settings_url_dark_style_default">OpenFreeMap Dark · default</string>
+    <string name="settings_url_light_style_default">Lockate · default</string>
+    <string name="settings_url_dark_style_default">Lockate · default</string>
     <string name="settings_url_place_search_default">Photon by Komoot · default</string>
     <string name="settings_summary_join">%1$s · %2$s</string>
 

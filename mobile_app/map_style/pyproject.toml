@@ -1,0 +1,14 @@
+[project]
+name = "map-style"
+version = "0"
+requires-python = ">=3.12"
+dependencies = ["pillow>=11"]
+
+[dependency-groups]
+dev = ["ruff"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
