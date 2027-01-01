@@ -253,11 +253,17 @@ from the groups and the group on screen:
   way to close them: "You aren't sharing" (permissions are missing to send your location, with
   Allow) while some group on any server shares and a permission sharing needs is missing,
   "Location is off" (your position isn't being sent, with Turn on, which opens the phone's location
-  settings) while some group shares and the phone's location is off, and
+  settings) while some group shares and the phone's location is off,
   "Can't reach the server" (positions may be old, with Retry), also when its address doesn't
-  resolve, as for a server whose domain is gone. They come in this order:
-  until permissions and location are on nothing is sent, whatever the server does. A group that doesn't share asks
-  for nothing, so a member who only watches never sees the first two. Each has a title and a line
+  resolve, as for a server whose domain is gone, "Turn off Battery Saver" (it can delay your
+  position, with Open, which opens the phone's Battery Saver settings) while some group shares and the phone's Battery Saver
+  is on, and "Battery restrictions are on" (your position may arrive late, with Remove, which opens
+  the same system dialog as the card in [Permissions](#permissions)) while some group shares and
+  Android still optimizes Lockate's battery use. They come in this order:
+  until permissions and location are on nothing is sent, whatever the server does, while the
+  battery only delays what is sent. The restrictions are last because removing them is up to the
+  user: whoever keeps them must still see the others. A group that doesn't share asks
+  for nothing, so a member who only watches sees only the server's. Each has a title and a line
   under it, both wrapping: the one-line pill they replace cut the Italian text.
 - **Members are balloons**, like Life360: their avatar in a white balloon whose tip is the exact
   position, the name under the tip on a white label. A 36 dp avatar in a 44 dp balloon, small
@@ -434,7 +440,7 @@ The name always comes first. In `Add` it follows the address's host until it is 
   Motorola, a Realme and a Samsung they answered once it was off. It isn't required, because
   sharing works without it, only less reliably. Opened to turn sharing on, the screen closes as
   soon as the required permissions are on, so there the battery card can go by unseen; the first
-  launch and Settings always show it. Google Play allows this dialog to few apps, which would
+  launch and Settings always show it, and so does a notice on the map while some group shares. Google Play allows this dialog to few apps, which would
   matter only if Lockate were released there.
 - **When it opens**: turning on Share my location in the group's settings while a required
   permission is missing, and once per

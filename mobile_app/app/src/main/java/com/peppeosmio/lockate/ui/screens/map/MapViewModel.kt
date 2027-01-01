@@ -8,6 +8,7 @@ import com.peppeosmio.lockate.exceptions.ConnectionSettingsNotFoundException
 import com.peppeosmio.lockate.exceptions.LocalAGNotFoundException
 import com.peppeosmio.lockate.exceptions.RemoteAGNotFoundException
 import com.peppeosmio.lockate.exceptions.UnauthorizedException
+import com.peppeosmio.lockate.platform_service.BatteryService
 import com.peppeosmio.lockate.platform_service.LocationService
 import com.peppeosmio.lockate.service.ConnectionEvent
 import com.peppeosmio.lockate.service.ConnectionService
@@ -16,6 +17,7 @@ import com.peppeosmio.lockate.service.PermissionsService
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupEvent
 import com.peppeosmio.lockate.service.anonymous_group.AnonymousGroupService
 import com.peppeosmio.lockate.utils.ErrorInfo
+import com.peppeosmio.lockate.utils.LockatePermission
 import com.peppeosmio.lockate.utils.SnackbarErrorMessage
 import com.peppeosmio.lockate.utils.UiText
 import kotlinx.coroutines.CancellationException
@@ -34,6 +36,7 @@ class MapViewModel(
     private val permissionsService: PermissionsService,
     private val mapStyleService: MapStyleService,
     private val locationService: LocationService,
+    private val batteryService: BatteryService,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(MapState())
@@ -54,6 +57,11 @@ class MapViewModel(
         viewModelScope.launch {
             locationService.locationEnabled().collect { isEnabled ->
                 _state.update { it.copy(isLocationOff = !isEnabled) }
+            }
+        }
+        viewModelScope.launch {
+            batteryService.powerSaveOn().collect { isOn ->
+                _state.update { it.copy(isPowerSaveOn = isOn) }
             }
         }
         viewModelScope.launch {
@@ -359,7 +367,13 @@ class MapViewModel(
 
     /** Reads the permissions again, and whether any group on any server shares */
     fun refreshPermissions() {
-        _state.update { it.copy(canShare = permissionsService.canShare()) }
+        _state.update {
+            it.copy(
+                canShare = permissionsService.canShare(),
+                isBatteryRestricted =
+                    !permissionsService.isGranted(LockatePermission.UnrestrictedBattery),
+            )
+        }
         viewModelScope.launch {
             val anyGroupShares = anonymousGroupService.isAnyGroupSharing()
             _state.update { it.copy(anyGroupShares = anyGroupShares) }

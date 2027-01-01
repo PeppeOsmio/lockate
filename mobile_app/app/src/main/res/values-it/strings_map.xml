@@ -141,6 +141,12 @@
     <string name="map_notice_location_off_title">La posizione è disattivata</string>
     <string name="map_notice_location_off_text">Non viene inviata a nessuno</string>
     <string name="map_notice_location_off_turn_on">Attiva</string>
+    <string name="map_notice_power_save_title">Disattiva il risparmio energetico</string>
+    <string name="map_notice_power_save_text">Può ritardare la tua posizione</string>
+    <string name="map_notice_power_save_open">Apri</string>
+    <string name="map_notice_battery_restricted_title">Restrizioni batteria attive</string>
+    <string name="map_notice_battery_restricted_text">La tua posizione può arrivare in ritardo</string>
+    <string name="map_notice_battery_restricted_remove">Rimuovi</string>
     <string name="map_form_hide_field">Nascondi %1$s</string>
     <string name="map_form_show_field">Mostra %1$s</string>
     <plurals name="map_group_label_others">

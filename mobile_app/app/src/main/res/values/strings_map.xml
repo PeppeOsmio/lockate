@@ -137,6 +137,12 @@
     <string name="map_notice_location_off_title">Location is off</string>
     <string name="map_notice_location_off_text">Your position isn\'t being sent</string>
     <string name="map_notice_location_off_turn_on">Turn on</string>
+    <string name="map_notice_power_save_title">Turn off Battery Saver</string>
+    <string name="map_notice_power_save_text">It can delay your position</string>
+    <string name="map_notice_power_save_open">Open</string>
+    <string name="map_notice_battery_restricted_title">Battery restrictions are on</string>
+    <string name="map_notice_battery_restricted_text">Your position may arrive late</string>
+    <string name="map_notice_battery_restricted_remove">Remove</string>
     <string name="map_form_hide_field">Hide %1$s</string>
     <string name="map_form_show_field">Show %1$s</string>
     <plurals name="map_group_label_others">
