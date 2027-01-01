@@ -14,6 +14,7 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.BottomSheetScaffoldState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberBottomSheetScaffoldState
@@ -24,11 +25,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /**
  * A [BottomSheetScaffold] that collapses down to its drag handle and [peekContent]: collapsed, only
@@ -104,6 +107,20 @@ fun CollapsibleSheetScaffold(
         },
     ) {
         content(sheetPeekHeight)
+    }
+}
+
+/**
+ * Keeps what is aligned to the bottom of the scaffold's content right above the sheet, also while
+ * the sheet is open or dragged. The parent must fill the content.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+fun Modifier.aboveSheet(sheetState: SheetState): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) {
+        // the sheet has no offset before its first layout
+        val sheetTopPx = runCatching { sheetState.requireOffset() }.getOrNull() ?: return@layout
+        placeable.place(0, sheetTopPx.roundToInt() - constraints.maxHeight)
     }
 }
 

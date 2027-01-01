@@ -48,6 +48,7 @@
     <string name="places_clear_the_search">Cancella la ricerca</string>
     <string name="places_coordinates">Coordinate</string>
     <string name="places_search_failed">Impossibile cercare adesso</string>
+    <string name="places_search_credit">Dati di ricerca © contributori di OpenStreetMap</string>
     <string name="places_field_name">Nome</string>
     <string name="places_name_visible">Tutti in %1$s vedono questo nome</string>
     <string name="places_field_radius">Raggio</string>

@@ -43,6 +43,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
@@ -83,9 +84,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -95,6 +102,7 @@ import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.service.SearchResult
 import com.peppeosmio.lockate.ui.composables.CollapsibleSheetScaffold
 import com.peppeosmio.lockate.ui.composables.FormField
+import com.peppeosmio.lockate.ui.composables.aboveSheet
 import com.peppeosmio.lockate.ui.composables.currentTime
 import com.peppeosmio.lockate.ui.composables.listRoomPx
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
@@ -431,7 +439,7 @@ private fun EditorContent(
                 onTapMember = {
                     moveCamera(CameraGoal(center = it))
                 },
-                bottomPadding = sheetPeekHeight,
+                sheetState = scaffoldState.bottomSheetState,
             )
             SearchBar(
                 modifier =
@@ -555,43 +563,63 @@ private fun SearchBar(
                 searchCoordinates != null || state.searchResults.isNotEmpty() || state.searchFailed
             ) {
                 HorizontalDivider()
-                LazyColumn(modifier = Modifier.heightIn(max = resultsMaxHeight())) {
-                    searchCoordinates?.let { coordinates ->
-                        item {
+                Column(modifier = Modifier.heightIn(max = resultsMaxHeight())) {
+                    LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
+                        searchCoordinates?.let { coordinates ->
+                            item {
+                                SearchResult(
+                                    headline = coordinates.toShareableString(),
+                                    supporting = stringResource(R.string.places_coordinates),
+                                    onClick = {
+                                        focusManager.clearFocus()
+                                        onSelectCoordinates()
+                                    },
+                                )
+                            }
+                        }
+                        items(state.searchResults) { result ->
                             SearchResult(
-                                headline = coordinates.toShareableString(),
-                                supporting = stringResource(R.string.places_coordinates),
+                                headline = result.name,
+                                supporting = result.description.takeIf { it.isNotEmpty() },
                                 onClick = {
                                     focusManager.clearFocus()
-                                    onSelectCoordinates()
+                                    onSelectResult(result)
                                 },
                             )
                         }
-                    }
-                    items(state.searchResults) { result ->
-                        SearchResult(
-                            headline = result.name,
-                            supporting = result.description.takeIf { it.isNotEmpty() },
-                            onClick = {
-                                focusManager.clearFocus()
-                                onSelectResult(result)
-                            },
-                        )
-                    }
-                    if (state.searchFailed) {
-                        item {
-                            Text(
-                                stringResource(R.string.places_search_failed),
-                                modifier = Modifier.padding(16.dp),
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+                        if (state.searchFailed) {
+                            item {
+                                Text(
+                                    stringResource(R.string.places_search_failed),
+                                    modifier = Modifier.padding(16.dp),
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
                         }
                     }
+                    if (state.searchResults.isNotEmpty()) SearchCredit()
                 }
             }
         }
     }
+}
+
+/** The search's data is OpenStreetMap's, whose licence asks to say so */
+@Composable
+private fun SearchCredit() {
+    val credit = stringResource(R.string.places_search_credit)
+    val link =
+        LinkAnnotation.Url(
+            "https://www.openstreetmap.org/copyright",
+            TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline)),
+        )
+    Text(
+        buildAnnotatedString { withLink(link) { append(credit) } },
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 @Composable
@@ -688,21 +716,23 @@ private fun EditorFields(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EditorMap(
     state: PlaceEditorState,
     mapState: MapState,
     onTapMember: (Coordinates) -> Unit,
-    bottomPadding: Dp,
+    sheetState: SheetState,
 ) {
     MaplibreMap(modifier = Modifier.fillMaxSize(), state = mapState) {
         // The data licences require showing the attribution declared by the style's sources
         ExpandingAttributionButton(
             modifier =
                 Modifier.align(Alignment.BottomStart)
+                    .aboveSheet(sheetState)
                     // leaves room for the my-location button, so the text wraps instead of going
                     // under it
-                    .padding(start = 8.dp, end = 88.dp, bottom = bottomPadding + 8.dp),
+                    .padding(start = 8.dp, end = 88.dp, bottom = 8.dp),
             expandedContent = { attributions, textStyle ->
                 AttributionLinks(attributions, textStyle = textStyle, breakWithinAttribution = true)
             },
