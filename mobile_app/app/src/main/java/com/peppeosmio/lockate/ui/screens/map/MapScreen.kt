@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,7 +53,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.net.toUri
@@ -69,6 +67,7 @@ import com.peppeosmio.lockate.domain.anonymous_group.AGMember
 import com.peppeosmio.lockate.ui.composables.CollapsibleSheetScaffold
 import com.peppeosmio.lockate.ui.composables.ErrorDialog
 import com.peppeosmio.lockate.ui.composables.MapNoticeCard
+import com.peppeosmio.lockate.ui.composables.aboveSheet
 import com.peppeosmio.lockate.ui.composables.currentTime
 import com.peppeosmio.lockate.ui.routes.ConnectionSettingsRoute
 import com.peppeosmio.lockate.ui.routes.ServerScreenMode
@@ -83,7 +82,6 @@ import com.peppeosmio.lockate.ui.theme.LocalMemberColorSlots
 import com.peppeosmio.lockate.ui.theme.LockateTheme
 import com.peppeosmio.lockate.ui.theme.rememberMemberColorSlots
 import com.peppeosmio.lockate.utils.LoadingState
-import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CancellationException
@@ -566,6 +564,7 @@ fun MapScreen(
                         myDeviceOrientation = details.myDeviceOrientation,
                         compassTopPadding = statusBarTop + 72.dp,
                         bottomPadding = sheetPeekHeight,
+                        sheetState = sheetState,
                         topBarsBottom = { with(density) { topBarsBottomPx.toDp() } },
                         followedMemberId =
                             details.selectedMemberId.takeIf { details.isFollowingSelectedMember },
@@ -583,12 +582,7 @@ fun MapScreen(
                     FloatingActionButton(
                         modifier =
                             Modifier.align(Alignment.BottomEnd)
-                                .offset {
-                                    val sheetTopPx =
-                                        runCatching { sheetState.requireOffset() }.getOrNull()
-                                            ?: (contentHeightPx - sheetPeekHeight.toPx())
-                                    IntOffset(0, sheetTopPx.roundToInt() - contentHeightPx)
-                                }
+                                .aboveSheet(sheetState)
                                 .padding(16.dp),
                         onClick = {
                             if (state.canShare) {

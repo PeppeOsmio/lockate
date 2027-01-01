@@ -20,7 +20,7 @@ def generate(output: Path, icons_base_url: str) -> None:
     sheet = Image.open(LIBERTY / "icons.png")
     output.mkdir(parents=True, exist_ok=True)
 
-    # Liberty's licence asks to go wherever the style goes, so into the apps too
+    # Liberty's licence asks to go wherever the style goes, so into the app too
     shutil.copyfile(LIBERTY / "LICENSE.md", output / "map-license.md")
     for theme, palette in PALETTES.items():
         icons_name = f"map-icons-{theme}"

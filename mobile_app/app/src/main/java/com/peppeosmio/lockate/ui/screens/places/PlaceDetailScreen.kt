@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -71,6 +72,7 @@ import com.peppeosmio.lockate.ui.composables.CollapsibleSheetScaffold
 import com.peppeosmio.lockate.ui.composables.FloatingTopBar
 import com.peppeosmio.lockate.ui.composables.MemberRow
 import com.peppeosmio.lockate.ui.composables.SHEET_DRAG_HANDLE_HEIGHT
+import com.peppeosmio.lockate.ui.composables.aboveSheet
 import com.peppeosmio.lockate.ui.composables.currentTime
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MemberMarker
 import com.peppeosmio.lockate.ui.screens.anonymous_group_details.MyMarker
@@ -181,7 +183,7 @@ fun PlaceDetailScreen(
                     onDelete = { showDeleteDialog = true },
                 )
             },
-        ) { sheetPeekHeight ->
+        ) {
             Box(Modifier.fillMaxSize()) {
                 PlaceMap(
                     place = place,
@@ -189,7 +191,7 @@ fun PlaceDetailScreen(
                     state = state,
                     now = now,
                     openSheetHeight = openSheetHeight,
-                    sheetPeekHeight = sheetPeekHeight,
+                    sheetState = scaffoldState.bottomSheetState,
                     onTapMember = navigateToMember,
                 )
                 FloatingTopBar(
@@ -230,7 +232,7 @@ fun PlaceDetailScreen(
     }
 }
 
-@OptIn(ExperimentalTime::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalTime::class)
 @Composable
 private fun PlaceMap(
     place: Place,
@@ -238,7 +240,7 @@ private fun PlaceMap(
     state: PlacesScreenState,
     now: Instant,
     openSheetHeight: Dp,
-    sheetPeekHeight: Dp,
+    sheetState: SheetState,
     onTapMember: (memberId: String) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -279,7 +281,8 @@ private fun PlaceMap(
             ExpandingAttributionButton(
                 modifier =
                     Modifier.align(Alignment.BottomStart)
-                        .padding(start = 8.dp, bottom = sheetPeekHeight + 8.dp),
+                        .aboveSheet(sheetState)
+                        .padding(start = 8.dp, bottom = 8.dp),
                 expandedContent = { attributions, textStyle ->
                     AttributionLinks(
                         attributions,

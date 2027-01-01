@@ -190,6 +190,11 @@ shows as much as the light one, which OpenFreeMap's own dark style doesn't.
   generating the styles again and releasing.
 - A style chosen in Settings replaces ours for its theme.
 
+Every map opens with its credit readable (OpenFreeMap, OpenMapTiles and OpenStreetMap, each with its
+link), as their licences ask, and right above the sheet even when the sheet is open. Moving the map
+closes it into an (i) button, which opens it again. The results of the place search credit
+OpenStreetMap too, since Photon searches its data.
+
 ## The map
 
 The map is the only starting point of the app, and a single route: what changes is the bottom

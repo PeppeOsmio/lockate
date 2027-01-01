@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +60,7 @@ import com.peppeosmio.lockate.domain.Coordinates
 import com.peppeosmio.lockate.domain.UserActivity
 import com.peppeosmio.lockate.domain.anonymous_group.Place
 import com.peppeosmio.lockate.ui.composables.MemberAvatar
+import com.peppeosmio.lockate.ui.composables.aboveSheet
 import com.peppeosmio.lockate.ui.composables.badgeIcon
 import com.peppeosmio.lockate.ui.theme.memberColor
 import com.peppeosmio.lockate.utils.UiText
@@ -490,6 +493,7 @@ private val GROUP_TOP_MARGIN = 64.dp
 private val GROUP_BOTTOM_MARGIN = 112.dp
 private val GROUP_SIDE_MARGIN = 56.dp
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MembersMap(
     modifier: Modifier = Modifier,
@@ -502,6 +506,7 @@ fun MembersMap(
     myDeviceOrientation: Float?,
     compassTopPadding: Dp,
     bottomPadding: Dp,
+    sheetState: SheetState,
     // the bottom of the top bar and of the notice under it, read when a group is tapped
     topBarsBottom: () -> Dp,
     followedMemberId: String?,
@@ -569,9 +574,10 @@ fun MembersMap(
             ExpandingAttributionButton(
                 modifier =
                     Modifier.align(Alignment.BottomStart)
+                        .aboveSheet(sheetState)
                         // leaves room for the my-location button, so the text wraps instead of
                         // going under it
-                        .padding(start = 8.dp, end = 88.dp, bottom = bottomPadding + 8.dp),
+                        .padding(start = 8.dp, end = 88.dp, bottom = 8.dp),
                 expandedContent = { attributions, textStyle ->
                     AttributionLinks(
                         attributions,
