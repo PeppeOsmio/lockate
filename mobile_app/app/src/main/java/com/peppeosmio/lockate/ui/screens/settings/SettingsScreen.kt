@@ -55,8 +55,6 @@ import com.peppeosmio.lockate.ui.composables.InfoCard
 import com.peppeosmio.lockate.ui.composables.PreviewSurface
 import com.peppeosmio.lockate.ui.composables.SectionTitle
 import com.peppeosmio.lockate.ui.composables.ThemePreviews
-import com.peppeosmio.lockate.ui.screens.map.DEFAULT_DARK_STYLE_URL
-import com.peppeosmio.lockate.ui.screens.map.DEFAULT_LIGHT_STYLE_URL
 import com.peppeosmio.lockate.utils.LockatePermission
 import com.peppeosmio.lockate.utils.UiText
 import org.koin.compose.viewmodel.koinViewModel
@@ -341,9 +339,10 @@ private val SettingsUrl.explanation: UiText
 private val SettingsUrl.default: String
     get() =
         when (this) {
-            // inside the app, so they have no address to show
+            // the styles are inside the app, so no address to show: this is who sees the area
+            // looked at
             SettingsUrl.LightStyle,
-            SettingsUrl.DarkStyle -> "Lockate"
+            SettingsUrl.DarkStyle -> "OpenFreeMap"
             SettingsUrl.PlaceSearch -> DEFAULT_GEOCODER_URL
         }
 

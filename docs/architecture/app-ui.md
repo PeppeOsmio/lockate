@@ -184,16 +184,18 @@ know from Google Maps. Zooms, widths, fonts and the shapes of the icons are Libe
 shows as much as the light one, which OpenFreeMap's own dark style doesn't.
 
 - **They are generated** by `mobile_app/map_style/`, whose `palettes.py` has all the colours;
-  `make map-style` writes them again. The result is committed, so a build needs no Python.
+  `make map-style` writes them again. The result is committed, so a build needs no Python; the tests
+  fail when it isn't what the script makes.
 - **They are inside the app**, so there is no server of ours to keep up for them. Tiles, fonts and
   the picture of the mountains still come from OpenFreeMap. Liberty's updates reach the app only by
   generating the styles again and releasing.
 - A style chosen in Settings replaces ours for its theme.
 
 Every map opens with its credit readable (OpenFreeMap, OpenMapTiles and OpenStreetMap, each with its
-link), as their licences ask, and right above the sheet even when the sheet is open. Moving the map
-closes it into an (i) button, which opens it again. The results of the place search credit
-OpenStreetMap too, since Photon searches its data.
+link), as their licences ask, and right above the sheet even when the sheet is open. When
+the open sheet leaves almost no map, as on a phone held sideways, the top bar covers the credit until
+the sheet goes down. Moving the map closes it into an (i) button, which opens it again. The results
+of the place search credit OpenStreetMap too, since Photon searches its data.
 
 ## The map
 
@@ -484,7 +486,7 @@ The name always comes first. In `Add` it follows the address's host until it is 
 ## Settings
 
 - **Map**: light style, dark style and place search, one row each with the service in use
-  ("Lockate · default", or the address without `https://`). A row opens a dialog
+  ("OpenFreeMap · default", or the address without `https://`). A row opens a dialog
   with the URL; Save first checks it answers like the service it replaces ("Checking…"), and an
   empty field goes back to the default. A card reminds that tiles and searches go straight from
   the phone to these services, which can tell which area the user looks at.

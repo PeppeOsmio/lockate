@@ -34,6 +34,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      # for the checks of map_style/; it has no tag for the major version alone
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: make ci
       - uses: actions/upload-artifact@v7
         if: failure()

@@ -3,8 +3,9 @@
 Makes the light and dark maps: OpenFreeMap's Liberty style with other colours. Layers, zooms, fonts
 and the shapes of the icons stay Liberty's.
 
-`make map-style` in `mobile_app/` tests the script and writes the app's files again. They are
-committed, so building the app needs no Python.
+`make map-style` in `mobile_app/` writes the app's files again and tests them. They are committed, so
+building the app needs no Python, but `make all` and `make ci` need [uv](https://docs.astral.sh/uv/)
+to check them.
 
 - `palettes.py`: the colours. Change them here.
 - `style.py`: which colour each layer takes.
