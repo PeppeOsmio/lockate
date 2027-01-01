@@ -9,6 +9,10 @@ from generate import LIBERTY, generate
 from palettes import LIGHT, PALETTES
 from style import UnknownLayerError, layer_colors
 
+MOBILE_APP = Path(__file__).resolve().parent.parent
+# as in the Makefile
+ASSETS = MOBILE_APP / "app/src/main/assets/map"
+ICONS_BASE_URL = "file:///android_asset/map/"
 RELIEF = {"raster-brightness-max", "raster-saturation"}
 
 
@@ -22,6 +26,12 @@ def without_colors(layer: dict, theme: str | None = None) -> dict:
     if theme and "source" in layer:
         result["source"] = layer["source"].removesuffix(f"-{theme}")
     return result
+
+
+def same_picture(one: Path, other: Path) -> bool:
+    # the same pixels can be compressed in different ways
+    with Image.open(one) as a, Image.open(other) as b:
+        return a.size == b.size and a.convert("RGBA").tobytes() == b.convert("RGBA").tobytes()
 
 
 class GeneratedFilesTest(unittest.TestCase):
@@ -56,6 +66,18 @@ class GeneratedFilesTest(unittest.TestCase):
             self.assertEqual(style["sources"].keys(), used)
             names += style["sources"]
         self.assertEqual(len(names), len(set(names)))
+
+    def test_the_app_has_the_files_this_script_makes(self):
+        with tempfile.TemporaryDirectory() as fresh:
+            generate(Path(fresh), ICONS_BASE_URL)
+            for expected in Path(fresh).iterdir():
+                committed = ASSETS / expected.name
+                is_same = (
+                    same_picture(expected, committed)
+                    if expected.suffix == ".png"
+                    else expected.read_text() == committed.read_text()
+                )
+                self.assertTrue(is_same, f"{committed.name} is old: run `make map-style`")
 
     def test_icons_keep_their_shape_and_position(self):
         original = Image.open(LIBERTY / "icons.png").convert("RGBA")

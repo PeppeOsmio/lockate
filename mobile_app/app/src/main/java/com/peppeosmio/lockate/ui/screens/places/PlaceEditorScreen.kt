@@ -563,42 +563,41 @@ private fun SearchBar(
                 searchCoordinates != null || state.searchResults.isNotEmpty() || state.searchFailed
             ) {
                 HorizontalDivider()
-                Column(modifier = Modifier.heightIn(max = resultsMaxHeight())) {
-                    LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                        searchCoordinates?.let { coordinates ->
-                            item {
-                                SearchResult(
-                                    headline = coordinates.toShareableString(),
-                                    supporting = stringResource(R.string.places_coordinates),
-                                    onClick = {
-                                        focusManager.clearFocus()
-                                        onSelectCoordinates()
-                                    },
-                                )
-                            }
-                        }
-                        items(state.searchResults) { result ->
+                LazyColumn(modifier = Modifier.heightIn(max = resultsMaxHeight())) {
+                    searchCoordinates?.let { coordinates ->
+                        item {
                             SearchResult(
-                                headline = result.name,
-                                supporting = result.description.takeIf { it.isNotEmpty() },
+                                headline = coordinates.toShareableString(),
+                                supporting = stringResource(R.string.places_coordinates),
                                 onClick = {
                                     focusManager.clearFocus()
-                                    onSelectResult(result)
+                                    onSelectCoordinates()
                                 },
                             )
                         }
-                        if (state.searchFailed) {
-                            item {
-                                Text(
-                                    stringResource(R.string.places_search_failed),
-                                    modifier = Modifier.padding(16.dp),
-                                    color = MaterialTheme.colorScheme.error,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
+                    }
+                    items(state.searchResults) { result ->
+                        SearchResult(
+                            headline = result.name,
+                            supporting = result.description.takeIf { it.isNotEmpty() },
+                            onClick = {
+                                focusManager.clearFocus()
+                                onSelectResult(result)
+                            },
+                        )
+                    }
+                    // inside the list, or with little room it would leave none to the results
+                    if (state.searchResults.isNotEmpty()) item { SearchCredit() }
+                    if (state.searchFailed) {
+                        item {
+                            Text(
+                                stringResource(R.string.places_search_failed),
+                                modifier = Modifier.padding(16.dp),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
                         }
                     }
-                    if (state.searchResults.isNotEmpty()) SearchCredit()
                 }
             }
         }

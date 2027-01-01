@@ -5,7 +5,8 @@ Build/test rules specific to this module. See the repo-root `CLAUDE.md` for the 
 ## Commands
 
 ```bash
-# Format (ktfmt), check formatting, Android lint and test (CI runs `make ci`: the same without formatting)
+# Format, check formatting, lint and test the app and map_style/, which needs uv (CI runs `make ci`: the
+# same without formatting)
 make all
 
 # Debug build
