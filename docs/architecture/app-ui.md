@@ -177,6 +177,19 @@ than the pin every map app uses.
   icon, which centres its title. Removing a server only from this phone, or making someone admin,
   has none.
 
+## The map's styles
+
+The light and dark maps are OpenFreeMap's Liberty style with our colours, close to the ones people
+know from Google Maps. Zooms, widths, fonts and the shapes of the icons are Liberty's, so the dark map
+shows as much as the light one, which OpenFreeMap's own dark style doesn't.
+
+- **They are generated** by `mobile_app/map_style/`, whose `palettes.py` has all the colours;
+  `make map-style` writes them again. The result is committed, so a build needs no Python.
+- **They are inside the app**, so there is no server of ours to keep up for them. Tiles, fonts and
+  the picture of the mountains still come from OpenFreeMap. Liberty's updates reach the app only by
+  generating the styles again and releasing.
+- A style chosen in Settings replaces ours for its theme.
+
 ## The map
 
 The map is the only starting point of the app, and a single route: what changes is the bottom
@@ -466,7 +479,7 @@ The name always comes first. In `Add` it follows the address's host until it is 
 ## Settings
 
 - **Map**: light style, dark style and place search, one row each with the service in use
-  ("OpenFreeMap Liberty · default", or the address without `https://`). A row opens a dialog
+  ("Lockate · default", or the address without `https://`). A row opens a dialog
   with the URL; Save first checks it answers like the service it replaces ("Checking…"), and an
   empty field goes back to the default. A card reminds that tiles and searches go straight from
   the phone to these services, which can tell which area the user looks at.

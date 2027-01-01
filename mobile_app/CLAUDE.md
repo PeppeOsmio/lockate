@@ -27,6 +27,8 @@ make all
 
 Releases are published by the `release` job of `.github/workflows/release-mobile.yml` when a `mobile-v*` tag is pushed (e.g. `mobile-v1.4.3`).
 
+`map_style/` holds the Python script that makes the light and dark map styles. Never edit its results by hand: change it and run `make map-style`.
+
 Always run these from `mobile_app/` (the Gradle wrapper lives here).
 
 Two flavors, `prod` (`com.peppeosmio.lockate`) and `staging` (`.staging`, named "Lockate Staging"), install side by side with separate data, Keystore keys and FCM tokens. Releases build `prod` only. Without the `lockate.firebase.*` properties (`lockate.firebase.staging.*` for staging) the app has no FCM token and gets no pushes; see `docs/architecture/environments.md`.

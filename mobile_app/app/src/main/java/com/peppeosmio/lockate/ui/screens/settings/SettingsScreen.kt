@@ -341,8 +341,9 @@ private val SettingsUrl.explanation: UiText
 private val SettingsUrl.default: String
     get() =
         when (this) {
-            SettingsUrl.LightStyle -> DEFAULT_LIGHT_STYLE_URL
-            SettingsUrl.DarkStyle -> DEFAULT_DARK_STYLE_URL
+            // inside the app, so they have no address to show
+            SettingsUrl.LightStyle,
+            SettingsUrl.DarkStyle -> "Lockate"
             SettingsUrl.PlaceSearch -> DEFAULT_GEOCODER_URL
         }
 
